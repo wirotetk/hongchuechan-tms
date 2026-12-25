@@ -1,3 +1,8 @@
 # HongChueChan TMS
 
-ระบบ TMS ของ HongChueChan Logistics Co.,Ltd.
+ระบบ TMS ของ HongChueChan Logistics Co.,Ltd. (หน้าเว็บไฟล์เดียว `index.html`)
+
+- ข้อมูลเก็บใน Supabase (ตาราง `docs`) เข้าถึงได้เฉพาะผู้ที่ล็อกอินและมีชื่ออยู่ในรายชื่อผู้ใช้ของระบบ
+- ล็อกอินด้วย Supabase Auth (ชื่อผู้ใช้ + `@tms.hcc` เป็นอีเมลภายใน)
+- โค้ดในนี้ไม่มีรหัสผ่านหรือข้อมูลจริง ค่า publishable key ใน `index.html` เป็นกุญแจสาธารณะที่ออกแบบให้อยู่ในหน้าเว็บ
+- `supabase/` เก็บ SQL ตั้งตารางและฟังก์ชันจัดการผู้ใช้ไว้อ้างอิง
