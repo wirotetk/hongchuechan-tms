@@ -3770,8 +3770,9 @@ function paint(){
     r.innerHTML=`<div class="login"><div class="login-form"><form class="card" id="${setup?'setupf':'loginf'}"><div style="font-weight:700;color:var(--accent-ink,var(--ink));margin-bottom:10px">HongChueChan Logistics Co.,Ltd.</div><div style="color:var(--mute,var(--ink-2,inherit));font-size:13px;margin:-6px 0 14px;opacity:.75">TMS Web Application</div><h2 style="margin-bottom:14px">${setup?'ตั้งค่าผู้ดูแลระบบคนแรก':'เข้าสู่ระบบ'}</h2>
     <label class="fl" for="l_user">ชื่อผู้ใช้</label><input type="text" id="l_user" autocomplete="username" required><div style="height:10px"></div>
     <label class="fl" for="l_pass">รหัสผ่าน${setup?' (อย่างน้อย 6 ตัวอักษร)':''}</label><input type="password" id="l_pass" autocomplete="${setup?'new-password':'current-password'}" required>
+    <label class="chk" style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer"><input type="checkbox" id="l_save" style="width:auto;margin:0"> จำชื่อผู้ใช้งานบนเครื่องนี้</label>
     <div class="err" id="lerr" hidden></div><div style="height:16px"></div><button class="btn pri" style="width:100%;justify-content:center" type="submit">${setup?'สร้างบัญชี Admin':'เข้าสู่ระบบ'}</button></form></div></div>`;
-    try{localStorage.removeItem('tms_saved')}catch(e){}
+    try{const sv=localStorage.getItem('tms_user');if(sv){$('#l_user').value=sv;$('#l_save').checked=true}localStorage.removeItem('tms_saved')}catch(e){}
     return;
   }
   if(r.dataset.mode!=='app')buildShell();
@@ -4022,7 +4023,7 @@ document.addEventListener('submit',async e=>{
       const user=await cloudLogin(u,p);
       if(typeof user==='string')return fail(user);
       ME=user;sset('tms_uid',user.id);
-      
+      try{if($('#l_save').checked)localStorage.setItem('tms_user',u);else localStorage.removeItem('tms_user')}catch(x){}
     }
     $('#root').dataset.mode='';S.page=location.hash.slice(1)||'dash';paint();
   }catch(x){fail('เข้าสู่ระบบไม่สำเร็จ: '+(x.message||x.code||x))}
