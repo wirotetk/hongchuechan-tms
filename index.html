@@ -823,6 +823,16 @@ async function cloudChangePw(username,oldPw,newPw){
   const {error:e1}=await SB.auth.signInWithPassword({email:cloudEmail(username),password:oldPw});if(e1)return 'รหัสผ่านเดิมไม่ถูกต้อง';
   const {error}=await SB.auth.updateUser({password:newPw});return error?('เปลี่ยนรหัสผ่านไม่สำเร็จ: '+error.message):'';
 }
+async function cloudBulkPut(col,rows){
+  const CH=200;
+  for(let i=0;i<rows.length;i+=CH){
+    const part=rows.slice(i,i+CH).map(r=>{const {id,...body}=JSON.parse(JSON.stringify(r));return {col,id,data:body}});
+    const {error}=await SB.from('docs').upsert(part);
+    if(error)return 'กู้คืนไม่สำเร็จ ('+col+'): '+error.message;
+  }
+  const m=new Map((DB[col]||[]).map(r=>[r.id,r]));rows.forEach(r=>m.set(r.id,JSON.parse(JSON.stringify(r))));DB[col]=[...m.values()];
+  return '';
+}
 
 /* ===== domain helpers ===== */
 const O={
@@ -3973,7 +3983,7 @@ const ACT={
  async 'adm-restore'(){const t=await readFile($('#rsf'));if(t==null)return;let o;try{o=JSON.parse(t)}catch(e){toast('ไฟล์ไม่ถูกต้อง');return}
    if(!o||o.app!=='hcc-tms'||!o.data){toast('ไม่ใช่ไฟล์สำรองของระบบนี้');return}
    if(!await confirmBox('กู้คืนข้อมูลจากไฟล์สำรอง? รายการที่มี ID เดียวกันจะถูกเขียนทับ (ไม่แตะบัญชีผู้ใช้)','กู้คืน',true))return;
-   let n=0;for(const c of COLS){if(c==='users'||!Array.isArray(o.data[c]))continue;for(const r of o.data[c]){if(r&&r.id){await put(c,r);n++}}}toast('กู้คืน '+n+' รายการ')},
+   let n=0;for(const c of COLS){if(c==='users'||!Array.isArray(o.data[c]))continue;const rows=o.data[c].filter(r=>r&&r.id);if(!rows.length)continue;toast('กำลังกู้คืน '+(COLNAME[c]||c)+' ('+rows.length+')…');const er=await cloudBulkPut(c,rows);if(er){toast(er);return}n+=rows.length}rebuild();sched();toast('กู้คืน '+n+' รายการเรียบร้อย')},
  'adm-rprev'(){const x=rangeDocs();$('#rinfo').textContent=x.docs?`พบ ${x.docs.length} รายการใน${COLNAME[x.col]} ช่วงวันที่ที่เลือก`:'กรุณาเลือกช่วงวันที่ให้ครบ';return 'skip'},
  async 'adm-rdel'(){const x=rangeDocs();if(!x.docs){toast('กรุณาเลือกช่วงวันที่ให้ครบ');return}if(!x.docs.length){toast('ไม่พบรายการในช่วงนี้');return}
    if(await confirmBox(`ลบ ${x.docs.length} รายการจาก "${COLNAME[x.col]}" ช่วงวันที่ที่เลือก? ลบแล้วกู้คืนไม่ได้ (แนะนำให้สำรองข้อมูลก่อน)`,'ลบ',true)){await doDelete(x.col,x.docs.map(r=>r.id));toast('ลบแล้ว '+x.docs.length+' รายการ')}}
