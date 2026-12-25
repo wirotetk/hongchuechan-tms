@@ -3182,6 +3182,32 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
   const used=new Set(['เลขที่จ่ายเงินเดินทาง','JOB','เที่ยว','ทะเบียนหัว','พนักงานขับรถ','ผู้บันทึก','วันที่โอน','รอบ','แจ้งโดย / วันเวลา','หมายเหตุ']);
   const rest=base.filter(c=>!used.has(c.h)&&c.h!=='ทะเบียนหาง');
   const cs=[by('วันที่โอน'),by('รอบ'),pcp,by('JOB'),C('เที่ยว',r=>{const t=tpTrip(r);return t.seq?'#'+t.seq:'—'},{keep:true,x:r=>{const t=tpTrip(r);return t.seq?'#'+t.seq:''}}),typ,by('ทะเบียนหัว'),tail,by('พนักงานขับรถ'),...rest,acc,by('หมายเหตุ'),by('ผู้บันทึก')].filter(Boolean);
+  window.travelRepHtml=()=>{
+    const t=TB.rp_travel;if(!t)return null;const sel=S.sel.rp_travel;
+    let rs=(sel&&sel.size?t.rows.filter(r=>sel.has(r.id)):t.rows).slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))||String(x.docNo||'').localeCompare(String(y.docNo||''),'th',{numeric:true}));
+    const hp=by('ทะเบียนหัว');
+    const data=rs.map(r=>{const tr=tpTrip(r),k=tpDed(r),amt=+r.amount||0,base=k?(+(r.reqAmount!=null?r.reqAmount:r.amount)||0):amt;
+      return {c:[fd(r.date),r.round||'',r.docNo||'',typ.x(r),(tr.headPlate||(g('jobs',r.jobId)||{}).headPlate||r.headPlate||'')+(tail.x(r)?' / '+tail.x(r):''),drv(r).name||r.driverName||tr.driverName||'',tr.product||'',tr.customerName||'',(tr.origin||tr.dest)?(tr.origin||'')+' → '+(tr.dest||''):'',fm(base),k?fm(k.ded):'-',fm(k?k.net:amt),acc.x(r),r.note||''],b:base,d:k?k.ded:0,n:k?k.net:amt}});
+    const sum=data.reduce((s,x)=>({b:s.b+x.b,d:s.d+x.d,n:s.n+x.n}),{b:0,d:0,n:0});
+    const H=['วันที่จ่ายเงิน','รอบโอน','เลขที่จ่ายเงิน','ประเภทงาน','ทะเบียนรถหัว/หาง','พนักงานขับรถ','สินค้า','ลูกค้า','ต้นทาง-ปลายทาง','ยอดเงิน','หัก 5%','ยอดสุทธิ','เลขที่บัญชี','หมายเหตุ'];
+    const W=[6.5,5,8,5.5,8.5,10,7,9,11,5.5,5,5.5,8.5,5],NUM=[9,10,11];
+    const a=S.df.rp_travel,b=S.dt.rp_travel,q=(S.q.rp_travel||'').trim();
+    const cond=(a||b?'วันที่โอน '+(a?fd(a):'เริ่มต้น')+' ถึง '+(b?fd(b):'ปัจจุบัน'):'วันที่โอน: ทุกวันที่')+(q?' · ค้นหา "'+q+'"':'')+(sel&&sel.size?' · เฉพาะรายการที่เลือก':'')+' · '+data.length+' รายการ';
+    const PER=29,LAST=23,pages=[];for(let i=0;i<data.length;i+=PER)pages.push(data.slice(i,i+PER));
+    if(!pages.length)pages.push([]);
+    let sigOwn=pages[pages.length-1].length>LAST;if(sigOwn)pages.push([]);
+    const total=pages.length,me=(typeof ME!=='undefined'&&ME)?ME.name:'';
+    const colg='<colgroup>'+W.map(w=>`<col style="width:${w}%">`).join('')+'</colgroup>';
+    const thead='<thead><tr>'+H.map((h,i)=>`<th class="${NUM.includes(i)?'n':''}">${esc(h)}</th>`).join('')+'</tr></thead>';
+    const sig='<div class="sg">'+[['ผู้ออกเอกสาร',me],['เจ้าหน้าที่บัญชี',''],['ผู้ตรวจสอบ / อนุมัติ','']].map(([l,n])=>`<div><div class="ln"></div><div>( ${esc(n||'................................................')} )</div><div class="lb">${l}</div><div class="dt">วันที่ ......../......../............</div></div>`).join('')+'</div>';
+    const out=pages.map((rowsP,pi)=>{
+      const last=pi===total-1,onlySig=sigOwn&&last;
+      const body=onlySig?'':rowsP.map(x=>'<tr>'+x.c.map((v,i)=>`<td class="${NUM.includes(i)?'n':''}" title="${esc(v)}">${esc(v)}</td>`).join('')+'</tr>').join('');
+      const tot=(last&&!onlySig)?`<tr class="tt"><td colspan="9" class="n">รวมทั้งสิ้น ${data.length} รายการ</td><td class="n">${fm(sum.b)}</td><td class="n">${fm(sum.d)}</td><td class="n">${fm(sum.n)}</td><td colspan="2"></td></tr>`:'';
+      return `<div class="pg"><div class="ttl"><div class="co">HongChueChan Logistics Co.,Ltd.</div><h1>รายงานการจ่ายเงินเดินทางประจำวัน</h1><div class="cd">${esc(cond)}</div></div><div class="pgn">พิมพ์เมื่อ ${esc(fdt(nowTs()))} · หน้า ${pi+1}/${total}</div>${onlySig?'':`<table>${colg}${thead}<tbody>${body}${tot}</tbody></table>`}${last?sig:''}</div>`}).join('');
+    const css="*{box-sizing:border-box}body{font-family:'Noto Sans Thai',Tahoma,sans-serif;font-size:10px;margin:0;color:#111}.pg{width:277mm;margin:0 auto;padding-bottom:6px;page-break-after:always}.pg:last-child{page-break-after:auto}.ttl{text-align:center;margin-bottom:2px}.co{font-size:11px;color:#555}h1{font-size:18px;margin:2px 0 3px;font-weight:700}.cd{font-size:11px;color:#444}.pgn{text-align:right;font-size:9px;color:#777;margin:0 0 4px}table{border-collapse:collapse;width:100%;table-layout:fixed}th{border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:4px 3px;text-align:left;font-weight:700;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td{padding:0 3px;height:19px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;border:0}.n{text-align:right}tr.tt td{border-top:1.5px solid #111;border-bottom:1.5px solid #111;font-weight:700;height:22px}.sg{display:flex;justify-content:space-around;margin-top:46px;text-align:center;font-size:11px}.sg>div{width:30%}.sg .ln{border-bottom:1px dotted #555;height:34px;margin:0 14%}.sg>div>div:not(.ln){margin-top:5px}.sg .lb{font-weight:700}.sg .dt{color:#555;font-size:10px}@media print{@page{size:A4 landscape;margin:10mm}}";
+    return {title:'รายงานการจ่ายเงินเดินทางประจำวัน',html:`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงานการจ่ายเงินเดินทางประจำวัน</title><style>${css}</style></head><body>${out}</body></html>`};
+  };
   return listTable({key:'rp_travel',title:'รายงานการจ่ายเงินเดินทางประจำวัน',icon:'report',rows:()=>DB.travelPay.filter(r=>String(r.docNo||'').trim()),cols:cs,dateF:r=>r.date,text:TEXT,exportName:'รายงานการจ่ายเงินเดินทางประจำวัน',
     note:'แสดงเฉพาะรายการที่มีเลขที่เอกสารจ่ายเงินเดินทางแล้ว'})});
 RP('ftrans','รายงานการโอนค่าน้ำมันประจำวัน','fuelTransfer',()=>DB.fuelTransfer,r=>r.date);
@@ -3892,8 +3918,8 @@ const ACT={
     if(e.target.closest('[data-r="p"]')){read();await saveFile('รายงานการเบิกใช้น้ำมันที่สำนักงานประจำวัน.html',fdRptHtml(key,from,to,true));return}
     if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)},
  rptopen(b){const R=tripReport(b.dataset.k);if(!R)return;const el=document.createElement('div');el.className='ov';el.innerHTML=`<div class="md wide" role="dialog"><h3>รายงาน${esc(R.title)}</h3><div class="bd">${tripReportHtml(R)}</div><div class="ft"><button class="btn" data-r="p">${ic('printer',15)}พิมพ์ / บันทึกไฟล์</button><button class="btn" data-r="pdf">${ic('down',15)}สร้างไฟล์ PDF</button><button class="btn" data-r="1">ปิด</button></div></div>`;el.addEventListener('click',async e=>{if(e.target.closest('[data-r="pdf"]')){await savePdf(R.title+' รายงาน',tripReportHtml(R,true),true);return}if(e.target.closest('[data-r="p"]')){await saveFile((R.title+' รายงาน').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',tripReportHtml(R,true));return}if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)},
- async pdf(b){const x=exportRows(b.dataset.k,true);if(!x)return;await savePdf(x.title||'report',printHtml(x.title,x.head,x.rows),true)},
- async prn(b){const x=exportRows(b.dataset.k,true);if(!x)return;await saveFile((x.title||'report').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',printHtml(x.title,x.head,x.rows))},
+ async pdf(b){if(b.dataset.k==='rp_travel'&&window.travelRepHtml){const f=travelRepHtml();if(f){await savePdf(f.title,f.html,true);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await savePdf(x.title||'report',printHtml(x.title,x.head,x.rows),true)},
+ async prn(b){if(b.dataset.k==='rp_travel'&&window.travelRepHtml){const f=travelRepHtml();if(f){await saveFile(f.title+'.html',f.html);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await saveFile((x.title||'report').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',printHtml(x.title,x.head,x.rows))},
  async row(b){const t=TB[b.dataset.k];await t.acts[+b.dataset.i].fn((t.c.col?g(t.c.col,b.dataset.id):null)||t.rows.find(r=>r.id===b.dataset.id))},
  async trkpick(){const all=trkTrips();if(!all.length){toast('ไม่มีเที่ยวงานที่ต้องติดตาม');return}
    reasonForm('สุ่มงานให้ติดตาม',[{k:'n',l:'จำนวนเที่ยวที่สุ่ม',t:'n',req:true}],v=>{const n=Math.max(1,Math.round(+v.n||0)),td=today();
