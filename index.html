@@ -2115,9 +2115,9 @@ const GEN_ALL=ROLE_GROUPS[0].i.map(x=>x[0]),OIL_ALL=ROLE_GROUPS[1].i.map(x=>x[0]
 const PAGEPERM={'qt-gen':['gen_quote'],'gen-order':['gen_order'],'gen-release':['gen_release'],'gen-queue':['gen_release'],'gen-cont':['gen_cont','gen_offsite'],'gen-track':['gen_track'],'gen-docret':['gen_docret'],'gen-other':['gen_other'],'gen-travelcs':['gen_crs'],'gen-travel':['gen_travel'],'gen-ftrans':['gen_ftrans'],'gen-fpo':['gen_fpo'],'gen-debts':['gen_debts'],'gen-fprice':['gen_fprice'],'gen-jobs':GEN_ALL,
  'qt-oil':['oil_quote'],'oil-order':['oil_order'],'oil-dispatch':['oil_queue','oil_dispatch'],'oil-jobs':OIL_ALL,
  'qt-npm':['npm_quote'],'npm-order':['npm_order'],'npm-dispatch':['npm_queue','npm_dispatch','npm_close'],'npm-jobs':NPM_ALL,
- 'qt-list':['gen_quote','oil_quote','npm_quote'],'hr-block':['hr_block'],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':[],'hr-misc':[],'hr-claims':[]};
+ 'qt-list':['gen_quote','oil_quote','npm_quote'],'hr-block':['hr_block'],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':[],'hr-misc':[],'hr-claims':[],'mt-iq':['safety','maint'],'mt-board':['safety','maint'],'mt-repair':['safety','maint'],'mt-insp':['safety','maint'],'set-trucks':[],'set-drivers':[],'set-customers':[],'set-products':[],'set-routes':[],'set-stations':[],'set-users':[],'set-edit':[],'set-data':[]};
 const pageOk=id=>{const p=PAGES[id];if(!p)return false;if(!p.roles)return true;const pp=PAGEPERM[id];
-  if(pp)return isAdmin()||pp.some(k=>ME.roles.includes(k))||(id.startsWith('hr-')?false:p.roles.some(k=>ME.roles.includes(k)));
+  if(pp)return isAdmin()||pp.some(k=>ME.roles.includes(k))||(/^(hr|set|mt)-/.test(id)?false:p.roles.some(k=>ME.roles.includes(k)));
   return can(...p.roles)};
 const hasP=(k,...legacy)=>isAdmin()||ME.roles.includes(k)||legacy.some(x=>ME.roles.includes(x));
 const COSTROLE={fuelOffice:['dispatch','clerk'],travelPay:['travel'],fuelTransfer:['ftransfer','track'],fuelPO:['fpo','track'],otherExp:['docs','track']};
