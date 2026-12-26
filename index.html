@@ -563,15 +563,17 @@ const hdrCls=h=>{h=String(h||'');
   if(/เลขที่เอกสารโอน|เลขที่สั่งเติม|เลขที่โอนค่าน้ำมัน|เลขที่เอกสารสั่งเติม/.test(h))return 'c-fuel';
   if(h==='ทะเบียนหัว'||h==='ชื่อพนักงานขับรถ'||h==='พนักงานขับรถ'||h==='สินค้า')return 'c-b';
   return '';};
+const isGrpPage=()=>/^(gen|npm|oil)-/.test(String(S.page||''));
 function pager(key,pg,pages,total,ps,lead,after){
   const aft=after?`<span class="hint" style="margin:0 0 0 14px">${after}</span>`:'';
-  ps=ps||PAGE_SIZE;if(total<=ps&&!lead)return '';
+  ps=ps||PAGE_SIZE;const gp=isGrpPage()&&total>0;if(total<=ps&&!lead&&!gp)return '';
   if(!total&&lead)return `<div class="tools pager" style="margin-top:10px">${lead}${aft}</div>`;
   const from=(pg-1)*ps+1,to=Math.min(total,pg*ps);
   const nums=[];for(let i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-pg)<=1)nums.push(i);else if(nums[nums.length-1]!=='…')nums.push('…')}
   const b=(p,l,dis,cur)=>`<button class="btn sm${cur?' pri':''}" data-act="pg" data-k="${key}" data-p="${p}" ${dis?'disabled':''} ${cur?'aria-current="page"':''}>${l}</button>`;
+  const psel=gp?`<span class="lbl" style="margin-left:14px">แสดงหน้าละ</span><select data-in="ps" data-k="${key}" aria-label="จำนวนรายการต่อหน้า" style="width:auto">${[5,10,20,50,100].map(n=>`<option value="${n}" ${n===ps?'selected':''}>${n} รายการ</option>`).join('')}</select>`:'';
   const nav=total>ps?`${b(pg-1,'ก่อนหน้า',pg<=1)}${nums.map(n=>n==='…'?'<span class="lbl">…</span>':b(n,n,false,n===pg)).join('')}${b(pg+1,'ถัดไป',pg>=pages)}`:'';
-  return `<div class="tools pager" style="margin-top:10px">${lead||''}<span class="selbar">แสดง ${from}–${to} จาก ${total} รายการ</span>${aft}<span class="grow"></span>${nav}</div>`;
+  return `<div class="tools pager" style="margin-top:10px">${lead||''}<span class="selbar">แสดง ${from}–${to} จาก ${total} รายการ</span>${aft}<span class="grow"></span>${nav}${psel}</div>`;
 }
 function listTable(c){
   const key=c.key;let rows=c.rows();const allRows=rows;
@@ -585,7 +587,7 @@ function listTable(c){
   const acts=(c.acts||[]).filter(a=>!a.roles||can(...a.roles));
   const canEdit=c.col&&isAdmin()&&ENT[c.col];
   const bulk=(c.bulk||[]).filter(b=>!b.roles||can(...b.roles));
-  const PS=S.ps[key]||c.pageSize||PAGE_SIZE;const pages=Math.max(1,Math.ceil(rows.length/PS));
+  const PS=S.ps[key]||(isGrpPage()?5:(c.pageSize||PAGE_SIZE));const pages=Math.max(1,Math.ceil(rows.length/PS));
   let pg=Math.min(Math.max(1,S.pg[key]||1),pages);S.pg[key]=pg;
   const pageRows=rows.slice((pg-1)*PS,pg*PS);
   TB[key]={c,rows,pageRows,acts,bulk};
