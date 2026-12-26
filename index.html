@@ -969,7 +969,7 @@ const CTX={group:null,jobId:null};
 const req=(o)=>({req:true,...o});
 const ENT={};
 ENT.users={t:'ผู้ใช้งาน',fields:[
-  req({k:'username',l:'ชื่อผู้ใช้ (Username)'}),req({k:'name',l:'ชื่อ-นามสกุล'}),
+  req({k:'username',l:'ชื่อผู้ใช้ (Username)'}),req({k:'name',l:'ชื่อที่ใช้แสดงในระบบ'}),
   {k:'password',l:'รหัสผ่าน',t:'p',help:'เว้นว่างไว้ถ้าไม่ต้องการเปลี่ยนรหัสผ่าน'},
   {k:'driverId',l:'พนักงานขับรถที่ผูกกับบัญชีนี้',t:'s',full:true,help:'ใช้เมื่อเลือกสิทธิ์ "พนักงานขับรถ" ให้พนักงานล็อกอินดูงานขนส่งของตนเอง (บัญชีหนึ่งผูกได้ 1 คน)',opts:()=>DB.drivers.map(d=>({v:d.id,l:d.name+(d.status&&d.status!=='ปฏิบัติงาน'?' ('+d.status+')':'')}))},
   {k:'active',l:'เปิดใช้งาน',t:'c'},
@@ -1958,7 +1958,7 @@ const TD_COL=()=>C('เอกสารขนส่ง',r=>r.transDoc?`<span clas
 const KIND_LBL=r=>{const k=r.jobKind||GKIND[r.group]||'';return k?((JOBKINDS.find(x=>x.v===k)||{}).l||k):''};
 const KIND_COL=()=>C('ประเภทงาน',r=>(r.jobKind||GKIND[r.group]||'')==='งานนครพนม'?pill('งานนครพนม','pnk'):esc(KIND_LBL(r)),{x:KIND_LBL});
 const COLDEF={
- users:()=>[T('Username','username',{mono:true}),T('ชื่อ-นามสกุล','name'),C('สิทธิ์การใช้งาน',r=>(r.roles||[]).map(x=>pill(ROLES[x]||x,x==='admin'?'bad':'info')).join(' '),{x:r=>(r.roles||[]).map(x=>ROLES[x]||x).join('|')}),ST('สถานะ',r=>r.active?['ใช้งาน','ok']:['ปิด','mute'])],
+ users:()=>[T('Username','username',{mono:true}),T('ชื่อที่ใช้แสดงในระบบ','name'),C('สิทธิ์การใช้งาน',r=>(r.roles||[]).map(x=>pill(ROLES[x]||x,x==='admin'?'bad':'info')).join(' '),{x:r=>(r.roles||[]).map(x=>ROLES[x]||x).join('|')}),ST('สถานะ',r=>r.active?['ใช้งาน','ok']:['ปิด','mute'])],
  heads:()=>[C('ทะเบียนหัว',r=>hGroups(r).length===1&&hGroups(r)[0]==='lao'?`<span class="pill bad">${esc(r.plate)}</span>`:esc(r.plate),{mono:true,x:r=>r.plate}),C('ทะเบียนหางที่ผูก',r=>esc((g('tails',r.tailId)||{}).plate||'—'),{mono:true,x:r=>(g('tails',r.tailId)||{}).plate||''}),C('พนักงานขับรถ',r=>esc((g('drivers',r.driverId)||{}).name||'—'),{x:r=>(g('drivers',r.driverId)||{}).name||''}),T('ประเภทรถ','type'),C('กลุ่มรถ',r=>hGroups(r).map(k=>k==='lao'?`<span class="pill mute">${esc(gLabel(k))}</span>`:esc(gLabel(k))).join(' · '),{x:r=>hGroups(r).map(gLabel).join(', ')}),ST('สถานะ',r=>r.active===false||!r.tailId||!r.driverId?['ไม่ใช้งาน','mute']:['ใช้งาน','ok']),REC],
  tails:()=>[T('ทะเบียนหาง','plate',{mono:true}),T('ลักษณะหาง','kind'),C('ใช้กับทะเบียนรถส่วนหัว',r=>{const hs=DB.heads.filter(h=>h.tailId===r.id).map(h=>h.group==='lao'?`<span class="pill bad">${esc(h.plate)}</span>`:esc(h.plate));return hs.length?'<b>'+hs.join(' ')+'</b>':''},{mono:true,keep:true,x:r=>DB.heads.filter(h=>h.tailId===r.id).map(h=>h.plate).join(', ')}),ST('สถานะ',r=>DB.heads.some(h=>h.tailId===r.id)?['ใช้งาน','ok']:['ไม่ได้ใช้งาน','mute']),REC],
  drivers:()=>[T('ชื่อพนักงานขับรถ','name'),C('สัญชาติ',r=>{const n=r.nation||'ไทย';return n==='ลาว'?`<span class="pill bad">${esc(n)}</span>`:esc(n)},{x:r=>r.nation||'ไทย'}),T('โทรศัพท์','phone',{mono:true}),T('โทรศัพท์เบอร์ 2','phone2',{mono:true}),T('โทรศัพท์-ลาว','phoneLao',{mono:true}),T('เลขที่บัญชี','accNo',{mono:true}),
