@@ -239,6 +239,19 @@ const GALL=[{v:'all',l:'ใช้ได้ทุกกลุ่ม'},...[{v:'gen
 const gLabel=v=>!v||v==='all'?'ทุกกลุ่ม':v==='lao'?'งานรถลาว (เลิกใช้)':((GALL.find(x=>x.v===v)||{}).l||v);
 const CGOPT=[{v:'gen',l:'งานทั่วไป'},{v:'oil',l:'งานรถน้ำมัน'},{v:'npm',l:'งานนครพนม'}];
 const ROLES={admin:'ผู้ดูแลระบบ (Admin)',driver:'พนักงานขับรถ (ดูงานของตนเอง)',marketing:'การตลาด (รับ Order)',dispatch:'จัดงานขนส่ง',travel:'จ่ายเงินเดินทาง',ftransfer:'แจ้งโอนค่าน้ำมัน',fpo:'สั่งเติมน้ำมัน',docs:'เอกสาร/ค่าใช้จ่ายอื่น',hr:'งานบุคคล',clerk:'งานธุรการ',track:'ติดตามสถานะขนส่ง',safety:'Safety ตรวจสภาพรถ',maint:'ซ่อมบำรุง',acct:'ฝ่ายบัญชี'};
+ROLES.acct='เจ้าหน้าที่บัญชี';ROLES.safety='เจ้าหน้าที่ Safety';
+const ROLE_GROUPS=[
+ {h:'กลุ่มงานขนส่งทั่วไป',s:'ขนส่งทั่วไป',i:[['gen_quote','ใบเสนอราคา'],['gen_order','Order งานขนส่ง'],['gen_release','ลงคิว-จัดงานปล่อยรถ'],['gen_offsite','ลงคิวนอกสถานที่'],['gen_cont','จัดงานต่อและงานกลับสำนักงาน'],['gen_track','ติดตามสถานะรถ'],['gen_docret','รับคืนเอกสารขนส่ง'],['gen_other','ทำค่าใช้จ่ายอื่นๆ'],['gen_crs','บันทึกเลขที่เอกสาร CRS'],['gen_travel','บันทึกจ่ายเงินเดินทาง PCP'],['gen_ftrans','บันทึกการโอนค่าน้ำมัน'],['gen_fpo','บันทึกการสั่งเติมน้ำมัน VC'],['gen_debts','รายการค้างน้ำมันและเงิน'],['gen_fprice','บันทึกราคาน้ำมัน B20']]},
+ {h:'กลุ่มงานรถน้ำมัน',s:'รถน้ำมัน',i:[['oil_quote','ใบเสนอราคา'],['oil_order','Order งานขนส่ง'],['oil_queue','ลงคิวรองานที่สำนักงานห้วยบง'],['oil_dispatch','จัดงานรถน้ำมัน']]},
+ {h:'กลุ่มงานนครพนม',s:'นครพนม',i:[['npm_quote','ใบเสนอราคา'],['npm_order','Order งานขนส่ง'],['npm_queue','ลงคิวที่สำนักงานนครพนม'],['npm_dispatch','การจัดงานนครพนม'],['npm_close','การรับคืนเอกสารพร้อมปิด']]},
+ {h:'ฝ่ายบุคคล',s:'ฝ่ายบุคคล',i:[['hr_block','งาน Block การรับงานปล่อยรถ'],['hr_trucks','งานข้อมูลทะเบียนรถ'],['hr_drivers','งานข้อมูลพนักงานขับรถ']]},
+ {h:'อื่นๆ',s:'',i:[['acct','เจ้าหน้าที่บัญชี'],['safety','เจ้าหน้าที่ Safety'],['driver','พนักงานขับรถ (ดูงานของตนเอง)'],['admin','ผู้ดูแลระบบ (Admin)']]}];
+ROLE_GROUPS.forEach(g=>g.i.forEach(([k,l])=>{if(!ROLES[k])ROLES[k]=(g.s?g.s+' · ':'')+l}));
+const ROLE_FORM=ROLE_GROUPS.flatMap(g=>[{h:g.h},...g.i.map(([v,l])=>({v,l}))]);
+/* สิทธิ์ย่อยใหม่ -> สิทธิ์เดิมที่ใช้ตรวจปุ่ม/ตารางภายในหน้า */
+const IMPLY={gen_quote:['marketing'],gen_order:['marketing'],gen_release:['dispatch','clerk'],gen_offsite:['track'],gen_cont:['dispatch'],gen_track:['track'],gen_docret:['docs'],gen_other:['docs'],gen_crs:['travel'],gen_travel:['travel'],gen_ftrans:['ftransfer'],gen_fpo:['fpo'],gen_debts:['clerk'],gen_fprice:['clerk'],oil_quote:['marketing'],oil_order:['marketing'],oil_queue:['clerk','dispatch'],oil_dispatch:['dispatch','clerk'],npm_quote:['marketing'],npm_order:['marketing'],npm_queue:['clerk','dispatch'],npm_dispatch:['dispatch','clerk'],npm_close:['docs'],hr_block:['hr'],hr_trucks:['hr'],hr_drivers:['hr']};
+let _effK='',_eff=new Set();
+const effRoles=()=>{if(!ME)return _eff=new Set();const k=(ME.roles||[]).join(',');if(k!==_effK){_effK=k;_eff=new Set(ME.roles);ME.roles.forEach(r=>(IMPLY[r]||[]).forEach(x=>_eff.add(x)))}return _eff};
 const ICONS={
 dash:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
 order:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/>',
@@ -360,7 +373,7 @@ const jobNoFor=iso=>runNo('','jobs','jobNo',iso,3);
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const pwHash=(u,p)=>sha('hcc|'+String(u).toLowerCase()+'|'+p);
 const isAdmin=()=>!!ME&&ME.roles.includes('admin');
-const can=(...r)=>!!ME&&(ME.roles.includes('admin')||r.some(x=>ME.roles.includes(x)));
+const can=(...r)=>!!ME&&(ME.roles.includes('admin')||r.some(x=>effRoles().has(x)));
 const isDriverOnly=()=>!!ME&&!ME.roles.includes('admin')&&ME.roles.length>0&&ME.roles.every(x=>x==='driver');
 function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
 function sset(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}
@@ -396,7 +409,7 @@ function fieldHtml(fd,val,f){
       if(o.length>=10){const cur=o.find(x=>String(x.v)===String(val));const ph=fd.ph||'— เลือก —';
         return `<div class="${cls}">${lab}<div class="combo" data-ph="${esc(ph)}" data-opts="${esc(JSON.stringify(o))}"><input type="hidden" id="${id}" value="${esc(val)}"><button type="button" class="cb ${cur?'':'ph'}" id="${id}_b" aria-haspopup="listbox"><span>${esc(cur?cur.l:ph)}</span>${ic('chev',14)}</button><div class="cp" hidden><input type="text" class="cs" placeholder="พิมพ์เพื่อค้นหา…" aria-label="ค้นหา" autocomplete="off"><div class="cl" role="listbox"></div></div></div>${h}</div>`}
       return `<div class="${cls}">${lab}<select id="${id}"><option value="">${esc(fd.ph||'— เลือก —')}</option>${o.map(x=>`<option value="${esc(x.v)}" ${String(val)===String(x.v)?'selected':''}>${esc(x.l)}</option>`).join('')}</select>${h}</div>`}
-    case 'm':{const o=optsOf(fd.opts,f);const set=new Set(val||[]);return `<div class="full${fd.red?' dred':''}">${lab}<div class="chips" id="${id}">${o.map(x=>`<label><input type="checkbox" value="${esc(x.v)}" ${set.has(x.v)?'checked':''}>${esc(x.l)}</label>`).join('')}</div>${h}</div>`}
+    case 'm':{const o=optsOf(fd.opts,f);const set=new Set(val||[]);return `<div class="full${fd.red?' dred':''}">${lab}<div class="chips" id="${id}">${o.map(x=>x.h?`<div style="flex:0 0 100%;font-weight:700;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)">${esc(x.h)}</div>`:`<label><input type="checkbox" value="${esc(x.v)}" ${set.has(x.v)?'checked':''}>${esc(x.l)}</label>`).join('')}</div>${h}</div>`}
     case 'x':return `<div class="full">${lab}<div id="${id}" class="qle"></div>${h}</div>`;
     case 'r':return `<div class="${cls}">${lab}<div class="ro" id="${id}">${esc(val)}</div>${h}</div>`;
     case 'n':return `<div class="${cls}">${lab}<input type="number" step="any" id="${id}" value="${val??''}"${fd.ro?' readonly tabindex="-1" style="background:rgba(127,127,127,.12);cursor:not-allowed" title="กำหนดอัตโนมัติจากเมนูราคาน้ำมันดีเซล B20 แก้ไขไม่ได้"':''}>${h}</div>`;
@@ -973,7 +986,7 @@ ENT.users={t:'ผู้ใช้งาน',fields:[
   {k:'password',l:'รหัสผ่าน',t:'p',help:'เว้นว่างไว้ถ้าไม่ต้องการเปลี่ยนรหัสผ่าน'},
   {k:'driverId',l:'พนักงานขับรถที่ผูกกับบัญชีนี้',t:'s',full:true,help:'ใช้เมื่อเลือกสิทธิ์ "พนักงานขับรถ" ให้พนักงานล็อกอินดูงานขนส่งของตนเอง (บัญชีหนึ่งผูกได้ 1 คน)',opts:()=>DB.drivers.map(d=>({v:d.id,l:d.name+(d.status&&d.status!=='ปฏิบัติงาน'?' ('+d.status+')':'')}))},
   {k:'active',l:'เปิดใช้งาน',t:'c'},
-  {k:'roles',l:'สิทธิ์การใช้งาน (เลือกได้มากกว่า 1 สิทธิ์)',t:'m',req:true,opts:Object.entries(ROLES).map(([v,l])=>({v,l}))}],
+  {k:'roles',l:'สิทธิ์การใช้งาน (เลือกได้มากกว่า 1 สิทธิ์)',t:'m',req:true,opts:ROLE_FORM}],
   defaults:()=>({active:true,roles:[]}),
   async prep(d,old,isNew){
     d.username=String(d.username).trim().toLowerCase();
@@ -2083,6 +2096,15 @@ function bulkDocNo(col,field,label){return {l:label,i:'edit',roles:['docs'],fn:a
 /* ===== pages ===== */
 const PAGES={};
 const reg=(id,t,i,roles,html)=>{PAGES[id]={t,i,roles,html}};
+const GEN_ALL=ROLE_GROUPS[0].i.map(x=>x[0]),OIL_ALL=ROLE_GROUPS[1].i.map(x=>x[0]),NPM_ALL=ROLE_GROUPS[2].i.map(x=>x[0]);
+const PAGEPERM={'qt-gen':['gen_quote'],'gen-order':['gen_order'],'gen-release':['gen_release'],'gen-queue':['gen_release'],'gen-cont':['gen_cont','gen_offsite'],'gen-track':['gen_track'],'gen-docret':['gen_docret'],'gen-other':['gen_other'],'gen-travelcs':['gen_crs'],'gen-travel':['gen_travel'],'gen-ftrans':['gen_ftrans'],'gen-fpo':['gen_fpo'],'gen-debts':['gen_debts'],'gen-fprice':['gen_fprice'],'gen-jobs':GEN_ALL,
+ 'qt-oil':['oil_quote'],'oil-order':['oil_order'],'oil-dispatch':['oil_queue','oil_dispatch'],'oil-jobs':OIL_ALL,
+ 'qt-npm':['npm_quote'],'npm-order':['npm_order'],'npm-dispatch':['npm_queue','npm_dispatch','npm_close'],'npm-jobs':NPM_ALL,
+ 'qt-list':['gen_quote','oil_quote','npm_quote'],'hr-block':['hr_block'],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':[],'hr-misc':[],'hr-claims':[]};
+const pageOk=id=>{const p=PAGES[id];if(!p)return false;if(!p.roles)return true;const pp=PAGEPERM[id];
+  if(pp)return isAdmin()||pp.some(k=>ME.roles.includes(k))||(id.startsWith('hr-')?false:p.roles.some(k=>ME.roles.includes(k)));
+  return can(...p.roles)};
+const hasP=(k,...legacy)=>isAdmin()||ME.roles.includes(k)||legacy.some(x=>ME.roles.includes(x));
 const COSTROLE={fuelOffice:['dispatch','clerk'],travelPay:['travel'],fuelTransfer:['ftransfer','track'],fuelPO:['fpo','track'],otherExp:['docs','track']};
 const tpTrip=r=>g('trips',r.tripId)||{};
 const TPD_COLS=()=>[C('หัก 5%',r=>{const k=tpDed(r);return k?fm(k.ded):'—'},{keep:true,num:true,sum:r=>(tpDed(r)||{}).ded||0,x:r=>(tpDed(r)||{}).ded??''}),C('ยอดจ่ายเงินเดินทางสุทธิ',r=>{const k=tpDed(r);return k?fm(k.net):'—'},{keep:true,num:true,sum:r=>(tpDed(r)||{}).net||0,x:r=>(tpDed(r)||{}).net??''})];
@@ -2402,7 +2424,7 @@ for(const grp of Object.keys(GROUPS)){
   if(gen){
     reg('gen-release','ลงคิว - การจัดงานปล่อยรถ','send',['dispatch','track','docs','clerk','safety','hr'],()=>`<div class="sect">${queueTbl()}</div><div class="sect" style="margin-top:26px">${can('dispatch','track','docs')?tripTable('rel_gen',tripsOf('ปล่อยรถ'),true,{title:'งานปล่อยรถที่สำนักงาน'}):''}</div>${can('dispatch','track','docs','clerk')?`<div class="sect" style="margin-top:26px">${fuelOtherTbl('gen')}</div>`:''}`);
     reg('gen-queue','การลงคิวรับงานที่สำนักงาน','clock',['clerk','dispatch','track','safety','hr'],()=>queueTbl());
-    reg('gen-cont','การจัดงานต่อ-งานกลับ','link',['dispatch','track','docs'],()=>contWait()+`<div class="sect" style="margin-top:26px">${tripTable('cr_gen',()=>DB.trips.filter(t=>t.group===grp&&(t.type==='ต่อ'||t.type==='กลับ')),true,{title:'ประวัติการจัดงานต่อและงานกลับสำนักงาน'})}</div>`);
+    reg('gen-cont','การจัดงานต่อ-งานกลับ','link',['dispatch','track','docs'],()=>(hasP('gen_offsite','dispatch','track','docs')?contWait():'')+(!hasP('gen_cont','dispatch','track','docs')?'':`<div class="sect" style="margin-top:26px">${tripTable('cr_gen',()=>DB.trips.filter(t=>t.group===grp&&(t.type==='ต่อ'||t.type==='กลับ')),true,{title:'ประวัติการจัดงานต่อและงานกลับสำนักงาน'})}</div>`));
   }else{
     reg(`${grp}-dispatch`,'การจัด'+gn,'send',['dispatch','track','docs','clerk','safety','hr'],()=>`<div class="sect">${queueTbl()}</div><div class="sect" style="margin-top:26px">${can('dispatch','track','docs')?tripTable('dsp_'+grp,tripsOf(null),true,{tools:grp==='oil'||grp==='npm'?'':flowBtn('ปล่อยรถ',grp,grp==='npm'?'จัดงานนครพนม / เปิด JOB':'เปิด Job / ปล่อยรถ','send')+'',
       note:grp==='npm'||grp==='oil'?'ต้นทาง ส่งไปปลายทาง แล้ววิ่งกลับสำนักงาน · รถที่ใช้ต้องเป็นรถของกลุ่มงานนี้':'รถที่ใช้ต้องเป็นรถของกลุ่มงานนี้'}):''}</div>`);
@@ -3588,7 +3610,7 @@ const MENU=[
  {k:'st',t:'สถิติ',i:'stat',items:[{id:'st-fin',t:'สถิติรายได้และต้นทุน',i:'stat'},{id:'st-truck',t:'สถิติรถและพนักงานขับรถ',i:'truck'},{id:'st-cust',t:'สถิติลูกค้าและเส้นทาง',i:'build'},{id:'st-fuel',t:'สถิติน้ำมัน',i:'fuel'}]},
  {k:'set',t:'ตั้งค่า',i:'cog',items:[{id:'set-trucks',t:'ตั้งค่าทะเบียนรถ',i:'truck'},{id:'set-drivers',t:'ตั้งค่าพนักงานขับรถ',i:'user'},{id:'set-customers',t:'ตั้งค่าลูกค้าขนส่ง',i:'build'},{id:'set-products',t:'ตั้งค่าสินค้า',i:'box'},{id:'set-routes',t:'ตั้งค่าต้นทาง-ปลายทาง',i:'pin'},{id:'set-stations',t:'ตั้งค่าสถานีบริการน้ำมัน',i:'fuel'},
    {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'}]}];
-function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));return !p.roles||can(...p.roles)}
+function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));return pageOk(it.id)}
 function pruneMenu(items){return items.map(m=>m.items?{...m,items:pruneMenu(m.items)}:m).filter(m=>m.items?m.items.length:itemVisible(m))}
 const DESK=()=>matchMedia('(min-width:901px)').matches;
 function navHtml(){
@@ -3776,7 +3798,7 @@ function renderMain(){
   const st=m.scrollTop,ae=document.activeElement;
   const aid=ae&&ae.id&&m.contains(ae)?ae.id:null,ss=aid&&ae.selectionStart!=null?ae.selectionStart:null;
   let html;
-  if(p.roles&&!can(...p.roles))html='<div class="empty">คุณไม่มีสิทธิ์เข้าใช้งานหน้านี้</div>';
+  if(p.roles&&!pageOk(S.page))html='<div class="empty">คุณไม่มีสิทธิ์เข้าใช้งานหน้านี้</div>';
   else{try{html=p.html()}catch(err){console.error(err);html=`<div class="err">แสดงหน้านี้ไม่สำเร็จ: ${esc(err.message)}</div>`}}
   m.innerHTML=(CLOUD?'':'<div class="banner">โหมดทดลอง: ข้อมูลถูกเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่แชร์ให้ผู้ใช้อื่น</div>')+html+dl();
   m.scrollTop=st;
