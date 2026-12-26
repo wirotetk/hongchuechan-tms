@@ -616,7 +616,7 @@ function listTable(c){
   const dateOneH=c.dateOne&&c.dateF&&!c.bare?`<span class="lbl">${esc(c.dateOne)}</span>${dateInput('',S.df[key],`data-in="df" data-one="1" data-k="${key}" aria-label="${esc(c.dateOne)}"`)}`:'';
   const selH=c.sel?`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
   const tools=(((dateH&&!dateIn)||addTop||c.tools)?`<div class="tools">${dateIn?'':dateH}<span class="grow"></span>${addTop}${c.tools||''}</div>`:'')+`
-  <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${dateOneH}${c.selFirst?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
+  <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${c.selFirst==='first'?selH:''}${dateOneH}${c.selFirst&&c.selFirst!=='first'?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
     ${sel.size?bulk.map((b,i)=>`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
     ${c.col&&['heads','tails','drivers','products','routes'].includes(c.col)&&isAdmin()&&DB[c.col].length&&DB[c.col].every(r=>sel.has(r.id))?`<button class="btn sm danger" data-act="delall" data-k="${key}">${ic('trash',15)}ลบข้อมูลทั้งหมด</button>`:''}
     ${sel.size&&c.col&&isAdmin()&&!c.noDel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
@@ -3255,7 +3255,10 @@ reg('rp-otherdaily','สรุปการจ่ายค่าใช้จ่�
 <div class="sect" style="margin-top:22px">${listTable({key:'rp_odrows',title:'รายละเอียดค่าใช้จ่ายอื่นๆ',icon:'receipt',rows:odRows,cols:[D('วันที่','date'),T('JOB','jobNo',{mono:true}),T('ทะเบียนหัว','headPlate',{mono:true}),T('พนักงานขับรถ','driverName'),T('รายการ','item'),N('จำนวนเงิน','amount'),REC,C('เลขที่เอกสาร',r=>r.docNo?esc(r.docNo):pill('รอบันทึก','warn'),{x:r=>r.docNo})],dateF:r=>r.date,sort:(a,b)=>String(b.date).localeCompare(String(a.date)),text:TEXT,exportName:'รายงานค่าใช้จ่ายอื่นๆ'})}</div>`);
 const RP=(id,t,col,rows,dateF,i='report')=>reg('rp-'+id,t,i,null,()=>listTable({key:'rp_'+id,title:t,icon:i,rows,cols:COLDEF[col](true),dateF,text:TEXT,exportName:t}));
 RP('orders','รายงานการรับ Order งาน','orders',()=>DB.orders,r=>r.pickDate);
-RP('jobs','รายงานการจัดงานประจำวัน','trips',()=>DB.trips,r=>r.date);
+const JOBCAT=r=>XG(r.group)?(r.group==='npm'?'งานนครพนม':'งานรถน้ำมัน'):({'ปล่อยรถ':'งานปล่อยรถ','ต่อ':'งานต่อ','กลับ':'งานกลับสำนักงาน'}[r.type]||'');
+reg('rp-jobs','รายงานการจัดงานประจำวัน','report',null,()=>{
+  if(S._rpj!==today()){S._rpj=today();S.df.rp_jobs=S.dt.rp_jobs=today();S.fs.rp_jobs='';S.pg.rp_jobs=1}
+  return listTable({key:'rp_jobs',title:'รายงานการจัดงานประจำวัน',icon:'report',rows:()=>DB.trips,cols:COLDEF.trips(true),dateF:r=>r.date,dateOne:'วันที่จัดงาน',selFirst:'first',sel:{label:'ประเภทงาน',all:'ทุกกลุ่ม',opts:['งานปล่อยรถ','งานต่อ','งานกลับสำนักงาน','งานรถน้ำมัน','งานนครพนม'],get:JOBCAT},text:TEXT,exportName:'รายงานการจัดงานประจำวัน'})});
 reg('rp-fuel','รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน','report',null,()=>{
   if(S._rpu!==today()){S._rpu=today();S.df.rp_fuel=S.dt.rp_fuel=today();S.pg.rp_fuel=1}
   return listTable({key:'rp_fuel',title:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน',icon:'report',rows:()=>DB.fuelOffice,cols:COLDEF.fuelOffice(true),dateF:r=>r.date,dateOne:'วันที่เบิกใช้',text:TEXT,exportName:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน'})});
