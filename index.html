@@ -850,6 +850,21 @@ async function cloudBulkPut(col,rows){
   const m=new Map((DB[col]||[]).map(r=>[r.id,r]));rows.forEach(r=>m.set(r.id,JSON.parse(JSON.stringify(r))));DB[col]=[...m.values()];
   return '';
 }
+/* ===== เว็บไซต์ปกติ: บันทึกไฟล์ = ดาวน์โหลดจากเบราว์เซอร์ · ไฟล์ .html (ปุ่มพิมพ์) = เปิดหน้าต่างพิมพ์ทันที ===== */
+function cloudPrint(html){return new Promise(res=>{
+  const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+  f.onload=()=>setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('เปิดหน้าพิมพ์ไม่สำเร็จ: '+(e.message||e))}setTimeout(()=>f.remove(),120000);res(true)},500);
+  f.srcdoc=html})}
+async function saveFile(filename,data){
+  if(/\.html?$/i.test(filename)&&typeof data==='string'){toast('กำลังเปิดหน้าพิมพ์…');return cloudPrint(data)}
+  try{
+    const ty=/\.pdf$/i.test(filename)?'application/pdf':/\.csv$/i.test(filename)?'text/csv;charset=utf-8':/\.json$/i.test(filename)?'application/json':'application/octet-stream';
+    if(/\.csv$/i.test(filename)&&typeof data==='string'&&data.charCodeAt(0)!==0xFEFF)data='\ufeff'+data;
+    const blob=data instanceof Blob?data:new Blob([data],{type:ty});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('บันทึกไฟล์แล้ว');return true;
+  }catch(e){toast('บันทึกไฟล์ไม่สำเร็จ: '+(e.message||e));return false}
+}
 
 /* ===== domain helpers ===== */
 const O={
