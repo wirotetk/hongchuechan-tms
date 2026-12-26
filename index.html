@@ -3671,7 +3671,7 @@ reg('acct-aging','ลูกหนี้ค้างชำระตามอา�
 const MT=['dispatch','clerk','safety','maint','hr','track'];
 function groupMenu(grp){
   const gen=grp==='gen',gn=GROUPS[grp];
-  const items=gen||grp==='oil'?[{id:'qt-'+grp,t:'ใบเสนอราคา',i:'tag'},{id:grp+'-order',t:'Order งานขนส่ง',i:'order'}]:[];
+  const items=[{id:'qt-'+grp,t:'ใบเสนอราคา',i:'tag'},{id:grp+'-order',t:'Order งานขนส่ง',i:'order'}];
   if(gen){items.push({id:'gen-release',t:'ลงคิว - การจัดงานปล่อยรถ',i:'send'},{id:'gen-cont',t:'การจัดงานต่อ-งานกลับ',i:'link'},{id:'gen-track',t:'ติดตามสถานะการขนส่ง',i:'eye'},{id:'gen-travelcs',t:'บันทึกเลขที่เอกสาร CRS',i:'edit'},{id:'gen-travel',t:'บันทึกจ่ายเงินเดินทาง PCP',i:'wallet'},{id:'gen-ftrans',t:'บันทึกการโอนค่าน้ำมัน',i:'swap'},{id:'gen-fpo',t:'บันทึกการสั่งเติมน้ำมัน VC',i:'fuel'},{id:'gen-docret',t:'บันทึกรับคืนเอกสารขนส่ง',i:'check'},{id:'gen-other',t:'บันทึกค่าใช้จ่ายอื่นๆ',i:'receipt'})}
   else items.push({id:`${grp}-dispatch`,t:'การจัด'+gn,i:'send'});
   if(gen)items.push({id:'gen-debts',t:'รายการค้างน้ำมันและเงิน',i:'wallet'});
