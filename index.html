@@ -2791,7 +2791,15 @@ function dashDetail(t){
   return {title:'',html:''};
 }
 /* dashboard */
+function dashSummary(){
+  const ds=DB.drivers,act=ds.filter(d=>d.status==='ปฏิบัติงาน'),bound=act.filter(d=>DB.heads.some(h=>h.driverId===d.id)).length;
+  const tile=(k,v,n)=>`<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v} <span style="font-size:13px;font-weight:400">คน</span></div><div class="n">${n}</div></div>`;
+  return trucksDash()+`<div class="sect"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">${ic('user',16)} พนักงานขับรถ</h3><span class="sub">ทั้งหมด ${ds.length} คน</span></div>
+  <div class="tiles tiles4" style="margin-bottom:0">${tile('ปฏิบัติงาน',act.length,'ผูกกับรถแล้ว '+bound+' · ยังไม่ผูกรถ '+(act.length-bound))}${tile('ลาออก',ds.filter(d=>d.status==='ลาออก').length,'')}${tile('ให้ออก',ds.filter(d=>d.status==='ให้ออก').length,'')}${tile('ถูก Block การรับงาน',act.filter(d=>d.blocked).length,'ไม่รวมพนักงานที่ออกแล้ว')}</div></div>`}
 function dashPage(){
+  return dashSummary();
+}
+function dashPageOld(){
   const m=today().slice(0,7);
   const openJobs=DB.jobs.filter(j=>j.status==='เปิด');
   const remain=DB.orders.reduce((s,o)=>s+Math.max(0,ordRemain(o)),0);
