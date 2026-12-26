@@ -1306,7 +1306,9 @@ ENT.fuelPO={t:'สั่งเติมน้ำมัน (ปั๊มเคร
   post:async(d,old)=>{const ro={type:'po',id:d.id,jobId:d.jobId,tripId:d.tripId},tx=(d.jobNo||'')+(d.tripId&&g('trips',d.tripId)?' #'+g('trips',d.tripId).seq:'');const nw=(d.debtL||[]).filter(i=>!((old&&old.debtL)||[]).includes(i)),nb=(d.debtB||[]).filter(i=>!((old&&old.debtB)||[]).includes(i));const rf='สั่งเติม VC '+(d.poNo||fd(d.date))+(tx?' · JOB '+tx:'');if(nw.length)await debtMark(nw,'fuel',rf,ro);if(nb.length)await debtMark(nb,'money',rf,ro)},
   defaults:()=>({date:today(),orderer:me()}),prep:(d,old,isNew,fl)=>{{const e1=oneTripRule('fuelPO',d);if(e1)return e1}d.amount=Math.round((+d.liters||0)*(+d.price||0)*100)/100;if(isNew){const ts=nowTs();d.orderer=d.orderer||me();d.date=d.date||String(ts).slice(0,10);d.time=d.time||String(ts).slice(11,16);d.docBy=d.orderer;d.docAt=d.date+'T'+d.time+':00'}return debtPrep(debtPrep(costPrep(d,old,isNew,fl),old,'debtL'),old,'debtB')}};
 const EXP_ITEMS=['ค่าขึ้น / ค่าคลุมผ้า','ค่าลง / ค่าเก็บผ้าใบ','ค่าผ่านท่าเรือ','ค่าทางด่วน','ค่าจอดรถ','ค่าประทับตราเข้า-ออก','ค่าตัดซีล','ค่าล่วงเวลาท่าเรือ','ค่าเช็คลมยาง','ค่าปะยาง','ค่าเปลี่ยนยางอะไหล่','รายการอื่นๆ ...'];
-const expOpts=()=>[...EXP_ITEMS,...new Set(DB.otherExp.map(r=>r.item).filter(x=>x&&!EXP_ITEMS.includes(x)))];
+const EXP_LEGACY={'ค่าขึ้น':'ค่าขึ้น / ค่าคลุมผ้า','ค่าคลุมผ้า':'ค่าขึ้น / ค่าคลุมผ้า','ค่าคลุมผ้าใบ':'ค่าขึ้น / ค่าคลุมผ้า','ค่าลง':'ค่าลง / ค่าเก็บผ้าใบ','ค่าตีตราประทับ':'ค่าประทับตราเข้า-ออก','ค่าเข้าท่าเรือ':'ค่าผ่านท่าเรือ'};
+const expNew=x=>EXP_LEGACY[x]||x;
+const expOpts=()=>[...EXP_ITEMS,...new Set(DB.otherExp.map(r=>expNew(r.item)).filter(x=>x&&!EXP_ITEMS.includes(x)))];
 ENT.otherExp={t:'ค่าใช้จ่ายอื่นๆ',fields:[req({k:'tripId',l:'เที่ยวงานขนส่ง',t:'s',full:true,opts:tripOpts}),{k:'docNo',l:'เลขที่เอกสารการโอน'},req({k:'item',l:'รายการค่าใช้จ่าย',t:'s',opts:expOpts}),
   req({k:'amount',l:'จำนวนเงิน',t:'n'}),req({k:'date',l:'วันที่แจ้งโอน',t:'d'}),req({k:'round',l:'รอบการโอน',t:'s',opts:ROUNDS}),req({k:'payer',l:'ผู้โอน/ผู้แจ้งโอน'}),{k:'detail',l:'รายละเอียดการโอน',t:'a'}],
   defaults:()=>({date:today(),round:roundNow(),payer:me()}),prep:(d,old,isNew,fl)=>{const t=g('trips',d.tripId);if(t&&!t.docReturned&&!isAdmin())return 'ต้องรับคืนเอกสารของเที่ยวนี้ก่อน จึงจะทำค่าใช้จ่ายได้';return costPrep(d,old,isNew,fl)}};
@@ -2366,7 +2368,7 @@ function otherMulti(tripId,edit){
       if(edit&&!old.length&&phs.length){f.set('noExp',true);f.showField('_items',false)}
       f.set('trip',[`${t.jobNo} #${t.seq} ${t.type}`,t.headPlate,t.driverName,t.customerName,t.product,(t.origin||t.dest)?`${t.origin||''} → ${t.dest||''}`:''].filter(x=>String(x||'').trim()).join(' · '));
       const box=document.getElementById('f__items');if(!box)return;
-      let rows=edit&&old.length?old.map(x=>({id:x.id,item:x.item||'',amount:String(x.amount??''),detail:x.detail||''})):[{item:'',amount:'',detail:''}];
+      let rows=edit&&old.length?old.map(x=>({id:x.id,item:expNew(x.item||''),amount:String(x.amount??''),detail:x.detail||''})):[{item:'',amount:'',detail:''}];
       const tot=()=>rows.reduce((s,r)=>s+(parseFloat(r.amount)||0),0);
       const upd=()=>{const e=box.querySelector('.ox-total');if(e)e.textContent=fm(tot())+' บาท'};
       const render=()=>{box.innerHTML=`<div style="display:grid;gap:8px">${rows.map((r,i)=>`<div style="display:grid;grid-template-columns:32px minmax(140px,1.2fr) minmax(110px,.8fr) minmax(160px,1.6fr) auto;gap:8px;align-items:center"><span class="sub num">${i+1}.</span>
