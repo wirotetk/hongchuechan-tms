@@ -160,7 +160,7 @@ a.lk:hover{text-decoration:underline}
 .trunc{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qlt .chips{display:grid;grid-template-columns:repeat(2,max-content);gap:6px 32px}.qlt{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
 .qlg .qlt .chips label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px;white-space:nowrap}.qlg .qlt input{width:auto;flex:none}
-.qle{display:grid;gap:10px}.qlr{border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel)}.qlh{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}.qlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px}.qlg.two{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.qlg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}.qlg select,.qlg input{width:100%;min-width:0}
+.qrow{display:flex;gap:6px;align-items:center;min-width:0}.qrow>:first-child{flex:1 1 auto;min-width:0}.qrow>.btn{flex:none;white-space:nowrap}.qle{display:grid;gap:10px}.qlr{border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel)}.qlh{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}.qlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px}.qlg.two{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.qlg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}.qlg select,.qlg input{width:100%;min-width:0}
 .cal button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:6px}
 .cal .ch{display:flex;align-items:center;gap:2px;margin-bottom:6px}.cal .ch b{flex:1;text-align:center;font-size:14px}
 .cal .ch button{width:30px;height:30px;font-size:17px;color:var(--mute)}.cal .ch button:hover,.cal .cf button:hover,.cal .cd:hover{background:var(--soft)}
@@ -1081,8 +1081,8 @@ let QLPEND=null;
 const newIds=(col,before)=>DB[col].filter(r=>!before.has(r.id));
 function qlAddCust(f){
   const sel=document.getElementById('f_custId');if(!sel||document.getElementById('f_custId_add'))return;
-  const b=document.createElement('button');b.type='button';b.id='f_custId_add';b.className='btn sm';b.style.marginTop='6px';b.innerHTML=ic('plus',14)+' เพิ่มลูกค้าขนส่งใหม่';
-  (sel.closest('.combo')||sel).insertAdjacentElement('afterend',b);
+  const b=document.createElement('button');b.type='button';b.id='f_custId_add';b.className='btn sm';b.title='เพิ่มลูกค้าขนส่งใหม่';b.setAttribute('aria-label','เพิ่มลูกค้าขนส่งใหม่');b.innerHTML=ic('plus',14)+' เพิ่ม';
+  const host=sel.closest('.combo')||sel,row=document.createElement('div');row.className='qrow';host.insertAdjacentElement('beforebegin',row);row.appendChild(host);row.appendChild(b);
   b.addEventListener('click',async()=>{const before=new Set(DB.customers.map(r=>r.id));const g0=f.get('group');
     await formFor('customers',null,{group:g0&&g0!=='all'?g0:'gen'});
     const n=newIds('customers',before)[0];if(!n)return;
@@ -1101,8 +1101,8 @@ function qlEditor(f){
       const ps=O.products(grp,cust,r.product);if(oil&&!ps.some(p=>p.v==='น้ำมัน'))ps.unshift({v:'น้ำมัน',l:'น้ำมัน'});if(r.product&&!ps.some(p=>p.v===r.product))ps.push({v:r.product,l:r.product});
       const rs=O.routes(grp,cust,r.product);if(!r.routeId&&r.origin&&r.dest)rs.push({v:'__x',l:r.origin+' → '+r.dest});if(r.routeId&&!rs.some(x=>x.v===r.routeId)){const c=g('routes',r.routeId);if(c)rs.push({v:c.id,l:c.origin+' → '+c.dest})}
       return `<div class="qlr"><div class="qlh">รายการที่ ${i+1}<button type="button" class="btn sm" data-q="del" data-i="${i}" aria-label="ลบรายการที่ ${i+1}">${ic('x',14)} ลบ</button></div>
-      <div class="qlg"${grp==='npm'?' style="align-items:end"':''}><label>สินค้า *${sel('q-product',i,ps,r.product,'— เลือกสินค้า —')}<button type="button" class="btn sm" data-q="newprod" data-i="${i}" style="margin-top:6px">${ic('plus',14)} เพิ่มสินค้า</button></label>
-      <label>ต้นทาง-ปลายทาง ${grp==='npm'?'(เลือก หรือพิมพ์เอง)':'*'}${sel('q-route',i,rs,r.routeId||((r.origin&&r.dest)?'__x':''),'— เลือกต้นทาง-ปลายทาง —')}<button type="button" class="btn sm" data-q="newroute" data-i="${i}" style="margin-top:6px">${ic('plus',14)} เพิ่มต้นทาง-ปลายทาง</button></label>
+      <div class="qlg"${grp==='npm'?' style="align-items:end"':''}><label>สินค้า *<span class="qrow">${sel('q-product',i,ps,r.product,'— เลือกสินค้า —')}<button type="button" class="btn sm" data-q="newprod" data-i="${i}" title="เพิ่มสินค้าใหม่" aria-label="เพิ่มสินค้าใหม่">${ic('plus',14)} เพิ่ม</button></span></label>
+      <label>ต้นทาง-ปลายทาง ${grp==='npm'?'(เลือก หรือพิมพ์เอง)':'*'}<span class="qrow">${sel('q-route',i,rs,r.routeId||((r.origin&&r.dest)?'__x':''),'— เลือกต้นทาง-ปลายทาง —')}<button type="button" class="btn sm" data-q="newroute" data-i="${i}" title="เพิ่มต้นทาง-ปลายทางใหม่" aria-label="เพิ่มต้นทาง-ปลายทางใหม่">${ic('plus',14)} เพิ่ม</button></span></label>
       ${grp==='npm'?`<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px"><label>ต้นทาง *<input class="q-origin" data-i="${i}" type="text" value="${esc(r.origin||'')}" placeholder="พิมพ์ต้นทางเอง"></label><label>ปลายทาง *<input class="q-dest" data-i="${i}" type="text" value="${esc(r.dest||'')}" placeholder="พิมพ์ปลายทางเอง"></label></div>`:''}
       
       <label>${oil?'อัตรา (บาท/ลิตร)':'อัตราค่าขนส่ง (บาท)'} *<input class="q-rate" data-i="${i}" type="number" step="any" min="0" inputmode="decimal" value="${r.rate??''}"></label>
