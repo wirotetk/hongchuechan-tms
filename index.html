@@ -3257,7 +3257,9 @@ reg('rp-otherdaily','สรุปการจ่ายค่าใช้จ่�
 const RP=(id,t,col,rows,dateF,i='report')=>reg('rp-'+id,t,i,null,()=>listTable({key:'rp_'+id,title:t,icon:i,rows,cols:COLDEF[col](true),dateF,text:TEXT,exportName:t}));
 RP('orders','รายงานการรับ Order งาน','orders',()=>DB.orders,r=>r.pickDate);
 RP('jobs','รายงานการจัดงานประจำวัน','trips',()=>DB.trips,r=>r.date);
-RP('fuel','รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน','fuelOffice',()=>DB.fuelOffice,r=>r.date);
+reg('rp-fuel','รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน','report',null,()=>{
+  if(S._rpu!==today()){S._rpu=today();S.df.rp_fuel=S.dt.rp_fuel=today();S.pg.rp_fuel=1}
+  return listTable({key:'rp_fuel',title:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน',icon:'report',rows:()=>DB.fuelOffice,cols:COLDEF.fuelOffice(true),dateF:r=>r.date,dateOne:'วันที่เบิกใช้',text:TEXT,exportName:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน'})});
 reg('rp-travel','รายงานการจ่ายเงินเดินทางประจำวัน','report',null,()=>{
   const base=COLDEF.travelPay(true).filter(c=>c.h!=='สถานะ'&&c.h!=='จำนวนที่แจ้ง').map(c=>c.h==='ผู้บันทึกการโอน / วันเวลา'?{...c,h:'ผู้บันทึก'}:c);
   const by=h=>base.find(c=>c.h===h);
