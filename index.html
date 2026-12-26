@@ -160,7 +160,7 @@ a.lk:hover{text-decoration:underline}
 .trunc{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qlt .chips{display:grid;grid-template-columns:repeat(2,max-content);gap:6px 32px}.qlt{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
 .qlg .qlt .chips label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px;white-space:nowrap}.qlg .qlt input{width:auto;flex:none}
-.qrow{display:flex;gap:6px;align-items:center;min-width:0}.qrow>:first-child{flex:1 1 auto;min-width:0}.qrow>.btn{flex:none;white-space:nowrap}.qle{display:grid;gap:10px}.qlr{border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel)}.qlh{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}.qlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px}.qlg.two{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.qlg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}.qlg select,.qlg input{width:100%;min-width:0}
+.qrow{display:flex;gap:6px;align-items:center;min-width:0}.qrow>:first-child{flex:1 1 auto;min-width:0}.qrow>.btn{flex:none;white-space:nowrap}.mcw{position:relative;min-width:0}.mcl.chips label[hidden],.mcp[hidden]{display:none}.mcw .cb{width:100%}.mcp .mcs{width:100%;margin-bottom:6px}.mcl.chips{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;max-height:240px;overflow:auto;padding:0}.mcl.chips label{padding:6px 8px;border-radius:6px;cursor:pointer}.mcl.chips label:hover{background:var(--soft)}.mcc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mcc:empty{display:none}.mcchip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;font-size:13px}.mcchip button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}.qle{display:grid;gap:10px}.qlr{border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel)}.qlh{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}.qlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px}.qlg.two{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.qlg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}.qlg select,.qlg input{width:100%;min-width:0}
 .cal button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:6px}
 .cal .ch{display:flex;align-items:center;gap:2px;margin-bottom:6px}.cal .ch b{flex:1;text-align:center;font-size:14px}
 .cal .ch button{width:30px;height:30px;font-size:17px;color:var(--mute)}.cal .ch button:hover,.cal .cf button:hover,.cal .cd:hover{background:var(--soft)}
@@ -409,7 +409,10 @@ function fieldHtml(fd,val,f){
       if(o.length>=10){const cur=o.find(x=>String(x.v)===String(val));const ph=fd.ph||'— เลือก —';
         return `<div class="${cls}">${lab}<div class="combo" data-ph="${esc(ph)}" data-opts="${esc(JSON.stringify(o))}"><input type="hidden" id="${id}" value="${esc(val)}"><button type="button" class="cb ${cur?'':'ph'}" id="${id}_b" aria-haspopup="listbox"><span>${esc(cur?cur.l:ph)}</span>${ic('chev',14)}</button><div class="cp" hidden><input type="text" class="cs" placeholder="พิมพ์เพื่อค้นหา…" aria-label="ค้นหา" autocomplete="off"><div class="cl" role="listbox"></div></div></div>${h}</div>`}
       return `<div class="${cls}">${lab}<select id="${id}"><option value="">${esc(fd.ph||'— เลือก —')}</option>${o.map(x=>`<option value="${esc(x.v)}" ${String(val)===String(x.v)?'selected':''}>${esc(x.l)}</option>`).join('')}</select>${h}</div>`}
-    case 'm':{const o=optsOf(fd.opts,f);const set=new Set(val||[]);return `<div class="full${fd.red?' dred':''}">${lab}<div class="chips" id="${id}">${o.map(x=>x.h?`<div style="flex:0 0 100%;font-weight:700;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)">${esc(x.h)}</div>`:`<label><input type="checkbox" value="${esc(x.v)}" ${set.has(x.v)?'checked':''}>${esc(x.l)}</label>`).join('')}</div>${h}</div>`}
+    case 'm':{const o=optsOf(fd.opts,f);const set=new Set(val||[]);
+      if(fd.mc){const items=o.map(x=>`<label><input type="checkbox" value="${esc(x.v)}" ${set.has(x.v)?'checked':''}>${esc(x.l)}</label>`).join('');
+        return `<div class="full">${lab}<div class="qrow"><div class="mcw" data-ph="${esc(fd.mcPh||'— เลือก —')}" data-noun="${esc(fd.mcNoun||'รายการ')}"><button type="button" class="cb mcb ph"><span></span><span aria-hidden="true">▾</span></button><div class="cp mcp" hidden><input type="text" class="mcs" placeholder="พิมพ์ค้นหา…" autocomplete="off"><div class="chips mcl" id="${id}">${items}</div></div></div>${fd.mcAdd?`<button type="button" class="btn sm" data-mcadd="${fd.k}">${ic('plus',14)} ${esc(fd.mcAdd)}</button>`:''}</div><div class="mcc"></div>${h}</div>`}
+      return `<div class="full${fd.red?' dred':''}">${lab}<div class="chips" id="${id}">${o.map(x=>x.h?`<div style="flex:0 0 100%;font-weight:700;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)">${esc(x.h)}</div>`:`<label><input type="checkbox" value="${esc(x.v)}" ${set.has(x.v)?'checked':''}>${esc(x.l)}</label>`).join('')}</div>${h}</div>`}
     case 'x':return `<div class="full">${lab}<div id="${id}" class="qle"></div>${h}</div>`;
     case 'r':return `<div class="${cls}">${lab}<div class="ro" id="${id}">${esc(val)}</div>${h}</div>`;
     case 'n':return `<div class="${cls}">${lab}<input type="number" step="any" id="${id}" value="${val??''}"${fd.ro?' readonly tabindex="-1" style="background:rgba(127,127,127,.12);cursor:not-allowed" title="กำหนดอัตโนมัติจากเมนูราคาน้ำมันดีเซล B20 แก้ไขไม่ได้"':''}>${h}</div>`;
@@ -433,7 +436,7 @@ function openForm(o){
         if(fd.t==='d')return parseD(e.value);if(fd.t==='tm')return parseT(e.value);
         if(fd.t==='r')return e.textContent;if(fd.t==='x')return e._get?e._get():[];return e.value},
       set(k,v){const def=o.fields.find(x=>x.k===k),e=el.querySelector('#f_'+k);if(!e)return;
-        if(def.t==='m'){const a=new Set(v||[]);e.querySelectorAll('input').forEach(i=>{i.checked=a.has(i.value)})}else if(def.t==='c')e.checked=!!v;else if(def.t==='r')e.textContent=v??'';else if(def.t==='d')e.value=v?fd(v):'';else{e.value=v??'';if(e.type==='hidden'){const c=e.closest('.combo');const o=c._o||(c._o=JSON.parse(c.dataset.opts));const x=o.find(z=>String(z.v)===String(v));c.querySelector('.cb span').textContent=x?x.l:c.dataset.ph;c.querySelector('.cb').classList.toggle('ph',!x)}}},
+        if(def.t==='m'){const a=new Set(v||[]);e.querySelectorAll('input').forEach(i=>{i.checked=a.has(i.value)});const w=e.closest('.mcw');if(w)mcSync(w)}else if(def.t==='c')e.checked=!!v;else if(def.t==='r')e.textContent=v??'';else if(def.t==='d')e.value=v?fd(v):'';else{e.value=v??'';if(e.type==='hidden'){const c=e.closest('.combo');const o=c._o||(c._o=JSON.parse(c.dataset.opts));const x=o.find(z=>String(z.v)===String(v));c.querySelector('.cb span').textContent=x?x.l:c.dataset.ph;c.querySelector('.cb').classList.toggle('ph',!x)}}},
       fill(k,list,sel){const e=el.querySelector('#f_'+k);if(!e)return;
         if(e.type==='hidden'){const c=e.closest('.combo');c.dataset.opts=JSON.stringify(list);c._o=list;f.set(k,sel??'')}
         else{e.innerHTML='<option value="">— เลือก —</option>'+list.map(x=>`<option value="${esc(x.v)}">${esc(x.l)}</option>`).join('');e.value=sel??''}},
@@ -444,6 +447,7 @@ function openForm(o){
     $('#layer').appendChild(el);
     const errEl=el.querySelector('.err');
     o.fields.forEach(fd=>{if(fd.on){const e=el.querySelector('#f_'+fd.k);if(e)e.addEventListener('change',()=>{try{fd.on(f)}catch(x){console.error(x)}})}});
+    el.querySelectorAll('.mcw').forEach(mcSync);
     if(o.after)o.after(f);
     el.addEventListener('click',e=>{if(e.target.closest('[data-r="0"]')){el.remove();res(false)}});
     el.querySelector('form').addEventListener('submit',async e=>{
@@ -680,6 +684,19 @@ function comboPick(c,v){
   c.querySelector('.cb span').textContent=x?x.l:c.dataset.ph;c.querySelector('.cb').classList.toggle('ph',!x);
   c.querySelector('.cp').hidden=true;h.dispatchEvent(new Event('change',{bubbles:true}));
 }
+function mcSync(w){const ins=[...w.querySelectorAll('.mcl input')],sel=ins.filter(i=>i.checked),b=w.querySelector('.mcb');
+  b.firstElementChild.textContent=sel.length?`เลือกแล้ว ${sel.length} ${w.dataset.noun}`:w.dataset.ph;b.classList.toggle('ph',!sel.length);
+  const cc=w.closest('.full').querySelector('.mcc');cc.innerHTML=sel.map(i=>`<span class="mcchip">${esc(i.parentNode.textContent.trim())}<button type="button" data-mcx="${esc(i.value)}" aria-label="เอาออก">×</button></span>`).join('')}
+function mcAddOpt(list,id,name){if(!list)return;const l=document.createElement('label');const i=document.createElement('input');i.type='checkbox';i.value=id;i.checked=true;l.appendChild(i);l.appendChild(document.createTextNode(name));list.appendChild(l);mcSync(list.closest('.mcw'))}
+document.addEventListener('click',e=>{
+  const mw=e.target.closest('.mcw');
+  document.querySelectorAll('.mcw .mcp').forEach(p=>{if(!mw||p.parentNode!==mw)p.hidden=true});
+  const x=e.target.closest('[data-mcx]');
+  if(x){const fu=x.closest('.full'),w=fu.querySelector('.mcw');[...w.querySelectorAll('.mcl input')].forEach(i=>{if(i.value===x.dataset.mcx)i.checked=false});mcSync(w);return}
+  if(mw&&e.target.closest('.mcb')){const p=mw.querySelector('.mcp');p.hidden=!p.hidden;if(!p.hidden){const s=mw.querySelector('.mcs');s.value='';mw.querySelectorAll('.mcl label').forEach(l=>l.hidden=false);s.focus()}}
+});
+document.addEventListener('input',e=>{const s=e.target.closest('.mcs');if(!s)return;const q=s.value.trim().toLowerCase();s.closest('.mcw').querySelectorAll('.mcl label').forEach(l=>{l.hidden=!!q&&!l.textContent.toLowerCase().includes(q)})});
+document.addEventListener('change',e=>{const i=e.target.closest('.mcl input');if(i)mcSync(i.closest('.mcw'))});
 document.addEventListener('click',e=>{
   const c=e.target.closest('.combo');
   document.querySelectorAll('.combo .cp').forEach(p=>{if(!c||p.parentNode!==c)p.hidden=true});
@@ -1047,10 +1064,10 @@ ENT.customers={t:'ลูกค้าขนส่ง',fields:[req({k:'name',l:'�
 ENT.stations={t:'สถานีบริการน้ำมัน',fields:[req({k:'name',l:'ชื่อสถานีบริการ',full:true}),{k:'branch',l:'สาขา / ที่ตั้ง'},{k:'phone',l:'โทรศัพท์'},req({k:'status',l:'สถานะ',t:'s',opts:['ใช้งาน','ไม่ใช้งาน'],help:'สถานีที่ไม่ใช้งานจะไม่แสดงในตัวเลือกสั่งเติมน้ำมัน'}),{k:'note',l:'หมายเหตุ',t:'a'}],
   defaults:()=>({status:'ใช้งาน'}),
   prep(d){if(DB.stations.some(x=>x.name===d.name&&x.id!==d.id))return 'มีสถานีบริการชื่อนี้อยู่แล้ว';return d}};
-ENT.products={t:'สินค้า',fields:[req({k:'name',l:'ชื่อสินค้า',full:true}),req({k:'group',l:'กลุ่มงานขนส่ง',t:'s',full:true,opts:GALL}),req({k:'unit',l:'หน่วยนับ',t:'s',opts:['ตัน','เที่ยว','ลิตร'],help:'สินค้าน้ำมันใช้หน่วย ลิตร อัตโนมัติ ส่วนสินค้าอื่นเลือกได้เฉพาะ ตัน หรือ เที่ยว'}),{k:'custIds',l:'ลูกค้าที่ใช้สินค้านี้ (ไม่เลือกเลย = ใช้ได้กับลูกค้าทุกราย)',t:'m',opts:()=>DB.customers.filter(c=>c.status!=='ไม่ใช้งาน').sort((a,b)=>a.name.localeCompare(b.name,'th')).map(c=>({v:c.id,l:c.name}))},{k:'note',l:'หมายเหตุ',t:'a'}],
+ENT.products={t:'สินค้า',fields:[req({k:'name',l:'ชื่อสินค้า',full:true}),req({k:'group',l:'กลุ่มงานขนส่ง',t:'s',full:true,opts:GALL}),req({k:'unit',l:'หน่วยนับ',t:'s',opts:['ตัน','เที่ยว','ลิตร'],help:'สินค้าน้ำมันใช้หน่วย ลิตร อัตโนมัติ ส่วนสินค้าอื่นเลือกได้เฉพาะ ตัน หรือ เที่ยว'}),{k:'custIds',l:'ลูกค้าที่ใช้สินค้านี้ (ไม่เลือกเลย = ใช้ได้กับลูกค้าทุกราย)',t:'m',mc:true,mcAdd:'เพิ่มลูกค้า',mcNoun:'ราย',mcPh:'— ลูกค้าทุกราย (ไม่เลือก = ใช้ได้ทุกราย) —',opts:()=>DB.customers.filter(c=>c.status!=='ไม่ใช้งาน').sort((a,b)=>a.name.localeCompare(b.name,'th')).map(c=>({v:c.id,l:c.name}))},{k:'note',l:'หมายเหตุ',t:'a'}],
   defaults:()=>({group:'all',custIds:[],unit:'ตัน'}),
   prep(d){if(DB.products.some(x=>x.name===d.name&&x.id!==d.id))return 'มีสินค้าชื่อนี้อยู่แล้ว';if(String(d.name).includes('น้ำมัน'))d.unit='ลิตร';else if(d.unit==='ลิตร')return 'หน่วยนับ ลิตร ใช้ได้เฉพาะสินค้าน้ำมัน';return d}};
-ENT.routes={t:'ต้นทาง-ปลายทาง',fields:[req({k:'group',l:'กลุ่มงานขนส่ง',t:'s',full:true,opts:[{v:'all',l:'ใช้ได้ทุกกลุ่ม'},...GOPT]}),req({k:'origin',l:'ต้นทาง'}),req({k:'dest',l:'ปลายทาง'}),{k:'km',l:'ระยะทาง (กม.)',t:'n',help:'ไม่บังคับ'},{k:'custIds',l:'ลูกค้าที่ใช้เส้นทางนี้ (ไม่เลือกเลย = ใช้ได้กับลูกค้าทุกราย)',t:'m',opts:()=>DB.customers.filter(c=>c.status!=='ไม่ใช้งาน').sort((a,b)=>a.name.localeCompare(b.name,'th')).map(c=>({v:c.id,l:c.name}))},{k:'productIds',l:'สินค้าที่ใช้เส้นทางนี้ (ไม่เลือกเลย = ใช้ได้กับสินค้าทุกชนิด)',t:'m',opts:()=>DB.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'th')).map(p=>({v:p.id,l:p.name}))},{k:'note',l:'หมายเหตุ',t:'a'}],
+ENT.routes={t:'ต้นทาง-ปลายทาง',fields:[req({k:'group',l:'กลุ่มงานขนส่ง',t:'s',full:true,opts:[{v:'all',l:'ใช้ได้ทุกกลุ่ม'},...GOPT]}),req({k:'origin',l:'ต้นทาง'}),req({k:'dest',l:'ปลายทาง'}),{k:'km',l:'ระยะทาง (กม.)',t:'n',help:'ไม่บังคับ'},{k:'custIds',l:'ลูกค้าที่ใช้เส้นทางนี้ (ไม่เลือกเลย = ใช้ได้กับลูกค้าทุกราย)',t:'m',mc:true,mcAdd:'เพิ่มลูกค้า',mcNoun:'ราย',mcPh:'— ลูกค้าทุกราย (ไม่เลือก = ใช้ได้ทุกราย) —',opts:()=>DB.customers.filter(c=>c.status!=='ไม่ใช้งาน').sort((a,b)=>a.name.localeCompare(b.name,'th')).map(c=>({v:c.id,l:c.name}))},{k:'productIds',l:'สินค้าที่ใช้เส้นทางนี้ (ไม่เลือกเลย = ใช้ได้กับสินค้าทุกชนิด)',t:'m',mc:true,mcAdd:'เพิ่มสินค้า',mcNoun:'ชนิด',mcPh:'— สินค้าทุกชนิด (ไม่เลือก = ใช้ได้ทุกชนิด) —',opts:()=>DB.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'th')).map(p=>({v:p.id,l:p.name}))},{k:'note',l:'หมายเหตุ',t:'a'}],
   defaults:()=>({group:'all',custIds:[],productIds:[]}),
   prep(d){if(DB.routes.some(x=>x.origin===d.origin&&x.dest===d.dest&&(x.group||'all')===d.group&&x.id!==d.id))return 'มีเส้นทางนี้อยู่แล้ว';return d}};
 ENT.quotes={t:'ใบเสนอราคา',fields:[
@@ -1877,6 +1894,12 @@ async function npmAutoFinal(jobId){
   for(const t of jobTrips(j.id)){if(!t.closed&&!t.cancelled)await put('trips',{...t,closed:true,closedAt:nowTs(),closedBy:me()})}
   await put('jobs',{...cur,status:'ปิด',closedDate:cur.closedDate||today(),finalClosed:true,finalClosedBy:me(),finalClosedAt:nowTs(),autoClosed:true,finalSummary:{income:inc,cost,bal:inc-cost,fuel:A.fuel,travel:A.travel,ft:A.ft,po:A.po,ot:A.ot}});
   toast('ปิด JOB '+j.jobNo+' อัตโนมัติแล้ว')}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-mcadd]');if(!b)return;e.preventDefault();
+  const ov=b.closest('.ov')||document,k=b.dataset.mcadd,list=ov.querySelector('#f_'+k),gv=(ov.querySelector('#f_group')||{}).value||'all';
+  if(k==='custIds'){const before=new Set(DB.customers.map(r=>r.id));await formFor('customers',null,{group:gv&&gv!=='all'?gv:'gen'});const n=newIds('customers',before)[0];if(n)mcAddOpt(list,n.id,n.name)}
+  else if(k==='productIds'){const before=new Set(DB.products.map(r=>r.id));const cs=[...ov.querySelectorAll('#f_custIds input:checked')].map(i=>i.value);await formFor('products',null,{group:gv||'all',custIds:cs});const n=newIds('products',before)[0];if(n)mcAddOpt(list,n.id,n.name)}
+});
 
 /* ===== columns ===== */
 const C=(h,f,o)=>({h,f,...o});
