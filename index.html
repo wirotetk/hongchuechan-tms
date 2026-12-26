@@ -3185,6 +3185,7 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
   const used=new Set(['เลขที่จ่ายเงินเดินทาง','JOB','เที่ยว','ทะเบียนหัว','พนักงานขับรถ','ผู้บันทึก','วันที่โอน','รอบ','แจ้งโดย / วันเวลา','หมายเหตุ']);
   const rest=base.filter(c=>!used.has(c.h)&&c.h!=='ทะเบียนหาง');
   const cs=[by('วันที่โอน'),by('รอบ'),pcp,by('JOB'),C('เที่ยว',r=>{const t=tpTrip(r);return t.seq?'#'+t.seq:'—'},{keep:true,x:r=>{const t=tpTrip(r);return t.seq?'#'+t.seq:''}}),typ,by('ทะเบียนหัว'),tail,by('พนักงานขับรถ'),...rest,acc,by('หมายเหตุ'),by('ผู้บันทึก')].filter(Boolean);
+  if(S._rpt!==today()){S._rpt=today();S.df.rp_travel=S.dt.rp_travel=today();S.fs.rp_travel='เที่ยง';S.pg.rp_travel=1}
   window.travelRepHtml=()=>{
     const t=TB.rp_travel;if(!t)return null;const sel=S.sel.rp_travel;
     let rs=(sel&&sel.size?t.rows.filter(r=>sel.has(r.id)):t.rows).slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))||String(x.docNo||'').localeCompare(String(y.docNo||''),'th',{numeric:true}));
