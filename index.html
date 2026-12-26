@@ -3298,7 +3298,9 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
   };
   return listTable({key:'rp_travel',title:'รายงานการจ่ายเงินเดินทางประจำวัน',icon:'report',rows:()=>DB.travelPay.filter(r=>String(r.docNo||'').trim()),cols:cs,dateF:r=>r.date,dateOne:'วันที่โอนเงินเดินทาง',selFirst:true,sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...TP_ROUNDS,...DB.travelPay.filter(r=>String(r.docNo||'').trim()&&r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการจ่ายเงินเดินทางประจำวัน',
     note:'แสดงเฉพาะรายการที่มีเลขที่เอกสารจ่ายเงินเดินทางแล้ว'})});
-RP('ftrans','รายงานการโอนค่าน้ำมันประจำวัน','fuelTransfer',()=>DB.fuelTransfer,r=>r.date);
+reg('rp-ftrans','รายงานการโอนค่าน้ำมันประจำวัน','report',null,()=>{
+  if(S._rpf!==today()){S._rpf=today();S.df.rp_ftrans=S.dt.rp_ftrans=today();S.fs.rp_ftrans='';S.pg.rp_ftrans=1}
+  return listTable({key:'rp_ftrans',title:'รายงานการโอนค่าน้ำมันประจำวัน',icon:'report',rows:()=>DB.fuelTransfer,cols:COLDEF.fuelTransfer(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',selFirst:true,sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...FT_ROUNDS,...DB.fuelTransfer.filter(r=>r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการโอนค่าน้ำมันประจำวัน'})});
 RP('fpo','รายงานการสั่งเติมน้ำมันประจำวัน','fuelPO',()=>DB.fuelPO,r=>r.date);
 RP('docs','รายงานการรับคืนเอกสารขนส่ง','trips',()=>DB.trips,r=>r.date);
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
