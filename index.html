@@ -1058,7 +1058,7 @@ ENT.quotes={t:'ใบเสนอราคา',fields:[
   {k:'jobKind',l:'ประเภทงาน',t:'s',opts:JOBKINDS,help:'กลุ่มงานทั่วไป: ใช้อ้างอิงตอนบันทึก Order (งานปล่อยรถ หรือ งานต่อ-งานกลับสำนักงาน) · กลุ่มนครพนมและรถน้ำมัน: กำหนดให้อัตโนมัติตามกลุ่มงาน'},
   req({k:'custId',l:'ลูกค้าขนส่ง',t:'s',full:true,opts:O.cust}),req({k:'date',l:'วันที่เสนอราคา',t:'d'}),req({k:'validTo',l:'ใช้ได้ถึงวันที่',t:'d'}),
   req({k:'status',l:'สถานะ',t:'s',opts:['ใช้งาน','ยกเลิก']}),{k:'note',l:'เงื่อนไข/หมายเหตุ',t:'a'},{k:'_lines',l:'รายการราคา (สินค้า · ต้นทาง-ปลายทาง · อัตราค่าขนส่ง · หน่วย) — เพิ่มได้หลายเส้นทาง',t:'x'}],
-  wide:true,after:f=>{f.showField('group',false);kindSync(f);qlEditor(f)},
+  wide:true,after:f=>{f.showField('group',false);kindSync(f);qlEditor(f);qlAddCust(f)},
   defaults:()=>({date:today(),status:'ใช้งาน',group:'all'}),
   prep(d,old,isNew){const c=g('customers',d.custId);if(!c)return 'ไม่พบลูกค้า';d.custName=c.name;
     if(GKIND[d.group])d.jobKind=GKIND[d.group];else if(d.group!=='gen')d.jobKind='';
@@ -1078,6 +1078,16 @@ ENT.quotes={t:'ใบเสนอราคา',fields:[
     for(const l of ls){const base={quoteId:doc.id,group:doc.group,product:l.product,truckTypes:l.truckTypes,truckType:l.truckTypes.join(', '),origin:l.origin,dest:l.dest,rate:+l.rate,unit:l.unit};
       const o=l.id?g('quoteLines',l.id):null;await put('quoteLines',o?metaOf({...o,...base},o):metaOf({id:uid(),note:'',...base},null))}}};
 let QLPEND=null;
+const newIds=(col,before)=>DB[col].filter(r=>!before.has(r.id));
+function qlAddCust(f){
+  const sel=document.getElementById('f_custId');if(!sel||document.getElementById('f_custId_add'))return;
+  const b=document.createElement('button');b.type='button';b.id='f_custId_add';b.className='btn sm';b.style.marginTop='6px';b.innerHTML=ic('plus',14)+' เพิ่มลูกค้าขนส่งใหม่';
+  (sel.closest('.combo')||sel).insertAdjacentElement('afterend',b);
+  b.addEventListener('click',async()=>{const before=new Set(DB.customers.map(r=>r.id));const g0=f.get('group');
+    await formFor('customers',null,{group:g0&&g0!=='all'?g0:'gen'});
+    const n=newIds('customers',before)[0];if(!n)return;
+    f.fill('custId',O.cust(f).some(x=>x.v===n.id)?O.cust(f):[...O.cust(f),{v:n.id,l:n.name}],n.id);f.set('custId',n.id);sel.dispatchEvent(new Event('change',{bubbles:true}))});
+}
 function qlEditor(f){
   const box=document.getElementById('f__lines');if(!box)return;
   const q0=f.v0||{};const rt=(o,d)=>DB.routes.find(r=>r.origin===o&&r.dest===d);
@@ -1091,8 +1101,8 @@ function qlEditor(f){
       const ps=O.products(grp,cust,r.product);if(oil&&!ps.some(p=>p.v==='น้ำมัน'))ps.unshift({v:'น้ำมัน',l:'น้ำมัน'});if(r.product&&!ps.some(p=>p.v===r.product))ps.push({v:r.product,l:r.product});
       const rs=O.routes(grp,cust,r.product);if(!r.routeId&&r.origin&&r.dest)rs.push({v:'__x',l:r.origin+' → '+r.dest});if(r.routeId&&!rs.some(x=>x.v===r.routeId)){const c=g('routes',r.routeId);if(c)rs.push({v:c.id,l:c.origin+' → '+c.dest})}
       return `<div class="qlr"><div class="qlh">รายการที่ ${i+1}<button type="button" class="btn sm" data-q="del" data-i="${i}" aria-label="ลบรายการที่ ${i+1}">${ic('x',14)} ลบ</button></div>
-      <div class="qlg"${grp==='npm'?' style="align-items:end"':''}><label>สินค้า *${sel('q-product',i,ps,r.product,'— เลือกสินค้า —')}</label>
-      <label>ต้นทาง-ปลายทาง ${grp==='npm'?'(เลือก หรือพิมพ์เอง)':'*'}${sel('q-route',i,rs,r.routeId||((r.origin&&r.dest)?'__x':''),'— เลือกต้นทาง-ปลายทาง —')}</label>
+      <div class="qlg"${grp==='npm'?' style="align-items:end"':''}><label>สินค้า *${sel('q-product',i,ps,r.product,'— เลือกสินค้า —')}<button type="button" class="btn sm" data-q="newprod" data-i="${i}" style="margin-top:6px">${ic('plus',14)} เพิ่มสินค้า</button></label>
+      <label>ต้นทาง-ปลายทาง ${grp==='npm'?'(เลือก หรือพิมพ์เอง)':'*'}${sel('q-route',i,rs,r.routeId||((r.origin&&r.dest)?'__x':''),'— เลือกต้นทาง-ปลายทาง —')}<button type="button" class="btn sm" data-q="newroute" data-i="${i}" style="margin-top:6px">${ic('plus',14)} เพิ่มต้นทาง-ปลายทาง</button></label>
       ${grp==='npm'?`<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px"><label>ต้นทาง *<input class="q-origin" data-i="${i}" type="text" value="${esc(r.origin||'')}" placeholder="พิมพ์ต้นทางเอง"></label><label>ปลายทาง *<input class="q-dest" data-i="${i}" type="text" value="${esc(r.dest||'')}" placeholder="พิมพ์ปลายทางเอง"></label></div>`:''}
       
       <label>${oil?'อัตรา (บาท/ลิตร)':'อัตราค่าขนส่ง (บาท)'} *<input class="q-rate" data-i="${i}" type="number" step="any" min="0" inputmode="decimal" value="${r.rate??''}"></label>
@@ -1100,7 +1110,13 @@ function qlEditor(f){
       </div>`}).join('')+
       `<button type="button" class="btn" data-q="add">${ic('plus',14)} เพิ่มรายการราคา</button>`};
   box._get=()=>rows.map(r=>({...r,rate:r.rate===''||r.rate==null?null:parseFloat(r.rate)}));
-  box.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;e.preventDefault();
+  box.addEventListener('click',async e=>{const b=e.target.closest('[data-q]');if(!b)return;e.preventDefault();
+    if(b.dataset.q==='newprod'){const i=+b.dataset.i,{grp,cust}=hv();const before=new Set(DB.products.map(r=>r.id));
+      await formFor('products',null,{group:grp&&grp!=='all'?grp:'all',custIds:cust?[cust]:[]});
+      const n=newIds('products',before)[0];if(n){rows[i].product=n.name;rows[i].routeId='';rows[i].origin='';rows[i].dest=''}render();return}
+    if(b.dataset.q==='newroute'){const i=+b.dataset.i,{grp,cust}=hv();const before=new Set(DB.routes.map(r=>r.id));const pr=DB.products.find(x=>x.name===rows[i].product);
+      await formFor('routes',null,{group:grp&&grp!=='all'?grp:'all',custIds:cust?[cust]:[],productIds:pr?[pr.id]:[]});
+      const n=newIds('routes',before)[0];if(n){rows[i].routeId=n.id;rows[i].origin=n.origin;rows[i].dest=n.dest}render();return}
     if(b.dataset.q==='add')rows.push({product:'',routeId:'',origin:'',dest:'',truckTypes:TT_DEF.slice(),rate:'',unit:rows.length?rows[rows.length-1].unit:'ตัน'});
     else{rows.splice(+b.dataset.i,1);if(!rows.length)rows.push({product:'',routeId:'',origin:'',dest:'',truckTypes:TT_DEF.slice(),rate:'',unit:'ตัน'})}
     render()});
