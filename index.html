@@ -3301,7 +3301,9 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
 reg('rp-ftrans','รายงานการโอนค่าน้ำมันประจำวัน','report',null,()=>{
   if(S._rpf!==today()){S._rpf=today();S.df.rp_ftrans=S.dt.rp_ftrans=today();S.fs.rp_ftrans='';S.pg.rp_ftrans=1}
   return listTable({key:'rp_ftrans',title:'รายงานการโอนค่าน้ำมันประจำวัน',icon:'report',rows:()=>DB.fuelTransfer,cols:COLDEF.fuelTransfer(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',selFirst:true,sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...FT_ROUNDS,...DB.fuelTransfer.filter(r=>r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการโอนค่าน้ำมันประจำวัน'})});
-RP('fpo','รายงานการสั่งเติมน้ำมันประจำวัน','fuelPO',()=>DB.fuelPO,r=>r.date);
+reg('rp-fpo','รายงานการสั่งเติมน้ำมันประจำวัน','report',null,()=>{
+  if(S._rpp!==today()){S._rpp=today();S.df.rp_fpo=S.dt.rp_fpo=today();S.pg.rp_fpo=1}
+  return listTable({key:'rp_fpo',title:'รายงานการสั่งเติมน้ำมันประจำวัน',icon:'report',rows:()=>DB.fuelPO,cols:COLDEF.fuelPO(true),dateF:r=>r.date,dateOne:'วันที่สั่งเติม',text:TEXT,exportName:'รายงานการสั่งเติมน้ำมันประจำวัน'})});
 RP('docs','รายงานการรับคืนเอกสารขนส่ง','trips',()=>DB.trips,r=>r.date);
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
   if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
