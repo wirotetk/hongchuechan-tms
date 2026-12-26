@@ -597,6 +597,7 @@ function listTable(c){
   const q=(S.q[key]||'').toLowerCase();
   if(q)rows=rows.filter(r=>(c.text?c.text(r):JSON.stringify(r)).toLowerCase().includes(q));
   if(c.sel&&S.fs[key])rows=rows.filter(r=>c.sel.get(r)===S.fs[key]);
+  if(c.sel2&&S.fs[key+'#2'])rows=rows.filter(r=>c.sel2.get(r)===S.fs[key+'#2']);
   if(c.dateF){const a=S.df[key],b=S.dt[key];rows=rows.filter(r=>{const d=String(c.dateF(r)||'').slice(0,10);return(!a||d>=a)&&(!b||d<=b)})}
   rows=rows.slice().sort(c.sort||((a,b)=>String(b.at||b.id).localeCompare(String(a.at||a.id))));
   const ids=new Set(rows.map(r=>r.id));
@@ -614,7 +615,8 @@ function listTable(c){
   const dateH=false&&c.dateF&&!c.bare?`<span class="lbl">วันที่</span>${dateInput('', S.df[key],`data-in="df" data-k="${key}" aria-label="จากวันที่"`)}<span class="lbl">ถึง</span>${dateInput('',S.dt[key],`data-in="dt" data-k="${key}" aria-label="ถึงวันที่"`)}`:'';
   const dateIn=c.dateInline&&dateH;
   const dateOneH=c.dateOne&&c.dateF&&!c.bare?`<span class="lbl">${esc(c.dateOne)}</span>${dateInput('',S.df[key],`data-in="df" data-one="1" data-k="${key}" aria-label="${esc(c.dateOne)}"`)}`:'';
-  const selH=c.sel?`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
+  const selOne=(o,k)=>`<span class="lbl">${esc(o.label)}</span><select data-in="fs" data-k="${k}" aria-label="${esc(o.label)}" style="width:220px;flex:none"><option value="">${esc(o.all||'ทั้งหมด')}</option>${o.opts.map(x=>`<option value="${esc(x)}" ${S.fs[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  const selH=c.sel?selOne(c.sel,key)+(c.sel2?selOne(c.sel2,key+'#2'):''):'';//`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
   const tools=(((dateH&&!dateIn)||addTop||c.tools)?`<div class="tools">${dateIn?'':dateH}<span class="grow"></span>${addTop}${c.tools||''}</div>`:'')+`
   <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${c.selFirst==='first'?selH:''}${dateOneH}${c.selFirst&&c.selFirst!=='first'?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
     ${sel.size?bulk.map((b,i)=>`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
@@ -3254,7 +3256,7 @@ const odDays=()=>{const m={};odRows().forEach(r=>{const d=m[r.date]||(m[r.date]=
 reg('rp-otherdaily','สรุปการจ่ายค่าใช้จ่ายอื่นๆประจำวัน','report',null,()=>`<div class="sect">${listTable({key:'rp_odday',title:'ยอดรวมรายวัน แยกตามรายการค่าใช้จ่าย',icon:'report',rows:odDays,cols:[D('วันที่','date'),N('จำนวนรายการ','n',false),...EXP_ITEMS.map(k=>C(k,r=>r[k]?fm(r[k]):'—',{num:true,x:r=>r[k]||0})),N('รวมทั้งวัน (บาท)','total')],dateF:r=>r.date,sort:(a,b)=>String(b.date).localeCompare(String(a.date)),text:TEXT,exportName:'สรุปค่าใช้จ่ายอื่นรายวัน'})}</div>
 <div class="sect" style="margin-top:22px">${listTable({key:'rp_odrows',title:'รายละเอียดค่าใช้จ่ายอื่นๆ',icon:'receipt',rows:odRows,cols:[D('วันที่','date'),T('JOB','jobNo',{mono:true}),T('ทะเบียนหัว','headPlate',{mono:true}),T('พนักงานขับรถ','driverName'),T('รายการ','item'),N('จำนวนเงิน','amount'),REC,C('เลขที่เอกสาร',r=>r.docNo?esc(r.docNo):pill('รอบันทึก','warn'),{x:r=>r.docNo})],dateF:r=>r.date,sort:(a,b)=>String(b.date).localeCompare(String(a.date)),text:TEXT,exportName:'รายงานค่าใช้จ่ายอื่นๆ'})}</div>`);
 const RP=(id,t,col,rows,dateF,i='report')=>reg('rp-'+id,t,i,null,()=>listTable({key:'rp_'+id,title:t,icon:i,rows,cols:COLDEF[col](true),dateF,text:TEXT,exportName:t}));
-RP('orders','รายงานการรับ Order งาน','orders',()=>DB.orders,r=>r.pickDate);
+reg('rp-orders','รายงานการรับ Order งาน','report',null,()=>listTable({key:'rp_orders',title:'รายงานการรับ Order งาน',icon:'report',rows:()=>DB.orders,cols:COLDEF.orders(true),dateF:r=>r.pickDate,selFirst:true,sel:{label:'ประเภทงาน',all:'ทุกประเภท',opts:[...JOBKINDS.map(x=>x.l),...Object.values(GKIND)],get:KIND_LBL},sel2:{label:'สถานะ',all:'ทั้งหมด',opts:['จัดแล้ว','คงเหลือ'],get:r=>ordRemain(r)>0?'คงเหลือ':'จัดแล้ว'},text:TEXT,exportName:'รายงานการรับ Order งาน'}));
 const JOBCAT=r=>XG(r.group)?(r.group==='npm'?'งานนครพนม':'งานรถน้ำมัน'):({'ปล่อยรถ':'งานปล่อยรถ','ต่อ':'งานต่อ','กลับ':'งานกลับสำนักงาน'}[r.type]||'');
 reg('rp-jobs','รายงานการจัดงานประจำวัน','report',null,()=>{
   if(S._rpj!==today()){S._rpj=today();S.df.rp_jobs=S.dt.rp_jobs=today();S.fs.rp_jobs='';S.pg.rp_jobs=1}
@@ -4137,7 +4139,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
   if(t.dataset.in==='hidecx'){S.showCx=!t.checked;renderMain();return}
   if(t.dataset.in==='df'||t.dataset.in==='dt'){S[t.dataset.in][t.dataset.k]=parseD(t.value);if(t.dataset.one)S.dt[t.dataset.k]=S.df[t.dataset.k];S.pg[t.dataset.k]=1;renderMain()}
   if(t.dataset.in==='ps'){S.ps[t.dataset.k]=+t.value||10;S.pg[t.dataset.k]=1;renderMain();return}
-  if(t.dataset.in==='fs'){S.fs[t.dataset.k]=t.value;S.pg[t.dataset.k]=1;renderMain();return}
+  if(t.dataset.in==='fs'){S.fs[t.dataset.k]=t.value;S.pg[t.dataset.k.replace('#2','')]=1;renderMain();return}
   if(t.dataset.in==='sel'){S.tab[t.dataset.t]=t.value;renderMain()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){S.q[t.dataset.k]=t.value;S.pg[t.dataset.k]=1;renderMain()}});
