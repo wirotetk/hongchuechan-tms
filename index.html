@@ -2373,7 +2373,7 @@ for(const grp of Object.keys(GROUPS)){
   const npmQ=grp==='npm',NQ=grp==='npm'||grp==='oil';
   const qTitle=grp==='oil'?'คิวรองานที่สำนักงานห้วยบง':grp==='npm'?'คิวรองานที่สำนักงานนครพนม':'คิวรองานที่สำนักงาน';
   const qCols=()=>{let cs=COLDEF.queue(true).map(c=>c===REC?{...REC,h:NQ?'ผู้ลงคิว / วันที่บันทึก':'ผู้บันทึก'}:c);
-    if(!NQ)return cs;
+    if(!NQ){const qn=C('คิวที่',r=>r.qNo?`<span style="display:inline-block;background:rgba(130,215,150,.38);border:1px solid rgba(70,175,100,.55);color:inherit;border-radius:10px;padding:1px 9px;font-size:11px;font-weight:600;white-space:nowrap">คิว ${r.qNo}</span>`:'<span class="sub">—</span>',{keep:true,x:r=>r.qNo?'คิว '+r.qNo:''});return [qn,...cs]}
     cs=cs.filter(c=>c.h!=='ความพร้อม'&&c.h!=='Safety / ซ่อมบำรุง'&&!((grp==='oil'||grp==='npm')&&c.h==='รายการค้างรอหัก')).map(c=>c.h==='หมายเหตุ'?{...c,f:(r,...a)=>r.pending?'':c.f(r,...a)}:c);
     if(grp==='npm')cs=cs.map(c=>c.h==='พนักงานขับรถ / ประเภทรถ'?C(c.h,r=>{const ty=(g('heads',r.headId)||{}).type||'—';const tg=ty==='รถปูนเต้า'?`<span style="display:inline-block;background:rgba(255,190,110,.42);border:1px solid rgba(240,150,50,.65);color:inherit;border-radius:10px;padding:1px 10px;font-weight:600;white-space:nowrap">${esc(ty)}</span>`:esc(ty);return `<div class="c-b">${esc(r.driverName||'')||'—'}</div>${PLATE_SUB}${tg}</div>`},{x:r=>(r.driverName||'')+' / '+((g('heads',r.headId)||{}).type||'')}):c);
     const front=C('ลงคิว',r=>r.pending&&can('clerk','dispatch')?`<button class="btn sm pri" data-act="nqadd" data-id="${esc(r.id)}">${ic('plus',14)}ลงคิว</button>`:'',{keep:true});
@@ -2385,7 +2385,7 @@ for(const grp of Object.keys(GROUPS)){
     if(grp==='oil'||grp==='npm'){const qn=C('คิวที่',r=>r.pending?'<span class="sub">—</span>':r.qNo?`<span style="display:inline-block;background:${grp==='npm'?'rgba(255,170,200,.38);border:1px solid rgba(235,120,165,.6)':'rgba(125,200,255,.32);border:1px solid rgba(80,160,230,.55)'};color:inherit;border-radius:10px;padding:2px 12px;font-weight:700;white-space:nowrap">คิว ${r.qNo}</span>`:'<span class="sub">—</span>',{keep:true,x:r=>r.qNo?'คิว '+r.qNo:''});return [front,qn,...cs]}
     return [front,...cs]};
   const qRows=()=>{const rs=[...DB.queue.filter(q=>(q.group||'gen')===grp),...(NQ?pendingQ(grp):[])];
-    if(grp!=='oil'&&grp!=='npm')return rs;
+    if(grp!=='oil'&&grp!=='npm'){const k0=r=>String(r.date||'')+' '+String(r.time||'')+' '+String(r.at||'');let n=0;const m=new Map();rs.filter(r=>r.status==='รอ').sort((a,b)=>k0(a).localeCompare(k0(b))).forEach(r=>m.set(r.id,++n));return rs.map(r=>m.has(r.id)?{...r,qNo:m.get(r.id)}:r)}
     const key=r=>String(r.date||'')+' '+String(r.time||'')+' '+String(r.at||'');
     const q=rs.filter(r=>!r.pending).sort((a,b)=>key(a).localeCompare(key(b)));let n=0;
     const qq=q.map(r=>r.status==='รอ'?{...r,qNo:++n}:{...r});
