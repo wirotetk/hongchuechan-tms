@@ -3304,7 +3304,9 @@ reg('rp-ftrans','รายงานการโอนค่าน้ำมัน
 reg('rp-fpo','รายงานการสั่งเติมน้ำมันประจำวัน','report',null,()=>{
   if(S._rpp!==today()){S._rpp=today();S.df.rp_fpo=S.dt.rp_fpo=today();S.pg.rp_fpo=1}
   return listTable({key:'rp_fpo',title:'รายงานการสั่งเติมน้ำมันประจำวัน',icon:'report',rows:()=>DB.fuelPO,cols:COLDEF.fuelPO(true),dateF:r=>r.date,dateOne:'วันที่สั่งเติม',text:TEXT,exportName:'รายงานการสั่งเติมน้ำมันประจำวัน'})});
-RP('docs','รายงานการรับคืนเอกสารขนส่ง','trips',()=>DB.trips,r=>r.date);
+reg('rp-docs','รายงานการรับคืนเอกสารขนส่ง','report',null,()=>{
+  if(S._rpd!==today()){S._rpd=today();S.df.rp_docs=S.dt.rp_docs=today();S.pg.rp_docs=1}
+  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสารขนส่ง',icon:'report',rows:()=>DB.trips,cols:COLDEF.trips(true),dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสารขนส่ง'})});
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
   if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
   return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:()=>DB.otherExp,cols:COLDEF.otherExp(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ'})});
