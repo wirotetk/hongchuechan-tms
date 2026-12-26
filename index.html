@@ -3301,7 +3301,9 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
 RP('ftrans','รายงานการโอนค่าน้ำมันประจำวัน','fuelTransfer',()=>DB.fuelTransfer,r=>r.date);
 RP('fpo','รายงานการสั่งเติมน้ำมันประจำวัน','fuelPO',()=>DB.fuelPO,r=>r.date);
 RP('docs','รายงานการรับคืนเอกสารขนส่ง','trips',()=>DB.trips,r=>r.date);
-RP('other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','otherExp',()=>DB.otherExp,r=>r.date);
+reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
+  if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
+  return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:()=>DB.otherExp,cols:COLDEF.otherExp(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ'})});
 reg('rp-queue','รายงานคิวที่สำนักงาน','report',null,()=>listTable({key:'rp_q',title:'คิวที่รออยู่ตอนนี้',rows:()=>DB.queue,cols:COLDEF.queue(),dateF:r=>r.date,text:TEXT})+`<div class="sect mt">${listTable({key:'rp_qh',title:'ประวัติการลงคิว (ปล่อยรถแล้ว)',rows:()=>DB.queueHist,cols:COLDEF.queueHist(),dateF:r=>r.date,text:TEXT})}</div>`);
 RP('repair','รายงานงานซ่อมบำรุง','repairs',()=>DB.repairs,r=>r.date,'wrench');
 RP('insp','รายงานผลตรวจสภาพรถ (Safety)','inspections',()=>DB.inspections,r=>r.date,'shield');
