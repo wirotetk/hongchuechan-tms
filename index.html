@@ -1305,8 +1305,9 @@ ENT.fuelPO={t:'สั่งเติมน้ำมัน (ปั๊มเคร
   {k:'orderer',l:'ผู้สั่งเติม'},{k:'date',l:'วันที่สั่งเติม',t:'d'},{k:'detail',l:'รายละเอียดการสั่งเติม',t:'a'},debtLField(),debtBField()],
   post:async(d,old)=>{const ro={type:'po',id:d.id,jobId:d.jobId,tripId:d.tripId},tx=(d.jobNo||'')+(d.tripId&&g('trips',d.tripId)?' #'+g('trips',d.tripId).seq:'');const nw=(d.debtL||[]).filter(i=>!((old&&old.debtL)||[]).includes(i)),nb=(d.debtB||[]).filter(i=>!((old&&old.debtB)||[]).includes(i));const rf='สั่งเติม VC '+(d.poNo||fd(d.date))+(tx?' · JOB '+tx:'');if(nw.length)await debtMark(nw,'fuel',rf,ro);if(nb.length)await debtMark(nb,'money',rf,ro)},
   defaults:()=>({date:today(),orderer:me()}),prep:(d,old,isNew,fl)=>{{const e1=oneTripRule('fuelPO',d);if(e1)return e1}d.amount=Math.round((+d.liters||0)*(+d.price||0)*100)/100;if(isNew){const ts=nowTs();d.orderer=d.orderer||me();d.date=d.date||String(ts).slice(0,10);d.time=d.time||String(ts).slice(11,16);d.docBy=d.orderer;d.docAt=d.date+'T'+d.time+':00'}return debtPrep(debtPrep(costPrep(d,old,isNew,fl),old,'debtL'),old,'debtB')}};
-const EXP_ITEMS=['ค่าขึ้น','ค่าลง','ค่าทางด่วน','ค่าจอดรถ','ค่าตีตราประทับ','ค่าเข้าท่าเรือ','ค่าปะยาง','ค่าคลุมผ้าใบ','ค่าสแตมป์','ค่าคลุมผ้า'];
-ENT.otherExp={t:'ค่าใช้จ่ายอื่นๆ',fields:[req({k:'tripId',l:'เที่ยวงานขนส่ง',t:'s',full:true,opts:tripOpts}),{k:'docNo',l:'เลขที่เอกสารการโอน'},req({k:'item',l:'รายการค่าใช้จ่าย',t:'s',opts:EXP_ITEMS}),
+const EXP_ITEMS=['ค่าขึ้น / ค่าคลุมผ้า','ค่าลง / ค่าเก็บผ้าใบ','ค่าผ่านท่าเรือ','ค่าทางด่วน','ค่าจอดรถ','ค่าประทับตราเข้า-ออก','ค่าตัดซีล','ค่าล่วงเวลาท่าเรือ','ค่าเช็คลมยาง','ค่าปะยาง','ค่าเปลี่ยนยางอะไหล่','รายการอื่นๆ ...'];
+const expOpts=()=>[...EXP_ITEMS,...new Set(DB.otherExp.map(r=>r.item).filter(x=>x&&!EXP_ITEMS.includes(x)))];
+ENT.otherExp={t:'ค่าใช้จ่ายอื่นๆ',fields:[req({k:'tripId',l:'เที่ยวงานขนส่ง',t:'s',full:true,opts:tripOpts}),{k:'docNo',l:'เลขที่เอกสารการโอน'},req({k:'item',l:'รายการค่าใช้จ่าย',t:'s',opts:expOpts}),
   req({k:'amount',l:'จำนวนเงิน',t:'n'}),req({k:'date',l:'วันที่แจ้งโอน',t:'d'}),req({k:'round',l:'รอบการโอน',t:'s',opts:ROUNDS}),req({k:'payer',l:'ผู้โอน/ผู้แจ้งโอน'}),{k:'detail',l:'รายละเอียดการโอน',t:'a'}],
   defaults:()=>({date:today(),round:roundNow(),payer:me()}),prep:(d,old,isNew,fl)=>{const t=g('trips',d.tripId);if(t&&!t.docReturned&&!isAdmin())return 'ต้องรับคืนเอกสารของเที่ยวนี้ก่อน จึงจะทำค่าใช้จ่ายได้';return costPrep(d,old,isNew,fl)}};
 ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','tailId','reporter','symptom','priority'],fields:[
@@ -2369,7 +2370,7 @@ function otherMulti(tripId,edit){
       const tot=()=>rows.reduce((s,r)=>s+(parseFloat(r.amount)||0),0);
       const upd=()=>{const e=box.querySelector('.ox-total');if(e)e.textContent=fm(tot())+' บาท'};
       const render=()=>{box.innerHTML=`<div style="display:grid;gap:8px">${rows.map((r,i)=>`<div style="display:grid;grid-template-columns:32px minmax(140px,1.2fr) minmax(110px,.8fr) minmax(160px,1.6fr) auto;gap:8px;align-items:center"><span class="sub num">${i+1}.</span>
-        <select class="ox-item" data-i="${i}" aria-label="รายการ ${i+1}"><option value="">— เลือกรายการ —</option>${EXP_ITEMS.map(x=>`<option ${x===r.item?'selected':''}>${esc(x)}</option>`).join('')}</select>
+        <select class="ox-item" data-i="${i}" aria-label="รายการ ${i+1}"><option value="">— เลือกรายการ —</option>${[...EXP_ITEMS,...(r.item&&!EXP_ITEMS.includes(r.item)?[r.item]:[])].map(x=>`<option ${x===r.item?'selected':''}>${esc(x)}</option>`).join('')}</select>
         <input class="ox-amt" data-i="${i}" type="number" step="any" min="0" inputmode="decimal" placeholder="จำนวนเงิน (บาท)" value="${esc(r.amount)}" aria-label="จำนวนเงิน ${i+1}">
         <input class="ox-det" data-i="${i}" type="text" placeholder="รายละเอียด (ถ้ามี)" value="${esc(r.detail)}" aria-label="รายละเอียด ${i+1}">
         <button type="button" class="btn sm" data-ox="del" data-i="${i}" ${rows.length<2?'disabled':''} aria-label="ลบรายการ ${i+1}">${ic('x',14)}</button></div>`).join('')}</div>
