@@ -596,9 +596,10 @@ function listTable(c){
   const addTop=canAdd&&!c.add.below?`<button class="btn pri" data-act="add" data-k="${key}">${ic('plus')}${esc(c.add.label||'เพิ่ม')}</button>`:'';
   const dateH=false&&c.dateF&&!c.bare?`<span class="lbl">วันที่</span>${dateInput('', S.df[key],`data-in="df" data-k="${key}" aria-label="จากวันที่"`)}<span class="lbl">ถึง</span>${dateInput('',S.dt[key],`data-in="dt" data-k="${key}" aria-label="ถึงวันที่"`)}`:'';
   const dateIn=c.dateInline&&dateH;
+  const dateOneH=c.dateOne&&c.dateF&&!c.bare?`<span class="lbl">${esc(c.dateOne)}</span>${dateInput('',S.df[key],`data-in="df" data-one="1" data-k="${key}" aria-label="${esc(c.dateOne)}"`)}`:'';
   const selH=c.sel?`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
   const tools=(((dateH&&!dateIn)||addTop||c.tools)?`<div class="tools">${dateIn?'':dateH}<span class="grow"></span>${addTop}${c.tools||''}</div>`:'')+`
-  <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${selH}
+  <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${dateOneH}${c.selFirst?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
     ${sel.size?bulk.map((b,i)=>`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
     ${c.col&&['heads','tails','drivers','products','routes'].includes(c.col)&&isAdmin()&&DB[c.col].length&&DB[c.col].every(r=>sel.has(r.id))?`<button class="btn sm danger" data-act="delall" data-k="${key}">${ic('trash',15)}ลบข้อมูลทั้งหมด</button>`:''}
     ${sel.size&&c.col&&isAdmin()&&!c.noDel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
@@ -3194,7 +3195,7 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
     const H=['วันที่จ่ายเงิน','รอบโอน','เลขที่จ่ายเงิน','ประเภทงาน','ทะเบียนรถหัว/หาง','พนักงานขับรถ','สินค้า','ลูกค้า','ต้นทาง-ปลายทาง','ยอดเงิน','หัก 5%','ยอดสุทธิ','เลขที่บัญชี','หมายเหตุ'];
     const W=[6.5,5,8,5.5,8.5,10,7,9,11,5.5,5,5.5,8.5,5],NUM=[9,10,11];
     const a=S.df.rp_travel,b=S.dt.rp_travel,q=(S.q.rp_travel||'').trim();
-    const cond=(a||b?'วันที่โอน '+(a?fd(a):'เริ่มต้น')+' ถึง '+(b?fd(b):'ปัจจุบัน'):'วันที่โอน: ทุกวันที่')+(q?' · ค้นหา "'+q+'"':'')+(sel&&sel.size?' · เฉพาะรายการที่เลือก':'')+' · '+data.length+' รายการ';
+    const cond=(a&&a===b?'วันที่โอน '+fd(a):a||b?'วันที่โอน '+(a?fd(a):'เริ่มต้น')+' ถึง '+(b?fd(b):'ปัจจุบัน'):'วันที่โอน: ทุกวันที่')+(S.fs.rp_travel?' · รอบโอน '+S.fs.rp_travel:'')+(q?' · ค้นหา "'+q+'"':'')+(sel&&sel.size?' · เฉพาะรายการที่เลือก':'')+' · '+data.length+' รายการ';
     const PER=29,LAST=23,pages=[];for(let i=0;i<data.length;i+=PER)pages.push(data.slice(i,i+PER));
     if(!pages.length)pages.push([]);
     let sigOwn=pages[pages.length-1].length>LAST;if(sigOwn)pages.push([]);
@@ -3210,7 +3211,7 @@ reg('rp-travel','รายงานการจ่ายเงินเดิน
     const css="*{box-sizing:border-box}body{font-family:'Noto Sans Thai',Tahoma,sans-serif;font-size:10px;margin:0;color:#111}.pg{width:277mm;margin:0 auto;padding-bottom:6px;page-break-after:always}.pg:last-child{page-break-after:auto}.ttl{text-align:center;margin-bottom:2px}.co{font-size:11px;color:#555}h1{font-size:18px;margin:2px 0 3px;font-weight:700}.cd{font-size:11px;color:#444}.pgn{text-align:right;font-size:9px;color:#777;margin:0 0 4px}table{border-collapse:collapse;width:100%;table-layout:fixed}th{border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:4px 3px;text-align:left;font-weight:700;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td{padding:0 3px;height:19px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;border:0}.n{text-align:right}tr.tt td{border-top:1.5px solid #111;border-bottom:1.5px solid #111;font-weight:700;height:22px}.sg{display:flex;justify-content:space-around;margin-top:46px;text-align:center;font-size:11px}.sg>div{width:30%}.sg .ln{border-bottom:1px dotted #555;height:34px;margin:0 14%}.sg>div>div:not(.ln){margin-top:5px}.sg .lb{font-weight:700}.sg .dt{color:#555;font-size:10px}@media print{@page{size:A4 landscape;margin:10mm}}";
     return {title:'รายงานการจ่ายเงินเดินทางประจำวัน',html:`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงานการจ่ายเงินเดินทางประจำวัน</title><style>${css}</style></head><body>${out}</body></html>`};
   };
-  return listTable({key:'rp_travel',title:'รายงานการจ่ายเงินเดินทางประจำวัน',icon:'report',rows:()=>DB.travelPay.filter(r=>String(r.docNo||'').trim()),cols:cs,dateF:r=>r.date,text:TEXT,exportName:'รายงานการจ่ายเงินเดินทางประจำวัน',
+  return listTable({key:'rp_travel',title:'รายงานการจ่ายเงินเดินทางประจำวัน',icon:'report',rows:()=>DB.travelPay.filter(r=>String(r.docNo||'').trim()),cols:cs,dateF:r=>r.date,dateOne:'วันที่โอนเงินเดินทาง',selFirst:true,sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...TP_ROUNDS,...DB.travelPay.filter(r=>String(r.docNo||'').trim()&&r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการจ่ายเงินเดินทางประจำวัน',
     note:'แสดงเฉพาะรายการที่มีเลขที่เอกสารจ่ายเงินเดินทางแล้ว'})});
 RP('ftrans','รายงานการโอนค่าน้ำมันประจำวัน','fuelTransfer',()=>DB.fuelTransfer,r=>r.date);
 RP('fpo','รายงานการสั่งเติมน้ำมันประจำวัน','fuelPO',()=>DB.fuelPO,r=>r.date);
@@ -4037,7 +4038,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
   if(t.dataset.act==='sel'){const s=S.sel[t.dataset.k]||(S.sel[t.dataset.k]=new Set());t.checked?s.add(t.dataset.id):s.delete(t.dataset.id);renderMain();return}
   if(t.dataset.act==='selall'){const k=t.dataset.k,s=S.sel[k]||(S.sel[k]=new Set());TB[k].pageRows.forEach(r=>t.checked?s.add(r.id):s.delete(r.id));renderMain();return}
   if(t.dataset.in==='hidecx'){S.showCx=!t.checked;renderMain();return}
-  if(t.dataset.in==='df'||t.dataset.in==='dt'){S[t.dataset.in][t.dataset.k]=parseD(t.value);S.pg[t.dataset.k]=1;renderMain()}
+  if(t.dataset.in==='df'||t.dataset.in==='dt'){S[t.dataset.in][t.dataset.k]=parseD(t.value);if(t.dataset.one)S.dt[t.dataset.k]=S.df[t.dataset.k];S.pg[t.dataset.k]=1;renderMain()}
   if(t.dataset.in==='ps'){S.ps[t.dataset.k]=+t.value||10;S.pg[t.dataset.k]=1;renderMain();return}
   if(t.dataset.in==='fs'){S.fs[t.dataset.k]=t.value;S.pg[t.dataset.k]=1;renderMain();return}
   if(t.dataset.in==='sel'){S.tab[t.dataset.t]=t.value;renderMain()}
