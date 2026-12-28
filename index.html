@@ -1857,16 +1857,16 @@ function officeFuelOther(grp){
     intro:'ใช้เมื่อเบิกน้ำมันโดยไม่ได้เปิด JOB เช่น สำรองน้ำมันก่อนไปวิ่งงานกลุ่มอื่น หรือเบิกเข้าอู่ ทดสอบ ไปสำนักงานขนส่ง ยอดเบิกและหัวจ่ายจะรวมในรายงานการเบิกใช้น้ำมันประจำวัน',
     fields:[req({k:'date',l:'วันที่เบิก (วันที่จัดงาน)',t:'d'}),req({k:'time',l:'เวลาเบิก (24 ชม.)',t:'tm'}),
       req({k:'kind',l:'ประเภทการเบิก',t:'s',opts:FO_KINDS,on:showK}),{k:'toGroup',l:'สำรองให้กลุ่มงาน',t:'s',opts:RG,on:refill},
-      {k:'payBay',l:'หัวจ่ายน้ำมัน',t:'s',opts:BAYS.filter(b=>b.v!=='1'),req:true,third:true},req({k:'liters',l:'เบิกใช้น้ำมัน (ลิตร)',t:'n',third:true}),{k:'price',l:'ราคาต่อลิตร (ถ้ามี)',t:'n',third:true},
+      {k:'payBay',l:'หัวจ่ายน้ำมัน',t:'s',opts:BAYS.filter(b=>b.v!=='1'),req:true,third:true},req({k:'liters',l:'เบิกใช้น้ำมัน (ลิตร)',t:'n',third:true}),{k:'price',l:'ราคาน้ำมัน (ลิตรละ)',t:'n',third:true,ro:true,help:'ราคาน้ำมันดีเซล B20 ที่อุดรธานี (กำหนดอัตโนมัติ ไม่ต้องกรอก)'},
       {k:'headId',l:'ทะเบียนรถส่วนหัว (สำรอง: เฉพาะรถที่ระบุกลุ่มรถตรงกับกลุ่มงานที่เลือก และมีหางกับพนักงานขับรถแล้ว · เบิกใช้อื่นๆ: อ้างอิงเท่านั้น ไม่ระบุก็ได้)',t:'s',full:true,opts:()=>[],
         on:f=>{const h=g('heads',f.get('headId'));const i=headInfo(h);f.set('tailDisp',h?i.tl:'');f.set('drv',h?i.drv:'')}},
       {k:'tailDisp',l:'ทะเบียนรถส่วนหาง',t:'r',third:true},{k:'drv',l:'พนักงานขับรถ',t:'r',third:true},
       {k:'note',l:'หมายเหตุ (เบิกใช้อื่นๆ ต้องอธิบาย เช่น เบิกเข้าอู่ ทดสอบ ไปสำนักงานขนส่ง)',t:'a',full:true}],
-    vals:{date:today(),time:hhmm(),kind:FO_KINDS[0],toGroup:'oil'},
+    vals:{date:today(),time:hhmm(),kind:FO_KINDS[0],toGroup:'oil',price:fuelPriceNow()},
     after:f=>showK(f),
     submit:async v=>{
       const h=g('heads',v.headId);
-      const L=+v.liters,P=+v.price||0;if(!(L>0))return 'กรุณาระบุจำนวนลิตรที่เบิก';if(P<0)return 'ราคาต่อลิตรติดลบไม่ได้';
+      const L=+v.liters,P=fuelPriceNow()||0;if(!(L>0))return 'กรุณาระบุจำนวนลิตรที่เบิก';if(!(P>0))return NOPRICE;
       const reserve=v.kind===FO_KINDS[0];
       if(!reserve&&!String(v.note||'').trim())return 'เบิกใช้อื่นๆ กรุณาอธิบายในหมายเหตุ เช่น เบิกเข้าอู่ ทดสอบ ไปสำนักงานขนส่ง';
       if(reserve&&!v.toGroup)return 'กรุณาเลือกกลุ่มงานที่สำรองน้ำมันให้';
