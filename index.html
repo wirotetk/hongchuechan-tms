@@ -557,6 +557,7 @@ function mergePlates(cols){
   const hi=cols.findIndex(x=>x.h==='ทะเบียนหัว'),ti=cols.findIndex(x=>String(x.h).startsWith('ทะเบียนหาง'));
   if(hi<0||ti<0)return cols;
   const H=cols[hi],T=cols[ti];
+  if(H.sep)return cols;
   const m={...H,h:'ทะเบียนหัว / หาง',mono:true,f:r=>`<div class="c-b">${H.f(r)}</div>${PLATE_SUB}${T.f(r)||'—'}</div>`,x:r=>(H.x?H.x(r):stripTags(H.f(r)))+' / '+(T.x?T.x(r):stripTags(T.f(r)))};
   return cols.filter((_,i)=>i!==ti).map(x=>x===H?m:x);
 }
@@ -3014,9 +3015,9 @@ const driversPage=()=>listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers
 const plateOf=id=>(DB.heads.find(h=>h.driverId===id)||{}).plate||'';
 const WHO=(h,kt,kb,em)=>C(h,r=>r[kt]?`<div>${esc(r[kb]||'—')}</div><div class="sub">${esc(fdt(r[kt]))}</div>`:em?`<span class="sub">${esc(em)}</span>`:'<span class="sub">—</span>',{x:r=>r[kt]?(r[kb]||'')+' '+fdt(r[kt]):(em||'')});
 const NT2=(h,f)=>C(h,r=>{const v=f(r);return v?`<span class="trunc" style="max-width:260px" title="${esc(v)}">${esc(v)}</span>`:'<span class="sub">—</span>'},{x:r=>f(r)||''});
-const blockCols=()=>[T('พนักงานขับรถ','name'),C('ทะเบียนรถ',r=>esc(plateOf(r.id)||'—'),{mono:true,x:r=>plateOf(r.id)}),ST('สถานะบล็อก',r=>r.blocked?['ถูกบล็อก','bad']:['ปกติ','ok']),
+const blockCols=()=>[T('พนักงานขับรถ','name'),C('ทะเบียนหัว',r=>esc(plateOf(r.id)||'—'),{sep:true,mono:true,x:r=>plateOf(r.id)}),ST('สถานะบล็อก',r=>r.blocked?['ถูกบล็อก','bad']:['ปกติ','ok']),
   NT2('เหตุผลที่บล็อก',r=>r.blocked?r.blockReason:''),WHO('บล็อกโดย / วันเวลาที่บล็อก','blockedAt','blockedBy'),WHO('ปลดบล็อกโดย / วันเวลาที่ปลด','unblockedAt','unblockedBy')];
-const blockLogCols=()=>[T('พนักงานขับรถ','driverName'),C('ทะเบียนรถ',r=>esc(r.plate||'—'),{mono:true,x:r=>r.plate||''}),ST('สถานะ',r=>r.unblockedAt?['ปลดบล็อกแล้ว','ok']:['ถูกบล็อกอยู่','bad']),
+const blockLogCols=()=>[T('พนักงานขับรถ','driverName'),C('ทะเบียนหัว',r=>esc(r.plate||'—'),{sep:true,mono:true,x:r=>r.plate||''}),C('ทะเบียนหาง',r=>esc(r.tailPlate||tailOfDrv(r.driverId)||'—'),{mono:true,x:r=>r.tailPlate||tailOfDrv(r.driverId)||''}),ST('สถานะ',r=>r.unblockedAt?['ปลดบล็อกแล้ว','ok']:['ถูกบล็อกอยู่','bad']),
   NT2('เหตุผลที่บล็อก',r=>r.reason),WHO('บล็อกโดย / วันเวลาที่บล็อก','blockedAt','blockedBy'),WHO('ปลดบล็อกโดย / วันเวลาที่ปลด','unblockedAt','unblockedBy','ยังไม่ได้ปลดบล็อก'),NT2('หมายเหตุการปลดบล็อก',r=>r.unblockNote)];
 const blockSummary=()=>{const act=DB.drivers.filter(d=>d.status==='ปฏิบัติงาน'),bl=act.filter(d=>d.blocked),released=DB.blockLog.filter(x=>x.unblockedAt).length;
   const chips=bl.map(d=>`<span class="pill bad" title="${esc(d.blockReason||'')}">${esc(d.name)}${plateOf(d.id)?' · '+esc(plateOf(d.id)):''}</span>`).join(' ');
@@ -3230,20 +3231,20 @@ const blkSync=async(d,ts)=>{const o=blkOpen(d).filter(x=>!x.legacy);const cur=g(
   else await put('drivers',{...cur,blocked:false,unblockedAt:ts,unblockedBy:me()})};
 const doBlock=()=>reasonForm('บล็อกการรับงาน',[{k:'d',l:'พนักงานขับรถ (คนที่ถูกบล็อกอยู่แล้ว เลือกเพื่อเพิ่มรายการบล็อกได้)',t:'s',req:true,full:true,ph:'— เลือกพนักงานขับรถ —',opts:()=>DB.drivers.filter(d=>d.status==='ปฏิบัติงาน').sort((a,b)=>a.name.localeCompare(b.name,'th')).map(d=>({v:d.id,l:d.name+(d.blocked?' ⛔ ถูกบล็อกอยู่ '+blkOpen(d).length+' รายการ':'')+(()=>{const h=DB.heads.find(x=>x.driverId===d.id);if(!h)return '';const t=g('tails',h.tailId);return ' · '+h.plate+(t?' / '+t.plate:'')+(h.type?' · '+h.type:'')})()}))},{k:'r',l:'เหตุผล / เรื่องที่ต้องเข้าพบ',t:'a',req:true,full:true}],async v=>{const ts=nowTs();const d=g('drivers',v.d);if(!d)return 'ไม่พบพนักงานขับรถ';
   const was=d.blocked,old=was?blkOpen(d):[];
-  if(old.length&&old[0].legacy)await put('blockLog',metaOf({id:uid(),driverId:d.id,driverName:d.name,plate:plateOf(d.id),reason:old[0].reason,blockedAt:old[0].blockedAt||ts,blockedBy:old[0].blockedBy||'',unblockedAt:'',unblockedBy:'',unblockNote:''},null));
-  await put('blockLog',metaOf({id:uid(),driverId:d.id,driverName:d.name,plate:plateOf(d.id),reason:v.r,blockedAt:ts,blockedBy:me(),unblockedAt:'',unblockedBy:'',unblockNote:''},null));
+  if(old.length&&old[0].legacy)await put('blockLog',metaOf({id:uid(),driverId:d.id,driverName:d.name,plate:plateOf(d.id),tailPlate:tailOfDrv(d.id),reason:old[0].reason,blockedAt:old[0].blockedAt||ts,blockedBy:old[0].blockedBy||'',unblockedAt:'',unblockedBy:'',unblockNote:''},null));
+  await put('blockLog',metaOf({id:uid(),driverId:d.id,driverName:d.name,plate:plateOf(d.id),tailPlate:tailOfDrv(d.id),reason:v.r,blockedAt:ts,blockedBy:me(),unblockedAt:'',unblockedBy:'',unblockNote:''},null));
   await blkSync(d,ts);toast(was?'เพิ่มรายการบล็อกของ '+d.name+' แล้ว (รวม '+(old.length+1)+' รายการ)':'บล็อกการรับงาน '+d.name+' แล้ว')});
 const doUnblock=ids=>{const ds=ids.map(id=>g('drivers',id)).filter(d=>d&&d.blocked);if(!ds.length){toast('ไม่มีพนักงานที่ถูกบล็อกในรายการที่เลือก');return}
   const items=[];ds.forEach(d=>blkOpen(d).forEach(x=>items.push({...x,dn:d.name})));
   return reasonForm('ปลดบล็อก — เลือกรายการที่ปลด',[{k:'it',l:'รายการบล็อกที่ต้องการปลด (พนักงานจะจัดงานปล่อยรถได้เมื่อปลดครบทุกรายการ)',t:'m',full:true,req:true,opts:()=>items.map(x=>({v:x.id,l:(ds.length>1?x.dn+' · ':'')+fdt(x.blockedAt)+' · '+(x.blockedBy||'—')+' · '+(x.reason||'—')}))},
     {k:'n',l:'หมายเหตุการปลดบล็อก (เช่น ผลการพูดคุย) — ไม่บังคับ',t:'a',full:true}],async v=>{const sel=new Set(v.it||[]);if(!sel.size)return 'กรุณาเลือกรายการบล็อกที่ต้องการปลดอย่างน้อย 1 รายการ';const ts=nowTs();
     for(const d of ds){for(const x of blkOpen(d)){if(!sel.has(x.id))continue;
-      if(x.legacy)await put('blockLog',metaOf({id:uid(),driverId:d.id,driverName:d.name,plate:plateOf(d.id),reason:x.reason,blockedAt:x.blockedAt,blockedBy:x.blockedBy,unblockedAt:ts,unblockedBy:me(),unblockNote:v.n||''},null));
+      if(x.legacy)await put('blockLog',metaOf({id:uid(),driverId:d.id,driverName:d.name,plate:plateOf(d.id),tailPlate:tailOfDrv(d.id),reason:x.reason,blockedAt:x.blockedAt,blockedBy:x.blockedBy,unblockedAt:ts,unblockedBy:me(),unblockNote:v.n||''},null));
       else await put('blockLog',{...g('blockLog',x.id),unblockedAt:ts,unblockedBy:me(),unblockNote:v.n||''})}
       await blkSync(d,ts)}
     const left=ds.filter(d=>blkOpen(g('drivers',d.id)).length);toast(left.length?'ปลดบล็อกแล้ว แต่ '+left.map(d=>d.name).join(', ')+' ยังมีรายการบล็อกค้างอยู่':'ปลดบล็อกครบแล้ว จัดงานปล่อยรถได้')})};
 const tailOfDrv=id=>{const h=DB.heads.find(h=>h.driverId===id);return h?((g('tails',h.tailId)||{}).plate||''):''};
-const blockedCols=()=>[C('วันที่บล็อก',r=>{const o=blkOpen(r)[0];return o&&o.blockedAt?esc(fdt(o.blockedAt)):'<span class="sub">—</span>'},{keep:true,x:r=>{const o=blkOpen(r)[0];return o&&o.blockedAt?fdt(o.blockedAt):''}}),C('ผู้บล็อกงาน',r=>{const o=blkOpen(r)[0];return esc((o&&o.blockedBy)||'—')},{keep:true,x:r=>{const o=blkOpen(r)[0];return (o&&o.blockedBy)||''}}),T('พนักงานขับรถ','name'),C('ทะเบียนรถ',r=>esc(plateOf(r.id)||'—'),{mono:true,x:r=>plateOf(r.id)}),C('ทะเบียนหาง',r=>esc(tailOfDrv(r.id)||'—'),{mono:true,x:r=>tailOfDrv(r.id)}),
+const blockedCols=()=>[C('วันที่บล็อก',r=>{const o=blkOpen(r)[0];return o&&o.blockedAt?esc(fdt(o.blockedAt)):'<span class="sub">—</span>'},{keep:true,x:r=>{const o=blkOpen(r)[0];return o&&o.blockedAt?fdt(o.blockedAt):''}}),C('ผู้บล็อกงาน',r=>{const o=blkOpen(r)[0];return esc((o&&o.blockedBy)||'—')},{keep:true,x:r=>{const o=blkOpen(r)[0];return (o&&o.blockedBy)||''}}),T('พนักงานขับรถ','name'),C('ทะเบียนหัว',r=>esc(plateOf(r.id)||'—'),{sep:true,mono:true,x:r=>plateOf(r.id)}),C('ทะเบียนหาง',r=>esc(tailOfDrv(r.id)||'—'),{mono:true,x:r=>tailOfDrv(r.id)}),
   C('รายการที่บล็อก (วันเวลา · ผู้บล็อก · เหตุผล)',r=>{const o=blkOpen(r);return o.map((x,i)=>`<div style="${i?'margin-top:4px':''}">${o.length>1?'<b>'+(i+1)+'.</b> ':''}${esc(x.reason||'—')}<div class="sub">${esc(fdt(x.blockedAt))} · ${esc(x.blockedBy||'—')}</div></div>`).join('')},{keep:true,x:r=>blkOpen(r).map(x=>x.reason).join(' | ')}),
   C('จำนวนรายการ',r=>String(blkOpen(r).length),{num:true,x:r=>blkOpen(r).length})];
 reg('hr-block','งาน Block การรับงานปล่อยรถ','ban',['hr'],()=>blockSummary()+listTable({key:'block',title:'พนักงานขับรถที่ถูกบล็อก',icon:'ban',rows:()=>DB.drivers.filter(d=>d.blocked),cols:blockedCols(),text:TEXT,sort:(a,b)=>String(b.blockedAt||'').localeCompare(String(a.blockedAt||'')),
