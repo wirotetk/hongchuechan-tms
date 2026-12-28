@@ -1,4 +1,3 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <title>HongChueChan TMS</title>
 <meta name="claude:search" content="ระบบบริหารงานขนส่ง TMS ของ HongChueChan Logistics Co.,Ltd. เข้าสู่ระบบแล้วรับ Order ลงคิวรถที่สำนักงาน เปิด Job จัดงานปล่อยรถ งานต่อ งานกลับ จ่ายเงินเดินทาง โอนค่าน้ำมัน สั่งเติมน้ำมัน รับเอกสารคืน ดูรายได้ ต้นทุนและยอดคงเหลือของแต่ละ Job พร้อมรายงานและการตั้งค่าสิทธิ์ผู้ใช้. Transport management system, trucking dispatch, fleet job costing.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -375,7 +374,7 @@ const jobNoFor=iso=>runNo('','jobs','jobNo',iso,3);
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const pwHash=(u,p)=>sha('hcc|'+String(u).toLowerCase()+'|'+p);
 const isAdmin=()=>!!ME&&ME.roles.includes('admin');
-const recEdit=(col,r)=>{if(isAdmin())return true;if(!ME||!r)return false;if(col==='quoteLines'){col='quotes';r=g('quotes',r.quoteId);if(!r)return false}const k={quotes:'_quote',orders:'_order'}[col];return !!k&&(ME.roles.includes((r.group||'gen')+k)||ME.roles.includes('marketing'))};
+const recEdit=(col,r)=>{if(isAdmin())return true;if(!ME||!r)return false;if(col==='quoteLines'){col='quotes';r=g('quotes',r.quoteId);if(!r)return false}if(col==='queue'){if(r.pending)return false;const need={gen:['gen_release','gen_cont'],oil:['oil_queue'],npm:['npm_queue']}[r.group||'gen']||[];return need.some(x=>ME.roles.includes(x))||ME.roles.includes('dispatch')||ME.roles.includes('clerk')}const k={quotes:'_quote',orders:'_order'}[col];return !!k&&(ME.roles.includes((r.group||'gen')+k)||ME.roles.includes('marketing'))};
 const can=(...r)=>!!ME&&(ME.roles.includes('admin')||r.some(x=>effRoles().has(x)));
 const isDriverOnly=()=>!!ME&&!ME.roles.includes('admin')&&ME.roles.length>0&&ME.roles.every(x=>x==='driver');
 function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
@@ -606,7 +605,8 @@ function listTable(c){
   const ids=new Set(rows.map(r=>r.id));
   const sel=S.sel[key]||(S.sel[key]=new Set());[...sel].forEach(i=>{if(!ids.has(i))sel.delete(i)});
   const acts=(c.acts||[]).filter(a=>!a.roles||can(...a.roles));
-  const canEdit=c.col&&ENT[c.col]&&(isAdmin()||(['quotes','orders','quoteLines'].includes(c.col)&&DB[c.col].some(r=>recEdit(c.col,r))));
+  const canEdit=c.col&&ENT[c.col]&&(isAdmin()||(['quotes','orders','quoteLines','queue'].includes(c.col)&&DB[c.col].some(r=>recEdit(c.col,r))));
+  const canDelSel=isAdmin()||(c.col==='queue'&&sel.size>0&&[...sel].every(id=>recEdit('queue',g('queue',id))));
   const bulk=(c.bulk||[]).filter(b=>!b.roles||can(...b.roles));
   const PS=S.ps[key]||(isGrpPage()?5:(c.pageSize||PAGE_SIZE));const pages=Math.max(1,Math.ceil(rows.length/PS));
   let pg=Math.min(Math.max(1,S.pg[key]||1),pages);S.pg[key]=pg;
@@ -624,8 +624,8 @@ function listTable(c){
   <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${c.selFirst==='first'?selH:''}${dateOneH}${c.selFirst&&c.selFirst!=='first'?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
     ${sel.size?bulk.map((b,i)=>`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
     ${c.col&&['heads','tails','drivers','products','routes'].includes(c.col)&&isAdmin()&&DB[c.col].length&&DB[c.col].every(r=>sel.has(r.id))?`<button class="btn sm danger" data-act="delall" data-k="${key}">${ic('trash',15)}ลบข้อมูลทั้งหมด</button>`:''}
-    ${sel.size&&c.col&&isAdmin()&&!c.noDel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
-    ${sel.size&&c.col&&!isAdmin()&&!c.noDel&&!c.adminDel&&can(...(c.reqRoles||Object.keys(ROLES)))?`<button class="btn sm" data-act="breq" data-k="${key}">${ic('flag',15)}แจ้งลบที่เลือก</button>`:''}
+    ${sel.size&&c.col&&!c.noDel&&canDelSel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
+    ${sel.size&&c.col&&!canDelSel&&!c.noDel&&!c.adminDel&&can(...(c.reqRoles||Object.keys(ROLES)))?`<button class="btn sm" data-act="breq" data-k="${key}">${ic('flag',15)}แจ้งลบที่เลือก</button>`:''}
     <span class="grow"></span>
     ${c.preBtn||''}${c.bare||c.noExp?'':`<button class="btn sm" data-act="prn" data-k="${key}">${ic('printer',15)}พิมพ์</button>
     <button class="btn sm" data-act="pdf" data-k="${key}">${ic('down',15)}สร้างไฟล์ PDF</button>`}
@@ -4036,6 +4036,7 @@ const ACT={
    if(!await confirmBox(`ยืนยันอีกครั้ง: ลบข้อมูล${nm}ทั้งหมด ${ids.length} รายการจริงหรือไม่?`,'ยืนยันลบทั้งหมด',true))return;
    await doDelete(col,ids);S.sel[k]&&S.sel[k].clear();toast('ลบข้อมูลทั้งหมดแล้ว '+ids.length+' รายการ')},
  async bdel(b){const k=b.dataset.k,col=TB[k].c.col,ids=[...S.sel[k]];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}
+   if(!isAdmin()&&!(col==='queue'&&ids.every(i=>recEdit('queue',g('queue',i))))){toast('เฉพาะ Admin เท่านั้น');return}
    const warn=col==='jobs'?'\n(จะลบเที่ยวงานและค่าใช้จ่ายทั้งหมดของ Job เหล่านี้ด้วย)':col==='trips'?'\n(จะลบค่าใช้จ่ายของเที่ยวเหล่านี้ด้วย)':'';
    if(await confirmBox(`ลบ ${ids.length} รายการที่เลือก? ลบแล้วกู้คืนไม่ได้${warn}`,'ลบ',true)){await doDelete(col,ids);S.sel[k].clear();toast('ลบแล้ว '+ids.length+' รายการ')}},
  async breq(b){const k=b.dataset.k,col=TB[k].c.col,ids=[...S.sel[k]];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}
