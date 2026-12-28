@@ -384,7 +384,7 @@ function sset(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setIt
 
 /* ===== ui helpers ===== */
 const S={page:'dash',sel:{},q:{},df:{},dt:{},fs:{},pg:{},open:{},cache:{},ps:{}};
-const PAGE_SIZE=10;
+const PAGE_SIZE=5;
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
 function closeLayer(el){el.remove()}
 function confirmBox(msg,okText='ยืนยัน',danger=false){
@@ -588,7 +588,7 @@ const hdrCls=h=>{h=String(h||'');
 const isGrpPage=()=>/^(gen|npm|oil)-/.test(String(S.page||''));
 function pager(key,pg,pages,total,ps,lead,after){
   const aft=after?`<span class="hint" style="margin:0 0 0 14px">${after}</span>`:'';
-  ps=ps||PAGE_SIZE;const gp=isGrpPage()&&total>0;if(total<=ps&&!lead&&!gp)return '';
+  ps=ps||PAGE_SIZE;const gp=total>PAGE_SIZE;if(total<=ps&&!lead&&!gp)return '';
   if(!total&&lead)return `<div class="tools pager" style="margin-top:10px">${lead}${aft}</div>`;
   const from=(pg-1)*ps+1,to=Math.min(total,pg*ps);
   const nums=[];for(let i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-pg)<=1)nums.push(i);else if(nums[nums.length-1]!=='…')nums.push('…')}
@@ -611,7 +611,7 @@ function listTable(c){
   const canEdit=c.col&&ENT[c.col]&&(isAdmin()||(['quotes','orders','quoteLines','queue'].includes(c.col)&&DB[c.col].some(r=>recEdit(c.col,r))));
   const canDelSel=isAdmin()||(c.col==='queue'&&sel.size>0&&[...sel].every(id=>recEdit('queue',g('queue',id))));
   const bulk=(c.bulk||[]).filter(b=>!b.roles||can(...b.roles));
-  const PS=S.ps[key]||(isGrpPage()?5:(c.pageSize||PAGE_SIZE));const pages=Math.max(1,Math.ceil(rows.length/PS));
+  const PS=S.ps[key]||PAGE_SIZE;const pages=Math.max(1,Math.ceil(rows.length/PS));
   let pg=Math.min(Math.max(1,S.pg[key]||1),pages);S.pg[key]=pg;
   const pageRows=rows.slice((pg-1)*PS,pg*PS);
   TB[key]={c,rows,pageRows,acts,bulk};
