@@ -375,6 +375,7 @@ const jobNoFor=iso=>runNo('','jobs','jobNo',iso,3);
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const pwHash=(u,p)=>sha('hcc|'+String(u).toLowerCase()+'|'+p);
 const isAdmin=()=>!!ME&&ME.roles.includes('admin');
+const recEdit=(col,r)=>{if(isAdmin())return true;if(!ME||!r)return false;if(col==='quoteLines'){col='quotes';r=g('quotes',r.quoteId);if(!r)return false}const k={quotes:'_quote',orders:'_order'}[col];return !!k&&(ME.roles.includes((r.group||'gen')+k)||ME.roles.includes('marketing'))};
 const can=(...r)=>!!ME&&(ME.roles.includes('admin')||r.some(x=>effRoles().has(x)));
 const isDriverOnly=()=>!!ME&&!ME.roles.includes('admin')&&ME.roles.length>0&&ME.roles.every(x=>x==='driver');
 function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
@@ -605,7 +606,7 @@ function listTable(c){
   const ids=new Set(rows.map(r=>r.id));
   const sel=S.sel[key]||(S.sel[key]=new Set());[...sel].forEach(i=>{if(!ids.has(i))sel.delete(i)});
   const acts=(c.acts||[]).filter(a=>!a.roles||can(...a.roles));
-  const canEdit=c.col&&isAdmin()&&ENT[c.col];
+  const canEdit=c.col&&ENT[c.col]&&(isAdmin()||(['quotes','orders','quoteLines'].includes(c.col)&&DB[c.col].some(r=>recEdit(c.col,r))));
   const bulk=(c.bulk||[]).filter(b=>!b.roles||can(...b.roles));
   const PS=S.ps[key]||(isGrpPage()?5:(c.pageSize||PAGE_SIZE));const pages=Math.max(1,Math.ceil(rows.length/PS));
   let pg=Math.min(Math.max(1,S.pg[key]||1),pages);S.pg[key]=pg;
@@ -645,7 +646,7 @@ function listTable(c){
   const vcols=oilOnly?vcols0.map(x=>/^อัตรา(ค่าขนส่ง)?( \(บาท(\/ตัน|\/เที่ยว)?\))?$/.test(String(x.h))?{...x,h:'อัตรา (บาท/ลิตร)'}:/^น้ำหนัก(บรรทุก)?( \(ตัน\))?$/.test(String(x.h))?{...x,h:'จำนวน (ลิตร)'}:/^น้ำหนักรวม( \(ตัน\))?$/.test(String(x.h))?{...x,h:'จำนวนรวม (ลิตร)'}:x):vcols0;
   TB[key].vcols=vcols;
   const head=`<tr><th class="c"><input type="checkbox" data-act="selall" data-k="${key}" aria-label="เลือกทั้งหมด" ${pageRows.length&&pageRows.every(r=>sel.has(r.id))?'checked':''}></th>${vcols.map(x=>`<th class="${x.num?'num':''}">${esc(x.h)}</th>`).join('')}${hasAct?'<th></th>':''}</tr>`;
-  const body=pageRows.map(r=>`<tr class="${sel.has(r.id)?'sel':''}"><td class="c"><input type="checkbox" data-act="sel" data-k="${key}" data-id="${esc(r.id)}" ${sel.has(r.id)?'checked':''} aria-label="เลือกแถว"></td>${vcols.map(x=>`<td class="${x.num?'num':''} ${x.mono?'mono':''} ${hdrCls(x.h)}">${x.f(r)}</td>`).join('')}${hasAct?`<td style="white-space:nowrap">${acts.map((a,i)=>(!a.when||a.when(r))?`<button class="btn sm" data-act="row" data-k="${key}" data-id="${esc(r.id)}" data-i="${i}">${a.i?ic(a.i,14):''}${esc(a.l)}</button>`:'').map(h=>c.actsStack&&h?`<div style="margin:3px 0">${h}</div>`:h).join(c.actsStack?'':' ')}${canEdit?` <button class="btn sm" data-act="edit" data-k="${key}" data-id="${esc(r.id)}">${ic('edit',14)}แก้ไข</button>`:''}</td>`:''}</tr>`).join('');
+  const body=pageRows.map(r=>`<tr class="${sel.has(r.id)?'sel':''}"><td class="c"><input type="checkbox" data-act="sel" data-k="${key}" data-id="${esc(r.id)}" ${sel.has(r.id)?'checked':''} aria-label="เลือกแถว"></td>${vcols.map(x=>`<td class="${x.num?'num':''} ${x.mono?'mono':''} ${hdrCls(x.h)}">${x.f(r)}</td>`).join('')}${hasAct?`<td style="white-space:nowrap">${acts.map((a,i)=>(!a.when||a.when(r))?`<button class="btn sm" data-act="row" data-k="${key}" data-id="${esc(r.id)}" data-i="${i}">${a.i?ic(a.i,14):''}${esc(a.l)}</button>`:'').map(h=>c.actsStack&&h?`<div style="margin:3px 0">${h}</div>`:h).join(c.actsStack?'':' ')}${canEdit&&recEdit(c.col,r)?` <button class="btn sm" data-act="edit" data-k="${key}" data-id="${esc(r.id)}">${ic('edit',14)}แก้ไข</button>`:''}</td>`:''}</tr>`).join('');
   const sums=vcols.some(x=>x.sum)?`<tfoot><tr><td></td>${vcols.map(x=>`<td class="${x.num?'num':''}">${x.sum?(x.int?String:fm)(rows.reduce((s,r)=>s+(+x.sum(r)||0),0)):''}</td>`).join('')}${hasAct?'<td></td>':''}</tr></tfoot>`:'';
   return `${c.title?`<h2>${c.icon?ic(c.icon):''}${esc(c.title)}</h2>`:''}${c.note&&!c.noteBelow?`<p class="hint" style="margin:-4px 0 10px">${c.note}</p>`:''}${tools}${banner}<div class="twrap"><table><thead>${head}</thead><tbody>${body||''}</tbody>${sums}</table>${rows.length?'':`<div class="empty">${esc(c.empty||'ยังไม่มีรายการ')}</div>`}</div>${pager(key,pg,pages,rows.length,PS,canAdd&&c.add.below?`<button class="btn pri" data-act="add" data-k="${key}">${ic('plus')}${esc(c.add.label||'เพิ่ม')}</button>${(c.add.also||[]).map((x,i)=>`<button class="btn pri" data-act="add" data-k="${key}" data-i="${i}">${ic('plus')}${esc(x.label)}</button>`).join('')}`:'',c.noteBelow?c.note:'')}`;
 }
@@ -4026,7 +4027,7 @@ const ACT={
     await put('trips',{...r,csNo:v,csBy:me(),csAt:nowTs()});toast('บันทึกเลขที่ CRS แล้ว');renderMain();return 'skip'},
   pg:b=>{S.pg[b.dataset.k]=+b.dataset.p;renderMain();return 'skip'},
  async add(b){const ad=TB[b.dataset.k].c.add,i=b.dataset.i;await (i!==undefined&&ad.also&&ad.also[+i]?ad.also[+i].fn:ad.fn)()},
- async edit(b){CTX.group=null;CTX.jobId=null;await formFor(TB[b.dataset.k].c.col,g(TB[b.dataset.k].c.col,b.dataset.id))},
+ async edit(b){const _c=TB[b.dataset.k].c.col;if(!recEdit(_c,g(_c,b.dataset.id))){toast('ไม่มีสิทธิ์แก้ไขรายการนี้');return}CTX.group=null;CTX.jobId=null;await formFor(TB[b.dataset.k].c.col,g(TB[b.dataset.k].c.col,b.dataset.id))},
  selrows(b){const k=b.dataset.k,s=S.sel[k]||(S.sel[k]=new Set());TB[k].rows.forEach(r=>s.add(r.id));renderMain()},
  selnone(b){const k=b.dataset.k;if(S.sel[k])S.sel[k].clear();renderMain()},
  async bulk(b){const t=TB[b.dataset.k],ids=[...(S.sel[b.dataset.k]||[])];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}const r=await t.bulk[+b.dataset.i].fn(ids,t.rows);if(r===true){const sl=S.sel[b.dataset.k];if(sl)sl.clear();renderMain()}},
