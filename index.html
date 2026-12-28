@@ -370,6 +370,7 @@ function runNo(prefix,col,field,iso,digits,sep){
 const quoteNoFor=iso=>runNo('QU','quotes','quoteNo',iso,3);
 const orderNoFor=iso=>runNo('OR','orders','orderNo',iso,3);
 const jobNoFor=iso=>runNo('','jobs','jobNo',iso,3);
+const foNoFor=iso=>{const d=String(iso||today()),p=String((+d.slice(0,4)+543)%100).padStart(2,'0')+'-';const mx=DB.fuelOffice.reduce((a,r)=>{const q=String(r.withdrawNo||'');return q.startsWith(p)?Math.max(a,parseInt(q.slice(p.length),10)||0):a},0);return p+String(mx+1).padStart(4,'0')};
 
 /* ===== auth ===== */
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -1872,8 +1873,8 @@ function officeFuelOther(grp){
       if(reserve&&!h)return 'กรุณาเลือกทะเบียนรถส่วนหัว';
       const jb=null;
       const tl=reserve&&h?g('tails',h.tailId):null,dr=reserve&&h?g('drivers',h.driverId):null;
-      await put('fuelOffice',{id:uid(),tripId:'',other:true,kind:v.kind,reserveFor:reserve?v.toGroup:'',jobId:jb?jb.id:'',jobNo:jb?jb.jobNo:'',group:grp,headId:h?h.id:'',headPlate:h?h.plate:'',tailPlate:tl?tl.plate:'',driverName:dr?dr.name:'',date:v.date,time:v.time||'',by2:me(),payBay:v.payBay,liters:L,price:P,amount:P?Math.round(L*P*100)/100:0,note:String(v.note||'').trim(),by:me(),at:nowTs(),ts:Date.now()});
-      toast('บันทึกการเบิกน้ำมันที่สำนักงานแล้ว');
+      const foNo=foNoFor(v.date);await put('fuelOffice',{id:uid(),tripId:'',other:true,withdrawNo:foNo,kind:v.kind,reserveFor:reserve?v.toGroup:'',jobId:jb?jb.id:'',jobNo:jb?jb.jobNo:'',group:grp,headId:h?h.id:'',headPlate:h?h.plate:'',tailPlate:tl?tl.plate:'',driverName:dr?dr.name:'',date:v.date,time:v.time||'',by2:me(),payBay:v.payBay,liters:L,price:P,amount:P?Math.round(L*P*100)/100:0,note:String(v.note||'').trim(),by:me(),at:nowTs(),ts:Date.now()});
+      toast('บันทึกการเบิกน้ำมันที่สำนักงานแล้ว · ใบเบิกเลขที่ '+foNo);
     }});
 }
 
@@ -2073,7 +2074,7 @@ const COLDEF={
    TD_COL(),C('ลงสินค้า',r=>`<div>${pill(...(r.delivered?['ลงเรียบร้อย','ok']:['ยังไม่ลง','warn']))}</div>${r.unloadDate||r.unloadTime?PLATE_SUB+'กำหนด '+esc(fd(r.unloadDate))+' '+esc(r.unloadTime||'')+'</div>':''}`,{x:r=>(r.delivered?'ลงเรียบร้อย':'ยังไม่ลง')+' '+fd(r.unloadDate)+' '+(r.unloadTime||'')}),
    ST('รับเอกสารคืน',r=>r.docReturned?['รับแล้ว','ok']:['ยังไม่รับ','warn']),C('ผู้รับคืน / วันเวลารับคืน',r=>r.docReturned?`<div>${esc(r.docReturnedBy||'—')}</div><div class="sub">${fdt(r.docReturnedAt)}</div>`:'—',{x:r=>r.docReturned?(r.docReturnedBy||'')+' '+fdt(r.docReturnedAt):''}),ST('ค่าใช้จ่าย',r=>r.expDone?['ครบ','ok']:['ยังไม่ครบ','warn']),ST('สถานะเที่ยว',tripStatus),
    C('ต้นทุนเที่ยวนี้',r=>fm(tripCost(r.id)),{num:true,sum:r=>tripCost(r.id),x:r=>tripCost(r.id)}),T('หมายเหตุ','note'),REC],
- fuelOffice:(wj)=>[...jc(wj),D('วันที่เบิก','date'),T('ช่องจ่าย','payBay',{num:true}),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงิน','amount'),T('ผู้จ่าย/ผู้เบิก','by2'),T('หมายเหตุ','note'),REC],
+ fuelOffice:(wj)=>[...(wj?(c=>[c[0],FONO(),...c.slice(1)])(jc(wj)):jc(wj)),D('วันที่เบิก','date'),T('ช่องจ่าย','payBay',{num:true}),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงิน','amount'),T('ผู้จ่าย/ผู้เบิก','by2'),T('หมายเหตุ','note'),REC],
  travelPay:(wj)=>[...jc(wj),C('ประเภท',r=>esc(r.kind||'เงินเดินทาง'),{x:r=>r.kind||'เงินเดินทาง'}),ST('สถานะ',r=>r.status==='รอโอน'?['รอโอน','warn']:['โอนแล้ว','ok']),C('จำนวนที่แจ้ง',r=>r.reqAmount!=null?fm(r.reqAmount):'—',{num:true,x:r=>r.reqAmount??''}),...TPD_COLS(),C('แจ้งโดย / วันเวลา',r=>r.reqBy?`<div>${esc(r.reqBy)}</div><div class="sub">${fdt(r.reqAt)}</div>`:'—',{x:r=>r.reqBy?r.reqBy+' '+fdt(r.reqAt):''}),T('เลขที่จ่ายเงินเดินทาง','docNo',{mono:true}),C('วันที่โอน',r=>r.status==='รอโอน'?'—':fd(r.date),{x:r=>r.status==='รอโอน'?'':fd(r.date)}),T('รอบ','round'),N('จำนวนเงินที่โอน','amount'),T('เลขโอนบัญชี','ref',{mono:true}),C('ผู้บันทึกการโอน / วันเวลา',r=>r.docBy?`<div>${esc(r.docBy)}</div><div class="sub">${fdt(r.docAt)}</div>`:(r.payer?esc(r.payer):'—'),{x:r=>r.docBy?r.docBy+' '+fdt(r.docAt):(r.payer||'')}),T('หมายเหตุ','note')],
  fuelTransfer:(wj)=>[...jc(wj),C('เลขที่เอกสารโอน',r=>r.docNo?esc(r.docNo):pill('รอบันทึก','warn'),{mono:true,x:r=>r.docNo||''}),D('วันที่แจ้งโอน','date'),T('รอบ','round'),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงินโอน','amount'),T('ผู้แจ้งโอน','payer'),T('รายละเอียด','detail')],
  fuelPO:(wj)=>[...jc(wj),C('เลขที่สั่งเติม VC',r=>r.poNo?esc(r.poNo):pill('รอบันทึก','warn'),{mono:true,x:r=>r.poNo||''}),D('วันที่','date'),T('สถานีบริการ','station'),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงิน','amount'),T('ผู้สั่งเติม','orderer'),POD_COL,T('รายละเอียด','detail')],
@@ -2096,6 +2097,7 @@ const qhBays=r=>[...new Set(qhFo(r).map(x=>x.payBay).filter(x=>x!=null&&x!==''))
 const qhLit=r=>qhFo(r).reduce((s,x)=>s+(+x.liters||0),0);
 const qhExtra=()=>[C('สินค้า',r=>esc(qhFirst(r).product||'—'),{x:r=>qhFirst(r).product||''}),C('ลูกค้าขนส่ง',r=>esc(qhFirst(r).customerName||'—'),{x:r=>qhFirst(r).customerName||''}),C('ต้นทาง → ปลายทาง',r=>{const t=qhFirst(r);return t.origin||t.dest?esc((t.origin||'')+' → '+(t.dest||'')):'—'},{x:r=>{const t=qhFirst(r);return t.origin||t.dest?(t.origin||'')+' → '+(t.dest||''):''}}),
   C('หัวจ่ายน้ำมัน',r=>esc(qhBays(r)||'—'),{x:r=>qhBays(r)}),C('น้ำมันที่เบิกใช้สำนักงาน (ลิตร)',r=>qhLit(r)>0?nf(qhLit(r)):'—',{num:true,x:r=>qhLit(r)||''}),C('จำนวนการเดินทาง (เที่ยว)',r=>String(qhTrips(r).length||'—'),{num:true,x:r=>qhTrips(r).length||''}),T('หมายเหตุ','note')];
+const FONO=()=>C('ใบเบิกน้ำมัน',r=>r.withdrawNo?esc(r.withdrawNo):'<span class="sub">—</span>',{mono:true,keep:true,x:r=>r.withdrawNo||''});
 const TRP=()=>[C('เที่ยว',r=>{const t=g('trips',r.tripId);return t?'#'+t.seq:'—'},{x:r=>{const t=g('trips',r.tripId);return t?'#'+t.seq:''}}),C('ประเภทงาน',r=>{const t=g('trips',r.tripId);return r.extra?typePill(r.extraType||'ค่าใช้จ่ายเพิ่ม'):(t?typePill(t.type,t.group):'—')},{x:r=>{const t=g('trips',r.tripId);return r.extra?(JOBTYPE[r.extraType||'ค่าใช้จ่ายเพิ่ม']||[''])[0]:(t?(JOBTYPE[t.type]||[t.type])[0]:'')}})];
 function jc(wj){return wj?[C('JOB',jobLink,{x:r=>r.jobNo}),T('ทะเบียนหัว','headPlate',{mono:true}),T('พนักงานขับรถ','driverName'),...TRP()]:[...TRP()]}
 const TEXT=r=>Object.values(r).filter(v=>typeof v!=='object').join(' ');
@@ -2143,7 +2145,7 @@ function fdRptHtml(key,from,to,forPrint){
 }
 function fuelOtherTbl(grp){
   return listTable({key:'fo_oth_'+grp,col:'fuelOffice',title:'รายการเบิกน้ำมันที่สำนักงานที่ไม่ได้จัดงานปล่อยรถ',icon:'fuel',rows:()=>DB.fuelOffice.filter(r=>!r.tripId&&r.group===grp),dateInline:true,dateF:r=>r.date,text:TEXT,reqRoles:['dispatch','clerk','track','docs'],
-    cols:[C('วันที่เบิก',r=>`<div class="c-b">${esc(fd(r.date))}</div>${r.time?PLATE_SUB+esc(r.time)+'</div>':''}`,{x:r=>fd(r.date)+' '+(r.time||'')}),C('ประเภท',r=>{const k=r.kind==='สำรองน้ำมันกลุ่มงาน';return `<div>${esc(k?'สำรองน้ำมัน':'เบิกใช้อื่นๆ')}</div>${k&&r.reserveFor?PLATE_SUB+esc('ให้'+(GROUPS[r.reserveFor]||''))+'</div>':''}`},{x:r=>r.kind||''}),
+    cols:[FONO(),C('วันที่เบิก',r=>`<div class="c-b">${esc(fd(r.date))}</div>${r.time?PLATE_SUB+esc(r.time)+'</div>':''}`,{x:r=>fd(r.date)+' '+(r.time||'')}),C('ประเภท',r=>{const k=r.kind==='สำรองน้ำมันกลุ่มงาน';return `<div>${esc(k?'สำรองน้ำมัน':'เบิกใช้อื่นๆ')}</div>${k&&r.reserveFor?PLATE_SUB+esc('ให้'+(GROUPS[r.reserveFor]||''))+'</div>':''}`},{x:r=>r.kind||''}),
       C('ทะเบียนหัว / หาง',r=>`<div class="c-b">${esc(r.headPlate||'—')}</div>${PLATE_SUB}${esc(r.tailPlate||'—')}</div>`,{mono:true,x:r=>(r.headPlate||'')+' / '+(r.tailPlate||'')}),T('พนักงานขับรถ','driverName'),T('หัวจ่าย','payBay'),N('เบิกใช้(ลิตร)','liters',false),T('หมายเหตุ','note'),REC]});
 }
 function tripReport(key){
