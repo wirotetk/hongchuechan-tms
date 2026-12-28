@@ -3025,7 +3025,44 @@ function driversDash(){
   return `<div class="sect"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">${ic('stat',16)} ภาพรวมพนักงานขับรถ</h3><a class="lk" data-act="drvdash" data-k="all">ทั้งหมด ${DB.drivers.length} คน</a>${none?`<a class="lk" data-act="drvdash" data-k="g:none">ยังไม่ระบุกลุ่ม ${none} คน</a>`:''}<span class="sub">คลิกที่กล่องเพื่อดูรายชื่อพนักงาน</span></div>
   <div class="sub" style="margin:0 0 6px">กลุ่มพนักงาน</div>
   <div class="tiles tiles4" style="margin-bottom:0">${TD_GRP.map(([k,l])=>tile('g:'+k,l)).join('')}</div></div>`}
+
+/* ===== ข้อมูลพนักงานขับรถเพิ่มเติม (นำเข้าจาก CSV โดย Admin เลือกไฟล์เอง ข้อมูลไม่อยู่ในโค้ด) ===== */
+const DRVX=[['เกิดวันที่','birthDate','d','ข้อมูลส่วนตัว'],['ที่อยู่ปัจจุบัน','address','s'],['SCG -พนักงาน','scgStaff','yn'],['สังกัด','affiliation','s'],['วันที่เข้าทำงาน','hireDate','d'],
+ ['เลขบัตรประชาชน','idNo','s','เอกสารประจำตัว'],['บัตรประชาชน หมดอายุ','idExp','d'],['เลขใบขับขี่','licNo','s'],['ประเภท','licType','s'],['ใบขับขี่ หมดอายุ','licExp','d'],['หนังสือเดินทาง','passNo','s'],['หนังสือเดินทาง หมดอายุ','passExp','d'],
+ ['อบรมเบื้องต้น','trainBasic','d','อบรมและตรวจสุขภาพ'],['SDC','trainSdc','d'],['SDCR','trainSdcr','d'],['INCAB','trainIncab','d'],['ตรวจสุขภาพก่อนเข้างาน','healthPre','d'],['ตรวจสุขภาพประจำปี','healthYear','d'],['ประกันสังคม','ssHospital','s'],
+ ['Size เสื้อ','shirtSize','s','ชุดพนักงาน'],['Size กางเกง','pantsSize','s'],['Size รองเท้า','shoeSize','s'],
+ ['บุคคลติดต่อฉุกเฉิน1','em1Name','s','ติดต่อฉุกเฉิน'],['ความสัมพันธ์1','em1Rel','s'],['โทรศัพท์ฉุกเฉิน1','em1Tel','t'],['บุคคลติดต่อฉุกเฉิน2','em2Name','s'],['ความสัมพันธ์2','em2Rel','s'],['โทรศัพท์ฉุกเฉิน2','em2Tel','t'],['บุคคลติดต่อฉุกเฉิน3','em3Name','s'],['ความสัมพันธ์3','em3Rel','s'],['โทรศัพท์ฉุกเฉิน3','em3Tel','t'],
+ ['วันที่พ้นสภาพ','leftDate','d','การพ้นสภาพ'],['สาเหตุการพ้นสภาพ','leftReason','s'],['ข้อมูลอื่นๆ','otherInfo','s','อื่นๆ']];
+const DRVX_LBL={birthDate:'วันเกิด',address:'ที่อยู่ปัจจุบัน',scgStaff:'SCG - พนักงาน',affiliation:'สังกัด',hireDate:'วันที่เข้าทำงาน',idNo:'เลขบัตรประชาชน',idExp:'บัตรประชาชนหมดอายุ',licNo:'เลขใบขับขี่',licType:'ประเภทใบขับขี่',licExp:'ใบขับขี่หมดอายุ',passNo:'หนังสือเดินทาง',passExp:'หนังสือเดินทางหมดอายุ',trainBasic:'อบรมเบื้องต้น',trainSdc:'SDC',trainSdcr:'SDCR',trainIncab:'INCAB',healthPre:'ตรวจสุขภาพก่อนเข้างาน',healthYear:'ตรวจสุขภาพประจำปี',ssHospital:'โรงพยาบาลประกันสังคม',shirtSize:'Size เสื้อ',pantsSize:'Size กางเกง',shoeSize:'Size รองเท้า',em1Name:'ผู้ติดต่อฉุกเฉิน 1',em1Rel:'ความสัมพันธ์ 1',em1Tel:'โทรศัพท์ 1',em2Name:'ผู้ติดต่อฉุกเฉิน 2',em2Rel:'ความสัมพันธ์ 2',em2Tel:'โทรศัพท์ 2',em3Name:'ผู้ติดต่อฉุกเฉิน 3',em3Rel:'ความสัมพันธ์ 3',em3Tel:'โทรศัพท์ 3',leftDate:'วันที่พ้นสภาพ',leftReason:'สาเหตุการพ้นสภาพ',otherInfo:'ข้อมูลอื่นๆ',phone2:'โทรศัพท์ 2',phoneLao:'โทรศัพท์ลาว'};
+const drvxNorm=s=>String(s||'').normalize('NFC').replace(/\s+/g,'').replace(/ฯ/g,'');
+const drvxDate=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v||'').trim());if(!m)return '';let y=+m[3];if(y>2400)y-=543;return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')};
+const drvxTel=v=>{v=String(v||'').trim();const d=v.replace(/\D/g,'');return d.length===10&&/^[(\d]/.test(v)?fmtTel(d):v};
+const drvxPatch=(row,cur)=>{const o={};
+  for(const [h,k,t] of DRVX){let v=String(row[h]??'').trim();if(!v)continue;
+    if(t==='d'){v=drvxDate(v);if(!v)continue}else if(t==='yn')v=/^(yes|y|ใช่)$/i.test(v);else if(t==='t')v=drvxTel(v);
+    if(k==='leftReason')v=v.replace('ลาาออก','ลาออก');o[k]=v}
+  for(const [h,k] of [['โทรศัพท์2','phone2'],['โทรศัพท์-ลาว','phoneLao']]){const v=String(row[h]??'').trim();if(v&&!String(cur[k]||'').trim())o[k]=k==='phone2'?drvxTel(v):v}
+  return o};
+const drvxPlan=rows=>{const head=rows[0].map(x=>x.trim()),recs=rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]??'').trim());return o}).filter(o=>o['ชื่อพนักงาน']);
+  const idx={};for(const d of DB.drivers){(idx[drvxNorm(d.name)]=idx[drvxNorm(d.name)]||[]).push(d)}
+  const plan=[],skipCsv=[],dup=[],seen=new Set();
+  for(const o of recs){const ds=idx[drvxNorm(o['ชื่อพนักงาน'])];
+    if(!ds){if(/ขับรถ/.test(o['ตำแหน่ง']||''))skipCsv.push(o['ชื่อพนักงาน']);continue}
+    if(ds.length>1){dup.push(o['ชื่อพนักงาน']);continue}
+    if(seen.has(ds[0].id)){dup.push(o['ชื่อพนักงาน']);continue}seen.add(ds[0].id);plan.push({d:ds[0],patch:drvxPatch(o,ds[0])})}
+  const notInCsv=DB.drivers.filter(d=>!seen.has(d.id)).map(d=>d.name);
+  return {plan,skipCsv,dup,notInCsv,total:recs.length}};
+const drvxHas=d=>DRVX.some(([,k])=>d[k]!=null&&d[k]!=='');
+function drvxView(id){const d=g('drivers',id);if(!d)return;
+  const fv=(k,t)=>{const v=d[k];if(v==null||v==='')return '';return t==='d'?fd(v):t==='yn'?(v?'ใช่':'ไม่ใช่'):v};
+  let html='',cur='',rows='';const flush=()=>{if(rows)html+=`<h4 style="margin:12px 0 4px">${esc(cur)}</h4><table><tbody>${rows}</tbody></table>`;rows=''};
+  for(const [,k,t,sec] of DRVX){if(sec){flush();cur=sec}const v=fv(k,t);if(v!=='')rows+=`<tr><td class="l" style="width:42%">${esc(DRVX_LBL[k])}</td><td>${esc(String(v))}</td></tr>`}
+  flush();
+  for(const k of ['phone2','phoneLao']){if(d[k])html+=`<p class="hint">${esc(DRVX_LBL[k])}: ${esc(d[k])}</p>`}
+  infoBox('ข้อมูลเพิ่มเติม · '+d.name,html||'<p class="hint">ยังไม่มีข้อมูลเพิ่มเติมของพนักงานคนนี้</p>',true)}
+function drvxImportDlg(){infoBox('นำเข้าข้อมูลพนักงานขับรถเพิ่มเติมจาก CSV',`<p class="hint">เลือกไฟล์ CSV ระบบจะจับคู่ด้วยชื่อพนักงานขับรถ แล้วเพิ่มเฉพาะข้อมูลของคนที่ชื่อตรงกัน ไม่เปลี่ยนชื่อ เบอร์หลัก บัญชี กลุ่ม หรือสถานะ ข้อมูลในไฟล์ไม่ถูกเก็บไว้ที่อื่น ขั้นแรกเป็นการตรวจสอบก่อน ยังไม่บันทึก</p><input type="file" id="dxf" accept=".csv,text/csv"> <button class="btn pri" data-act="drvx-run">ตรวจสอบไฟล์</button><div id="dxr" style="margin-top:12px"></div>`,true)}
 const driversPage=()=>listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers,pageSize:5,cols:COLDEF.drivers(),text:TEXT,add:{roles:['hr','clerk'],label:'เพิ่มพนักงานขับรถ',below:true,fn:()=>formFor('drivers')},reqRoles:['hr','clerk'],sort:(a,b)=>a.name.localeCompare(b.name,'th'),
+  tools:isAdmin()?'<button class="btn sm" data-act="drvx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',bulk:[{l:'ดูข้อมูลเพิ่มเติม',i:'report',roles:['hr'],fn:ids=>{if(ids.length!==1){toast('กรุณาเลือกพนักงาน 1 คน');return}drvxView(ids[0])}}],
   note:'พนักงานขับรถ 1 คนผูกกับทะเบียนรถได้ 1 คัน และต้องมีสถานะปฏิบัติงาน',noteBelow:true});
 const plateOf=id=>(DB.heads.find(h=>h.driverId===id)||{}).plate||'';
 const WHO=(h,kt,kb,em)=>C(h,r=>r[kt]?`<div>${esc(r[kb]||'—')}</div><div class="sub">${esc(fdt(r[kt]))}</div>`:em?`<span class="sub">${esc(em)}</span>`:'<span class="sub">—</span>',{x:r=>r[kt]?(r[kb]||'')+' '+fdt(r[kt]):(em||'')});
@@ -4208,6 +4245,13 @@ const ACT={
  async 'adm-backup'(){const o={app:'hcc-tms',at:nowTs(),data:{}};COLS.filter(c=>c!=='users').forEach(c=>o.data[c]=DB[c]);await saveFile('hcc-tms-backup-'+today()+'.json',JSON.stringify(o))},
  async 'adm-tpl'(){const c=$('#imc').value;await saveFile('แม่แบบนำเข้า-'+COLNAME[c]+'.csv',toCsv(IMPORTS[c].h,[]))},
  async 'adm-import'(){await importCsv()},
+ 'drvx-import'(){if(!isAdmin())return;drvxImportDlg()},
+ async 'drvx-run'(){const t=await readFile($('#dxf'));if(t==null)return;const rows=parseCsv(t);if(rows.length<2||!rows[0].includes('ชื่อพนักงาน')){toast('ไฟล์ไม่ถูกต้อง ไม่พบคอลัมน์ ชื่อพนักงาน');return}
+  const P=drvxPlan(rows);window.__drvx=P;const n=P.plan.filter(x=>Object.keys(x.patch).length).length;
+  $('#dxr').innerHTML=`<p>ตรงกับพนักงานในระบบ <b>${P.plan.length}</b> คน (มีข้อมูลที่จะเพิ่ม ${n} คน)</p><p class="hint">พนักงานขับรถในไฟล์ที่ไม่มีในระบบ (ข้าม): ${P.skipCsv.length?esc(P.skipCsv.join(', ')):'ไม่มี'}<br>พนักงานในระบบที่ไม่อยู่ในไฟล์ (ไม่เปลี่ยนแปลง): ${P.notInCsv.length?esc(P.notInCsv.join(', ')):'ไม่มี'}${P.dup.length?'<br>ชื่อซ้ำ (ข้าม): '+esc(P.dup.join(', ')):''}</p><p class="hint">แถวในไฟล์ทั้งหมด ${P.total} แถว · ไม่เปลี่ยนสถานะพนักงานไม่ว่ากรณีใด</p>${n?'<button class="btn pri" data-act="drvx-go">ยืนยันนำเข้า '+n+' คน</button>':''}`},
+ async 'drvx-go'(b){if(!isAdmin()||!window.__drvx)return;b.disabled=true;let ok=0,err=0;const at=nowTs();
+  for(const {d,patch} of window.__drvx.plan){if(!Object.keys(patch).length)continue;try{await put('drivers',{...g('drivers',d.id),...patch,extraAt:at,extraBy:me()});ok++}catch(e){err++}}
+  window.__drvx=null;$('#dxr').innerHTML=`<p>นำเข้าเสร็จ <b>${ok}</b> คน${err?' · ผิดพลาด '+err+' คน':''}</p>`;renderMain();toast('นำเข้าข้อมูลพนักงานเพิ่มเติมแล้ว '+ok+' คน')},
  async 'imp-open'(b){const col=b.dataset.col,sp=IMPORTS[col];
   infoBox('นำเข้าข้อมูล '+COLNAME[col],`<p class="hint" style="margin-top:0">ไฟล์ CSV (UTF-8) แถวแรกเป็นหัวคอลัมน์ ดังนี้</p><p class="mono" style="word-break:break-all">${esc(sp.h.join(', '))}</p><div class="tools"><button class="btn" data-act="imp-tpl" data-col="${col}">${ic('down',15)}ดาวน์โหลดแม่แบบ CSV</button></div><div class="tools"><input type="file" id="impf" accept=".csv,text/csv" style="width:auto"><button class="btn pri" data-act="imp-run" data-col="${col}">${ic('up',15)}นำเข้า</button></div><p class="hint">ข้อมูลที่ซ้ำหรือไม่ผ่านกฎของระบบจะถูกข้าม และแสดงสาเหตุหลังนำเข้า</p>`)},
  async 'imp-tpl'(b){const c=b.dataset.col;await saveFile('แม่แบบนำเข้า-'+COLNAME[c]+'.csv',toCsv(IMPORTS[c].h,[]))},
