@@ -210,9 +210,13 @@ a.lk:hover{text-decoration:underline}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .dv{max-width:640px;margin:0 auto;font-size:16px}
-.dv-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;position:sticky;top:0;background:var(--bg);z-index:3;-webkit-overflow-scrolling:touch}
-.dv-tabs a{flex:none;padding:10px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
-.dv-tabs a.on{background:var(--accent);color:#fff;border-color:var(--accent)}.dv-tabs a.bad{border-color:var(--bad);color:var(--bad)}
+.dv-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 0 12px}
+.dv-tabs a{padding:12px 8px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.dv-tabs a.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.dv-tabs a.bad{border-color:var(--bad);color:var(--bad)}
+.dv{overflow-x:hidden;overflow-wrap:anywhere}
+.dv-fuel{border:2px solid var(--accent);border-radius:12px;padding:12px;margin:10px 0;background:var(--panel)}.dv-fuel h3{margin:0 0 8px;font-size:18px}
+.dv-rate{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.dv-rate>div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.dv-rate span{display:block;font-size:12px;color:var(--mute)}.dv-rate b{font-size:24px;display:block}.dv-rate small{color:var(--mute)}.dv-rate .ok b{color:var(--ok)}.dv-rate .bad b{color:var(--bad)}
+.dv-fp{border-top:1px dashed var(--line);padding:10px 0}.dv-fl{font-size:13px;color:var(--mute);font-weight:600}.dv-fs{font-size:22px;font-weight:700}.dv-fn{font-size:28px;font-weight:700}.dv-fn small{font-size:15px;font-weight:500;color:var(--mute)}.dv-dt{background:var(--bg);border-radius:8px;padding:8px;margin-top:6px;white-space:pre-wrap}
 .dv-who{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:4px 0 10px;font-size:17px}
 .dv-alert{display:block;background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:12px 14px;font-weight:600;margin-bottom:10px;text-decoration:none}
 .dv-h{font-size:17px;margin:16px 0 8px}
@@ -3968,15 +3972,21 @@ const dvTripHtml=t=>{const st=tripStatus(t);return `<div class="dv-trip"><div cl
   <div class="dv-kv">${dvKv('วันที่จัดงาน',esc(fdT(t.date,t.time)))}${dvKv('ลูกค้า',esc(t.customerName||'-'))}${dvKv('สินค้า',esc(t.product||'-'))}${dvKv('ต้นทาง → ปลายทาง',esc((t.origin||'-')+' → '+(t.dest||'-')),1)}${dvKv('กำหนดขึ้นสินค้า',esc(fdT(t.loadDate,t.loadTime))||'-')}${dvKv('กำหนดลงสินค้า',esc(fdT(t.unloadDate,t.unloadTime))||'-')}${dvKv('ทะเบียนหัว / หาง',esc(t.headPlate||'-')+' / '+esc(t.tailPlate||'-'))}${t.note?dvKv('หมายเหตุ',esc(t.note),1):''}</div></div>`};
 const dvSec=(title,rows,tot)=>`<details class="dv-sec" ${rows.length?'open':''}><summary>${esc(title)} <em>${rows.length}</em>${tot?`<b>${tot}</b>`:''}</summary>${rows.length?rows.join(''):'<div class="dv-none">ไม่มีรายการ</div>'}</details>`;
 const dvRow=(l,sub,amt,st)=>`<div class="dv-row"><div><b>${l}</b>${sub?`<span>${sub}</span>`:''}</div><div class="r">${amt?`<b>${amt}</b>`:''}${st||''}</div></div>`;
+const dvFuel=(j,po,ft)=>{const b=j.group==='oil'?{has:false}:jobFuelBal(j.id);
+  const rate=b.has?`<div class="dv-rate"><div><span>เลทอัตราน้ำมัน</span><b>${nf(b.q)}</b><small>ลิตร</small></div><div><span>ได้รับแล้ว</span><b>${nf(b.q-b.rem)}</b><small>ลิตร</small></div><div class="${b.rem<-0.005?'bad':'ok'}"><span>${b.rem<-0.005?'เกินเลท':'คงเหลือที่ต้องเติม'}</span><b>${nf(Math.abs(b.rem))}</b><small>ลิตร</small></div></div>`:'';
+  const poH=po.map(r=>`<div class="dv-fp"><div class="dv-fl">ปั๊มเครดิตที่ต้องเติม</div><div class="dv-fs">${esc(r.station||'ยังไม่ระบุปั๊ม')}</div><div class="dv-fn">${fm(r.liters)} <small>ลิตร</small></div><div class="dv-sub">${esc(fd(r.date))}${r.poNo?' · เลขที่ VC '+esc(r.poNo):' · รอเลขที่ VC'}</div>${r.detail?`<div class="dv-dt">${esc(r.detail)}</div>`:''}</div>`).join('');
+  const ftH=ft.map(r=>`<div class="dv-fp tr"><div class="dv-fl">โอนค่าน้ำมันให้</div><div class="dv-fn">${fm(r.amount)} <small>บาท</small>${r.liters?` · ${fm(r.liters)} <small>ลิตร</small>`:''}</div><div class="dv-sub">${esc(fd(r.date))}${r.round?' รอบ'+esc(r.round):''}${r.docNo?' · เอกสาร '+esc(r.docNo):' · รอเลขที่เอกสาร'}</div>${r.detail?`<div class="dv-dt">${esc(r.detail)}</div>`:''}</div>`).join('');
+  if(!rate&&!poH&&!ftH)return '';
+  return `<div class="dv-fuel"><h3>⛽ น้ำมัน</h3>${rate}${poH}${ftH}${poH||ftH?'':'<div class="dv-none">ยังไม่มีรายการสั่งเติมหรือโอนค่าน้ำมัน</div>'}</div>`};
 const dvJobCard=j=>{const ts=jobTrips(j.id).filter(t=>!t.cancelled),tid=new Set(ts.map(t=>t.id));const mine=r=>r.jobId===j.id||(r.tripId&&tid.has(r.tripId));
   const tp=DB.travelPay.filter(mine),po=DB.fuelPO.filter(mine),ft=DB.fuelTransfer.filter(mine),fo=DB.fuelOffice.filter(mine),ox=DB.otherExp.filter(mine);
   const sum=a=>a.reduce((s,r)=>s+(+r.amount||0),0);
   return `<div class="dv-card"><div class="dv-jh"><b class="mono">${esc(j.jobNo)}</b><span>${jobState(j)}</span></div><div class="dv-sub">รถหัว ${esc(j.headPlate)} · หาง ${esc(j.tailPlate||'-')}</div>
+  ${dvFuel(j,po,ft)}
   ${ts.map(dvTripHtml).join('')||'<div class="dv-none">ยังไม่มีเที่ยวงาน</div>'}
   ${dvSec('เบิกใช้น้ำมันที่สำนักงาน',fo.map(r=>dvRow('เบิก '+fm(r.liters)+' ลิตร'+(r.payBay?' · ช่อง '+esc(r.payBay):''),esc(fd(r.date)),fm(r.amount)+' บาท')))}
   ${dvSec('รายการจ่ายเงิน',[...tp.map(r=>dvRow(esc(r.kind||'เงินเดินทาง'),esc(fd(r.date))+(r.round?' รอบ'+esc(r.round):'')+(r.docNo?' · เอกสาร '+esc(r.docNo):''),fm(r.status==='รอโอน'?r.reqAmount:r.amount)+' บาท',pill(r.status==='รอโอน'?'รอโอน':'โอนแล้ว',r.status==='รอโอน'?'warn':'ok'))),...ox.map(r=>dvRow(esc(r.item||'ค่าใช้จ่ายอื่น'),esc(fd(r.date))+(r.docNo?' · เอกสาร '+esc(r.docNo):''),fm(r.amount)+' บาท',pill(r.docNo?'โอนแล้ว':'รอเอกสาร',r.docNo?'ok':'warn')))])}
-  ${dvSec('รายการโอนค่าน้ำมัน',ft.map(r=>dvRow('โอนค่าน้ำมัน'+(r.liters?' '+fm(r.liters)+' ลิตร':''),esc(fd(r.date))+(r.round?' รอบ'+esc(r.round):'')+(r.docNo?' · เอกสาร '+esc(r.docNo):''),fm(r.amount)+' บาท',pill(r.docNo?'ออกเอกสารแล้ว':'รอเอกสาร',r.docNo?'ok':'warn'))))}
-  ${dvSec('รายการสั่งเติมน้ำมัน (ปั๊มเครดิต)',po.map(r=>dvRow(esc(r.station||'ปั๊มเครดิต'),esc(fd(r.date))+(r.poNo?' · เลขที่ '+esc(r.poNo):''),fm(r.liters)+' ลิตร',pill(r.poNo?'ออกเอกสารแล้ว':'รอเอกสาร',r.poNo?'ok':'warn'))))}</div>`};
+</div>`};
 reg('drv-latest','เที่ยวงานขนส่งล่าสุด','truck',['driver'],()=>drvWrap('drv-latest',dr=>{
   const js=drvJobs(dr).sort((a,b)=>String(b.openedAt||b.openedDate||'').localeCompare(String(a.openedAt||a.openedDate||'')));
   const open=js.filter(j=>j.status==='เปิด'),show=open.length?open:js.slice(0,1);
