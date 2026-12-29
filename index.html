@@ -2509,7 +2509,7 @@ for(const grp of Object.keys(GROUPS)){
     const qq=q.map(r=>r.status==='รอ'?{...r,qNo:++n}:{...r});
     return [...qq,...rs.filter(r=>r.pending)]};
   const queueTbl=()=>(grp==='oil'||grp==='npm'?'':queueRetDash(grp)+queueDash(grp))+
-    listTable({key:'queue_'+grp,col:'queue',title:qTitle,dateInline:true,rows:qRows,cols:qCols(),dateF:r=>r.date||r.pendDate,text:TEXT,...(grp==='oil'||grp==='npm'?{sort:()=>0}:{}),
+    listTable({key:'queue_'+grp,col:'queue',title:qTitle,dateInline:true,rows:qRows,cols:qCols(),dateF:r=>r.date||r.pendDate,text:TEXT,...(grp==='oil'||grp==='npm'?{sort:()=>0}:{sort:(a,b)=>(a.qNo||1e9)-(b.qNo||1e9)||(String(a.date||'')+' '+String(a.time||'')+' '+String(a.at||'')).localeCompare(String(b.date||'')+' '+String(b.time||'')+' '+String(b.at||''))}),
       add:{roles:['clerk','dispatch'],label:grp==='oil'?'ลงคิวรับงานที่สำนักงานห้วยบง':grp==='npm'?'ลงคิวที่สำนักงานนครพนม':'ลงคิวรับงานที่สำนักงาน',below:true,fn:()=>{CTX.group=grp;return formFor('queue',null,{group:grp})}},reqRoles:['clerk','dispatch'],noteBelow:true,
       note:NQ?'เมื่อยืนยันการลงสินค้าของเที่ยวงานแล้ว รถคันนั้นจะขึ้นในตารางนี้ด้วยสถานะ "ยังไม่ลงคิว" · กดปุ่ม ลงคิว ด้านหน้าเพื่อยืนยัน ระบบจะบันทึกผู้ลงคิว วันเวลา และเที่ยวงานที่อ้างอิง · กลุ่มนี้ไม่ตรวจความพร้อม Safety หรือซ่อมบำรุง · รถที่ถูกจัดงานปล่อยรถแล้วจะหลุดจากตารางนี้':'รถที่ถูกจัดงานปล่อยรถแล้วจะหลุดจากตารางนี้ และเก็บเป็นประวัติการลงคิวในรายงานคิว',
       bulk:[{l:'เปลี่ยนสถานะคิว',i:'edit',roles:['clerk','dispatch'],fn:ids=>reasonForm('เปลี่ยนสถานะคิว',[{k:'s',l:'สถานะ',t:'s',req:true,opts:['รอ','ลาป่วย','ลากิจ','ซ่อม']},{k:'n',l:'หมายเหตุ',t:'a'}],async v=>{for(const id of ids){const q=g('queue',id);if(q)await put('queue',{...q,status:v.s,note:v.n||q.note})}})}],
