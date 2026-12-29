@@ -1374,7 +1374,23 @@ async function saveEnt(col,v,old){
   const r=await e.prep(base,old,!old);if(typeof r==='string')return r;
   if(old&&(col==='quotes'||col==='orders')){const ch=editDiff(col,old,r,col==='quotes'?QLPEND:null);if(ch.length)r.editLog=[...(old.editLog||[]),{no:(old.editLog||[]).length+1,by:me(),at:nowTs(),changes:ch}]}
   const doc=metaOf(r,old);await put(col,doc);if(e.post)await e.post(doc,old);
+  if(col==='quoteLines')await qlLogToQuote(old,doc);
 }
+/* แก้ไขรายการราคาโดยตรง (ไม่ผ่านฟอร์มใบเสนอราคา) ไม่ต้องรออนุมัติ แต่บันทึกประวัติไว้ที่ใบเสนอราคา */
+async function qlLogToQuote(old,nw){const q=g('quotes',nw.quoteId);if(!q)return;
+  const tt=l=>(l.truckTypes&&l.truckTypes.length?l.truckTypes:(l.truckType?String(l.truckType).split(', '):[])).join(', '),nm=l=>(l.product||'—')+' · '+(l.origin||'')+' → '+(l.dest||'');
+  let ch=[];
+  if(!old)ch=['เพิ่มรายการราคา: '+nm(nw)+' · '+(nw.rate??'—')+' บาท/'+(nw.unit||'')];
+  else{const c=[];
+    if((old.product||'')!==(nw.product||''))c.push('สินค้า '+(old.product||'—')+' → '+(nw.product||'—'));
+    if((old.origin||'')!==(nw.origin||'')||(old.dest||'')!==(nw.dest||''))c.push('เส้นทาง '+(old.origin||'')+' → '+(old.dest||'')+'  เป็น  '+(nw.origin||'')+' → '+(nw.dest||''));
+    if(+old.rate!==+nw.rate)c.push('อัตรา '+(old.rate??'—')+' → '+(nw.rate??'—')+' บาท');
+    if((old.unit||'')!==(nw.unit||''))c.push('หน่วย '+(old.unit||'—')+' → '+(nw.unit||'—'));
+    if(tt(old)!==tt(nw))c.push('ประเภทรถ '+(tt(old)||'—')+' → '+(tt(nw)||'—'));
+    if((old.note||'')!==(nw.note||''))c.push('หมายเหตุ '+(old.note||'—')+' → '+(nw.note||'—'));
+    if(c.length)ch=['แก้รายการราคา '+nm(old)+': '+c.join(' · ')]}
+  if(!ch.length)return;
+  await put('quotes',{...q,editLog:[...(q.editLog||[]),{no:(q.editLog||[]).length+1,by:me(),at:nowTs(),changes:ch}]})}
 async function formFor(col,old,preset){
   const e=ENT[col];
   const fields=old?e.fields:(e.addKeys?e.fields.filter(x=>e.addKeys.includes(x.k)):e.fields);
