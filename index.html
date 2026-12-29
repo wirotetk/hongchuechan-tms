@@ -1779,7 +1779,7 @@ function allowPill(j){
   return a.st==='none'?pill('ยังไม่กำหนดเลทอัตรา','mute'):a.st==='ok'?pill('สมบูรณ์','ok'):a.st==='verified'?pill('ตรวจสอบแล้ว','ok'):a.st==='handled'?pill('ดำเนินการส่วนเกินแล้ว','info'):pill('ยังไม่สมบูรณ์ รอการตรวจสอบ','warn');
 }
 const allowTxt=j=>{if(!j||j.group!=='gen')return '';const a=jobAllow(j);return {none:'ยังไม่กำหนดเลทอัตรา',ok:'สมบูรณ์',verified:'ตรวจสอบแล้ว',handled:'ดำเนินการส่วนเกินแล้ว',pending:'ยังไม่สมบูรณ์ รอการตรวจสอบ'}[a.st]};
-const ALLOWROLES=['dispatch','docs'];
+const ALLOWROLES=['dispatch','docs'],DEBTROLES=['dispatch','docs','gen_debts'];
 /* ===== งานบุคคล: ฝึกอบรม / กระทำความผิด / เคลมประกัน ===== */
 const TRAIN_COURSES=['SDC','SDCR','การซ้อมดับเพลิง'];
 const MISC_TOPICS=['ดื่มสุรา','เสพสารเสพติด','ใบสั่งค่าปรับ','ทะเลาะวิวาท','ห้ามสูบบุหรี่'];
@@ -3186,11 +3186,11 @@ reg('gen-fprice','ราคาน้ำมันดีเซล B20 — '+GROUPS
       C('ราคาใหม่ อุดรธานี (บาท/ลิตร)',r=>`<b>${nf(r.price)}</b>`,{keep:true,x:r=>r.price}),
       C('ราคาโอนค่าน้ำมัน (บาท/ลิตร)',r=>nf(Math.max(0,r.price-1)),{keep:true,x:r=>Math.max(0,r.price-1)})]})});
 reg('gen-debts','รายการค้างน้ำมันและเงิน — '+GROUPS.gen,'wallet',['dispatch','travel','ftransfer','fpo','docs','clerk'],()=>debtSummary()+listTable({key:'fuelDebts',col:'fuelDebts',title:'รายการค้างน้ำมันและเงิน (ยังดำเนินการไม่เสร็จ)',icon:'wallet',rows:()=>DB.fuelDebts.filter(x=>!dClosed(x)),cols:COLDEF.fuelDebts().filter(x=>x.h!=='ผู้ดำเนินการ / วันเวลา'),text:TEXT,dateF:r=>String(r.at||'').slice(0,10),
-  add:{below:true,roles:ALLOWROLES,label:'เพิ่มรายการค้างน้ำมันและเงิน',fn:()=>debtAdd()},
+  add:{below:true,roles:DEBTROLES,label:'เพิ่มรายการค้างน้ำมันและเงิน',fn:()=>debtAdd()},
   sort:(a,b)=>(a.status==='ค้างหัก'?0:1)-(b.status==='ค้างหัก'?0:1)||String(b.at||'').localeCompare(String(a.at||'')),
   note:'ยอดที่เกินเลทอัตราของ Job จะถูกตั้งเป็นรายการค้างหัก เพื่อหักจากเที่ยวงานปล่อยรถถัดไปของพนักงานคนเดิม ถ้าหักไม่ได้ให้ตั้งหนี้เป็นลูกหนี้พร้อมเลขที่เอกสารในระบบบัญชี · ติ๊กเลือกรายการแล้วกดปุ่มดำเนินการ',
-  bulk:[{l:'ระบุหักคืนน้ำมันแล้ว',i:'check',cls:'pri',roles:ALLOWROLES,fn:ids=>debtManual(ids,'fuel')},{l:'ระบุหักเงินแล้ว',i:'check',cls:'pri',roles:ALLOWROLES,fn:ids=>debtManual(ids,'money')},
-   {l:'หักจาก Job ปล่อยรถถัดไป',i:'link',cls:'pri',roles:ALLOWROLES,fn:ids=>{const rs=ids.map(i=>g('fuelDebts',i)).filter(x=>x&&x.status==='ค้างหัก');
+  bulk:[{l:'ระบุหักคืนน้ำมันแล้ว',i:'check',cls:'pri',roles:DEBTROLES,fn:ids=>debtManual(ids,'fuel')},{l:'ระบุหักเงินแล้ว',i:'check',cls:'pri',roles:DEBTROLES,fn:ids=>debtManual(ids,'money')},
+   {l:'หักจาก Job ปล่อยรถถัดไป',i:'link',cls:'pri',roles:DEBTROLES,fn:ids=>{const rs=ids.map(i=>g('fuelDebts',i)).filter(x=>x&&x.status==='ค้างหัก');
      if(!rs.length){infoBox('เลือกรายการไม่ได้','ต้องเลือกรายการที่สถานะ "ค้างหัก" เท่านั้น');return}
      if(new Set(rs.map(x=>x.driverId)).size>1){infoBox('เลือกรายการไม่ได้','เลือกได้ครั้งละพนักงานขับรถคนเดียว เพราะต้องหักจาก Job ของคนเดิม');return}
      const first=rs.map(x=>(g('jobs',x.jobId)||{}).openedAt||'').sort()[0]||'';
@@ -3198,7 +3198,7 @@ reg('gen-debts','รายการค้างน้ำมันและเง
      if(!js.length){infoBox('ยังหักไม่ได้','พนักงานขับรถคนนี้ยังไม่มี Job ปล่อยรถถัดไปที่เปิดอยู่ ถ้าหักไม่ได้ ให้ใช้ปุ่ม "หักไม่ได้ ตั้งเป็นลูกหนี้"');return}
      return reasonForm('หักจาก Job ปล่อยรถถัดไป ('+rs.length+' รายการ)',[{k:'j',l:'หักจาก Job',t:'s',req:true,opts:js.map(j=>({v:j.id,l:j.jobNo+' · '+j.headPlate})),full:true,help:'รวมยอดค้างหัก '+fm(rs.reduce((s,x)=>s+(+x.excessLiters||0),0))+' ลิตร / '+fm(rs.reduce((s,x)=>s+(+x.excessAmount||0),0))+' บาท จะถูกหักออกจากเลทอัตราของ Job ที่เลือก'},{k:'n',l:'หมายเหตุ',t:'a'}],async v=>{
        const j=g('jobs',v.j);if(!j)return 'ไม่พบ Job';const ts=nowTs();for(const x of rs)await put('fuelDebts',{...x,status:'หักแล้ว',deductJobId:j.id,deductJobNo:j.jobNo,processor:me(),processedAt:ts,note:[x.note,v.n].filter(Boolean).join(' · ')});toast('หักจาก '+j.jobNo+' แล้ว')})}},
-   {l:'หักไม่ได้ ตั้งเป็นลูกหนี้',i:'wallet',cls:'danger',roles:ALLOWROLES,fn:ids=>{const rs=ids.map(i=>g('fuelDebts',i)).filter(x=>x&&x.status==='ค้างหัก');
+   {l:'หักไม่ได้ ตั้งเป็นลูกหนี้',i:'wallet',cls:'danger',roles:DEBTROLES,fn:ids=>{const rs=ids.map(i=>g('fuelDebts',i)).filter(x=>x&&x.status==='ค้างหัก');
      if(!rs.length){infoBox('เลือกรายการไม่ได้','ต้องเลือกรายการที่สถานะ "ค้างหัก" เท่านั้น');return}
      return reasonForm('ตั้งหนี้เป็นลูกหนี้ ('+rs.length+' รายการ)',[{k:'d',l:'เลขที่เอกสารตั้งหนี้ในระบบบัญชี',req:true},{k:'n',l:'หมายเหตุ / เหตุผลที่หักไม่ได้',t:'a'}],async v=>{
        if(!String(v.d||'').trim())return 'กรอกเลขที่เอกสารตั้งหนี้';const ts=nowTs();for(const x of rs)await put('fuelDebts',{...x,status:'ตั้งลูกหนี้',debtDocNo:String(v.d).trim(),processor:me(),processedAt:ts,note:[x.note,v.n].filter(Boolean).join(' · ')});toast('ตั้งหนี้เป็นลูกหนี้แล้ว')})}}]})+`<div class="sect" style="margin-top:18px">${listTable({key:'fuelDebts_hist',col:'fuelDebts',title:'ประวัติรายการค้างน้ำมันและเงิน (ดำเนินการแล้ว)',icon:'check',rows:()=>DB.fuelDebts.filter(dClosed).sort((a,b)=>String(b.processedAt||b.at||'').localeCompare(String(a.processedAt||a.at||''))),cols:(()=>{const c=COLDEF.fuelDebts(),w=c.find(x=>x.h==='ผู้ดำเนินการ / วันเวลา');return w?[w,...c.filter(x=>x!==w)]:c})(),text:TEXT,dateF:r=>String(r.processedAt||r.at||'').slice(0,10),empty:'ยังไม่มีรายการที่ดำเนินการแล้ว'})}</div>`);
