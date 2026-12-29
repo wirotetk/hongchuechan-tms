@@ -2222,7 +2222,7 @@ function travelPage(grp,bulk){
   const inl=(h,f)=>C(h,r=>canRec?f(r):'—',{keep:true,x:()=>''});
   const noCS=r=>(r.group==='gen'||XG(r.group))&&!!tpTrip(r).id&&!String(tpTrip(r).csNo||'').trim();
   const dis=r=>noCS(r)?' disabled title="ต้องบันทึกเลขที่เอกสาร CRS ของเที่ยวนี้ก่อน"':'';
-  const topCols=[...tpInfoCols(),
+  const topCols=[...tpInfoCols(),C('เลขที่เอกสาร CRS',r=>{const v=String(tpTrip(r).csNo||'').trim();return v?esc(v):'<span class="sub">—</span>'},{keep:true,mono:true,x:r=>String(tpTrip(r).csNo||'').trim()}),
     inl('เลขที่จ่ายเงินเดินทาง',r=>`<input type="text" class="tpin" id="tp_doc_${esc(r.id)}" data-id="${esc(r.id)}" style="width:150px;font-family:monospace" aria-label="เลขที่จ่ายเงินเดินทาง"${dis(r)}>`),
     inl('วันที่แจ้งโอน',r=>`<div style="min-width:160px">${dateInput('tp_dt_'+r.id,r.date||today(),dis(r))}</div>`),
     inl('รอบการโอน',r=>`<select id="tp_rd_${esc(r.id)}" aria-label="รอบการโอน"${dis(r)}>${TP_ROUNDS.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`),
