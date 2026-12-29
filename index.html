@@ -548,7 +548,7 @@ const TB={};
 const PLATE_SUB='<div class="sub" style="padding-left:14px">';
 function mergePC(cols){
   const pi=cols.findIndex(x=>x.h==='สินค้า'),ci=cols.findIndex(x=>/^ลูกค้า(ขนส่ง)?$/.test(String(x.h)));
-  if(pi<0||ci<0)return cols;
+  if(pi<0||ci<0||cols[pi].sep||cols[ci].sep)return cols;
   const P=cols[pi],K=cols[ci],at=Math.min(pi,ci);
   const m={...P,h:'สินค้า / ลูกค้าขนส่ง',mono:false,num:false,f:r=>`<div class="c-b">${P.f(r)||'—'}</div>${PLATE_SUB}${K.f(r)||'—'}</div>`,x:r=>(P.x?P.x(r):stripTags(P.f(r)))+' / '+(K.x?K.x(r):stripTags(K.f(r)))};
   return cols.map((x,i)=>i===at?m:x).filter((x,i)=>i===at||(i!==pi&&i!==ci));
@@ -3496,6 +3496,22 @@ reg('rp-income','รายงานรายได้พนักงานขั
     return {title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',html:DOC.wrap('รายงานรายได้พนักงานขับรถ (รายเดือน)',html,true)}};
   return listTable({key:'rp_income',title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',icon:'report',rows:()=>{const m=S.fs.rp_income||'';return incWithSub(all.filter(o=>!m||o.ym===m).filter(o=>!S.fs['rp_income#2']||o.driver===S.fs['rp_income#2']))},cols:cs,selFirst:true,sel:{label:'เดือน',all:'— ทุกเดือน —',opts:mk,get:r=>r.ym},sel2:{label:'พนักงานขับรถ',all:'— พนักงานขับรถทุกคน —',opts:dv,get:r=>r.driver},text:r=>r.sub?'':[r.docNo,r.driver,r.jobNo].join(' '),sort:incSort,noDel:true,
     note:'แจงรายการจ่ายเงินเดินทางและเงินข้ามลาวที่มีเลขที่เอกสารจ่ายแล้ว พร้อมวันที่จ่ายและ JOB อ้างอิง · แถวรวมเป็นยอดรายได้ของพนักงานแต่ละคน (ไม่มียอดรวมทุกคน) · ถือเป็นรายได้ที่หักประกันสังคม 5%'})});
+reg('rp-tripsrep','รายงานเที่ยวงานขนส่ง','report',null,()=>{
+  const cs=[C('วันที่จัดงาน',r=>esc(fd(r.date)||'—'),{keep:true,x:r=>fd(r.date)||''}),
+    C('เลข JOB',r=>esc(r.jobNo||'—'),{keep:true,mono:true,x:r=>r.jobNo||''}),
+    C('เที่ยว',r=>esc(r.seq==null?'—':'#'+r.seq),{keep:true,x:r=>r.seq==null?'':r.seq}),
+    C('ประเภทงาน',r=>esc(r.type||'—'),{keep:true,x:r=>r.type||''}),
+    C('ทะเบียนหัว',r=>esc(r.headPlate||'—'),{sep:true,keep:true,mono:true,x:r=>r.headPlate||''}),
+    C('ทะเบียนหาง',r=>esc(r.tailPlate||'—'),{keep:true,mono:true,x:r=>r.tailPlate||''}),
+    C('พนักงานขับรถ',r=>esc(r.driverName||'—'),{keep:true,x:r=>r.driverName||''}),
+    C('สินค้า',r=>esc(r.product||'—'),{keep:true,sep:true,x:r=>r.product||''}),
+    C('ลูกค้า',r=>esc(r.customerName||'—'),{keep:true,sep:true,x:r=>r.customerName||''}),
+    C('ต้นทาง - ปลายทาง',r=>r.origin||r.dest?esc((r.origin||'—')+' → '+(r.dest||'—')):'—',{keep:true,x:r=>r.origin||r.dest?(r.origin||'')+' → '+(r.dest||''):''}),
+    C('หมายเหตุ',r=>esc(r.note||'—'),{keep:true,x:r=>r.note||''}),
+    C('เลขที่เอกสาร CRS',r=>esc(String(r.csNo||'').trim()||'—'),{keep:true,mono:true,x:r=>String(r.csNo||'').trim()})];
+  return listTable({key:'rp_tripsrep',title:'รายงานเที่ยวงานขนส่ง',icon:'report',rows:()=>DB.trips.filter(t=>!t.cancelled),cols:cs,dateF:r=>r.date,
+    text:r=>[r.headPlate,r.tailPlate].join(' '),note:'ค้นหาด้วยทะเบียนรถ (หัวหรือหาง) และกรองช่วงวันที่จัดงาน เรียงจากวันที่จัดงานล่าสุด (ไม่รวมเที่ยวที่ยกเลิก)',
+    sort:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.jobNo||'').localeCompare(String(a.jobNo||''),'th',{numeric:true})||(b.seq||0)-(a.seq||0),noDel:true,exportName:'รายงานเที่ยวงานขนส่ง'})});
 reg('rp-headdrv','รายงานทะเบียนรถ - พนักงานขับรถ','report',null,()=>{
   const dr=r=>g('drivers',r.driverId)||{},tl=r=>(g('tails',r.tailId)||{}).plate||'';
   const hr=can('hr'); /* ข้อมูลส่วนบุคคล (บัตรประชาชน ใบขับขี่ หนังสือเดินทาง) เห็นเฉพาะ Admin / ฝ่ายบุคคล */
@@ -3916,7 +3932,7 @@ const MENU=[
  {k:'mt',t:'Safety และงานซ่อมบำรุง',i:'wrench',items:[{id:'mt-iq',t:'ตรวจสภาพรถก่อนรับงาน',i:'shield'},{id:'mt-board',t:'ความพร้อมรถ',i:'shield'},{id:'mt-repair',t:'งานซ่อมบำรุง',i:'wrench'},{id:'mt-insp',t:'ตรวจสภาพรถ (Safety)',i:'shield'}]},
  {k:'hr',t:'งานบุคคล',i:'users',items:[{id:'hr-block',t:'งาน Block การรับงานปล่อยรถ',i:'ban'},{id:'hr-assign',t:'ทะเบียนรถ-พนักงานขับรถ',i:'truck'},{id:'hr-drvchg',t:'เปลี่ยนพนักงานขับรถของ Job',i:'user'},{id:'hr-train',t:'การฝึกอบรม',i:'report'},{id:'hr-misc',t:'การกระทำความผิด',i:'flag'},{id:'hr-claims',t:'การเคลมประกันภัยอุบัติเหตุ',i:'shield'},{id:'hr-trucks',t:'งานข้อมูลทะเบียนรถ',i:'truck'},{id:'hr-drivers',t:'งานข้อมูลพนักงานขับรถ',i:'user'}]},
  {k:'ac',t:'ฝ่ายบัญชี',i:'wallet',items:[{id:'acct-trips',t:'ข้อมูลเที่ยวงานขนส่งสินค้า',i:'truck'},{id:'acct-bills',t:'ใบวางบิลค่าขนส่ง',i:'receipt'},{id:'acct-tax',t:'ใบกำกับภาษี',i:'receipt'},{id:'acct-aging',t:'ลูกหนี้ตามอายุหนี้',i:'stat'}]},
- {k:'rp',t:'รายงาน',i:'report',items:[{id:'gen-jobs',t:'รายการ JOB งาน - กลุ่มงานขนส่งทั่วไป',i:'job'},...[['orders','การรับ Order งาน'],['jobs','การจัดงานประจำวัน'],['fuel','การเบิกใช้น้ำมันที่สำนักงาน'],['fueldaily','สรุปการเบิกน้ำมันที่สำนักงานประจำวัน'],['travel','การจ่ายเงินเดินทางประจำวัน'],['income','รายได้พนักงานขับรถ (รายเดือน)'],['headdrv','ทะเบียนรถ - พนักงานขับรถ'],['ftrans','การโอนค่าน้ำมันประจำวัน'],['fpo','การสั่งเติมน้ำมันประจำวัน'],['docs','การรับคืนเอกสารขนส่ง'],['other','การจ่ายค่าใช้จ่ายอื่นๆ'],['otherdaily','สรุปการจ่ายค่าใช้จ่ายอื่นๆประจำวัน'],['queue','คิวที่สำนักงาน'],['repair','งานซ่อมบำรุง'],['insp','ผลตรวจสภาพรถ'],['quote','ใบเสนอราคา']].map(([a,b])=>({id:'rp-'+a,t:b,i:'report'}))]},
+ {k:'rp',t:'รายงาน',i:'report',items:[{id:'gen-jobs',t:'รายการ JOB งาน - กลุ่มงานขนส่งทั่วไป',i:'job'},...[['orders','การรับ Order งาน'],['jobs','การจัดงานประจำวัน'],['fuel','การเบิกใช้น้ำมันที่สำนักงาน'],['fueldaily','สรุปการเบิกน้ำมันที่สำนักงานประจำวัน'],['travel','การจ่ายเงินเดินทางประจำวัน'],['income','รายได้พนักงานขับรถ (รายเดือน)'],['tripsrep','รายงานเที่ยวงานขนส่ง'],['headdrv','ทะเบียนรถ - พนักงานขับรถ'],['ftrans','การโอนค่าน้ำมันประจำวัน'],['fpo','การสั่งเติมน้ำมันประจำวัน'],['docs','การรับคืนเอกสารขนส่ง'],['other','การจ่ายค่าใช้จ่ายอื่นๆ'],['otherdaily','สรุปการจ่ายค่าใช้จ่ายอื่นๆประจำวัน'],['queue','คิวที่สำนักงาน'],['repair','งานซ่อมบำรุง'],['insp','ผลตรวจสภาพรถ'],['quote','ใบเสนอราคา']].map(([a,b])=>({id:'rp-'+a,t:b,i:'report'}))]},
  {k:'st',t:'สถิติ',i:'stat',items:[{id:'st-fin',t:'สถิติรายได้และต้นทุน',i:'stat'},{id:'st-truck',t:'สถิติรถและพนักงานขับรถ',i:'truck'},{id:'st-cust',t:'สถิติลูกค้าและเส้นทาง',i:'build'},{id:'st-fuel',t:'สถิติน้ำมัน',i:'fuel'}]},
  {k:'set',t:'ตั้งค่า',i:'cog',items:[{id:'set-trucks',t:'ตั้งค่าทะเบียนรถ',i:'truck'},{id:'set-drivers',t:'ตั้งค่าพนักงานขับรถ',i:'user'},{id:'set-customers',t:'ตั้งค่าลูกค้าขนส่ง',i:'build'},{id:'set-products',t:'ตั้งค่าสินค้า',i:'box'},{id:'set-routes',t:'ตั้งค่าต้นทาง-ปลายทาง',i:'pin'},{id:'set-stations',t:'ตั้งค่าสถานีบริการน้ำมัน',i:'fuel'},
    {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'set-useract',t:'ประวัติการเข้าสู่ระบบ บันทึก-แก้ไขของผู้ใช้งาน',i:'edit'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'}]}];
