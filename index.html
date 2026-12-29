@@ -2053,7 +2053,7 @@ const KIND_LBL=r=>{const k=r.jobKind||GKIND[r.group]||'';return k?((JOBKINDS.fin
 const KIND_COL=()=>C('ประเภทงาน',r=>(r.jobKind||GKIND[r.group]||'')==='งานนครพนม'?pill('งานนครพนม','pnk'):(r.group==='gen'&&!r.jobKind?'<span class="sub">ทุกประเภท</span>':esc(KIND_LBL(r))),{x:r=>r.group==='gen'&&!r.jobKind?'ทุกประเภท':KIND_LBL(r)});
 const COLDEF={
  users:()=>[T('Username','username',{mono:true}),T('ชื่อที่ใช้แสดงในระบบ','name'),C('สิทธิ์การใช้งาน',r=>(r.roles||[]).map(x=>pill(ROLES[x]||x,x==='admin'?'bad':'info')).join(' '),{x:r=>(r.roles||[]).map(x=>ROLES[x]||x).join('|')}),ST('สถานะ',r=>r.active?['ใช้งาน','ok']:['ปิด','mute'])],
- heads:()=>[C('ทะเบียนหัว',r=>hGroups(r).length===1&&hGroups(r)[0]==='lao'?`<span class="pill bad">${esc(r.plate)}</span>`:esc(r.plate),{mono:true,x:r=>r.plate}),C('ทะเบียนหางที่ผูก',r=>esc((g('tails',r.tailId)||{}).plate||'—'),{mono:true,x:r=>(g('tails',r.tailId)||{}).plate||''}),C('พนักงานขับรถ',r=>esc((g('drivers',r.driverId)||{}).name||'—'),{x:r=>(g('drivers',r.driverId)||{}).name||''}),T('ประเภทรถ','type'),C('กลุ่มรถ',r=>hGroups(r).map(k=>k==='lao'?`<span class="pill mute">${esc(gLabel(k))}</span>`:esc(gLabel(k))).join(' · '),{x:r=>hGroups(r).map(gLabel).join(', ')}),ST('สถานะ',r=>r.active===false||!r.tailId||!r.driverId?['ไม่ใช้งาน','mute']:['ใช้งาน','ok']),...HDX_COLS(),REC],
+ heads:()=>[C('ทะเบียนหัว',r=>hGroups(r).length===1&&hGroups(r)[0]==='lao'?`<span class="pill bad">${esc(r.plate)}</span>`:esc(r.plate),{mono:true,x:r=>r.plate}),C('ทะเบียนหางที่ผูก',r=>esc((g('tails',r.tailId)||{}).plate||'—'),{mono:true,x:r=>(g('tails',r.tailId)||{}).plate||''}),C('พนักงานขับรถ',r=>esc((g('drivers',r.driverId)||{}).name||'—'),{x:r=>(g('drivers',r.driverId)||{}).name||''}),T('ประเภทรถ','type'),C('กลุ่มรถ',r=>hGroups(r).map(k=>k==='lao'?`<span class="pill mute">${esc(gLabel(k))}</span>`:esc(gLabel(k))).join(' · '),{x:r=>hGroups(r).map(gLabel).join(', ')}),ST('สถานะ',r=>r.active===false||!r.tailId||!r.driverId?['ไม่ใช้งาน','mute']:['ใช้งาน','ok']),...HDX_COLS(),C('SCG-รถ',r=>r.scgCar===true?'Yes':r.scgCar===false?'No':'<span class="sub">—</span>',{x:r=>r.scgCar===true?'Yes':r.scgCar===false?'No':''}),REC],
  tails:()=>[T('ทะเบียนหาง','plate',{mono:true}),T('ลักษณะหาง','kind'),C('ใช้กับทะเบียนรถส่วนหัว',r=>{const hs=DB.heads.filter(h=>h.tailId===r.id).map(h=>h.group==='lao'?`<span class="pill bad">${esc(h.plate)}</span>`:esc(h.plate));return hs.length?'<b>'+hs.join(' ')+'</b>':''},{mono:true,keep:true,x:r=>DB.heads.filter(h=>h.tailId===r.id).map(h=>h.plate).join(', ')}),ST('สถานะ',r=>DB.heads.some(h=>h.tailId===r.id)?['ใช้งาน','ok']:['ไม่ได้ใช้งาน','mute']),...TLX_COLS(),REC],
  drivers:()=>[T('ชื่อพนักงานขับรถ','name'),C('สัญชาติ',r=>{const n=r.nation||'ไทย';return n==='ลาว'?`<span class="pill bad">${esc(n)}</span>`:esc(n)},{x:r=>r.nation||'ไทย'}),T('โทรศัพท์','phone',{mono:true}),T('โทรศัพท์เบอร์ 2','phone2',{mono:true}),T('โทรศัพท์-ลาว','phoneLao',{mono:true}),T('เลขที่บัญชี','accNo',{mono:true}),
    C('ทะเบียนรถหัว / หาง',r=>{const h=headOfDrv(r.id);const t=h.tailId?g('tails',h.tailId):null;return `<div class="c-b">${h.plate?esc(h.plate):'<span class="sub" style="font-weight:400">ไม่ได้ผูกรถ</span>'}</div>${PLATE_SUB}${t?esc(t.plate):(h.plate?'ยังไม่มีหาง':'—')}</div>`},{mono:true,x:r=>{const h=headOfDrv(r.id);const t=h.tailId?(g('tails',h.tailId)||{}).plate:'';return h.plate?h.plate+' / '+(t||''):''}}),
@@ -3025,7 +3025,7 @@ function trucksDash(){
   <div class="tiles tiles4" style="margin-bottom:0">${TTYPES.map(t=>tile('t:'+t,t)).join('')}</div></div>`}
 function trucksPage(){
   const add=(col)=>({roles:['hr','clerk'],label:'เพิ่ม'+ENT[col].t,below:true,fn:()=>formFor(col)});
-  return trucksDash()+`<div class="sect">${listTable({key:'heads',col:'heads',title:'ทะเบียนรถส่วนหัว',icon:'truck',rows:()=>DB.heads,pageSize:5,cols:COLDEF.heads(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="hdx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',add:add('heads'),bulk:[...headBulk,headBulkEdit],reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>
+  return trucksDash()+`<div class="sect">${listTable({key:'heads',col:'heads',title:'ทะเบียนรถส่วนหัว',icon:'truck',rows:()=>DB.heads,pageSize:5,cols:COLDEF.heads(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="hdx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button> <button class="btn sm" data-act="scgc-import">นำเข้า SCG-รถ (CSV)</button>':'',add:add('heads'),bulk:[...headBulk,headBulkEdit],reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>
   <div class="sect">${listTable({key:'tails',col:'tails',title:'ทะเบียนรถส่วนหาง',icon:'truck',rows:()=>DB.tails,pageSize:5,bulk:tailBulk,cols:COLDEF.tails(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="tlx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',add:add('tails'),reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>`;
 }
 /* Dashboard พนักงานขับรถ: กลุ่มพนักงาน (แถวเดียว) · คลิกแล้วขึ้นรายการพนักงาน */
@@ -3086,6 +3086,15 @@ const hdxIso=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))
 const TLX_KEYS=['vehKind','chassisNo','axleTire','owner','operator','recordedAt','officeNote'];
 const TLX=HDX.filter(x=>TLX_KEYS.includes(x[1]));
 const TLX_COLS=()=>TLX.map(([,k,l,t])=>t==='dt'?C(l,r=>r[k]?esc(fdt(r[k])):'<span class="sub">—</span>',{x:r=>r[k]?fdt(r[k]):''}):T(l,k,k==='chassisNo'?{mono:true}:undefined));
+const scgcPlan=rows=>{const h=rows[0].map(x=>x.trim()),ip=h.findIndex(x=>x.includes('ทะเบียน')),is=h.findIndex(x=>/scg/i.test(x));
+  const idx={};for(const x of DB.heads)(idx[hdxNorm(x.plate)]=idx[hdxNorm(x.plate)]||[]).push(x);
+  const plan=[],skip=[],bad=[],dup=[],seen=new Set();let y=0,n=0;
+  for(const r of rows.slice(1)){const pl=String(r[ip]||'').trim();if(!pl)continue;const v=String(r[is]||'').trim().toLowerCase();
+    const val=v==='yes'?true:v==='no'?false:null;const hs=idx[hdxNorm(pl)];
+    if(!hs){skip.push(pl);continue}if(val===null){bad.push(pl);continue}
+    if(hs.length>1||seen.has(hs[0].id)){dup.push(pl);continue}seen.add(hs[0].id);plan.push({h:hs[0],val});val?y++:n++}
+  return {plan,skip,bad,dup,y,n,notIn:DB.heads.filter(x=>!seen.has(x.id)).map(x=>x.plate),ok:ip>=0&&is>=0}};
+function scgcImportDlg(){infoBox('นำเข้า SCG-รถ จาก CSV',`<p class="hint">ไฟล์ต้องมีคอลัมน์ ทะเบียนหัว และ SCG-รถ (Yes / No) ระบบจะจับคู่ด้วยทะเบียน แล้วใส่ค่า SCG-รถ เฉพาะทะเบียนหัวที่มีอยู่ในระบบแล้ว ไม่เพิ่มรถใหม่ ขั้นแรกเป็นการตรวจสอบก่อน ยังไม่บันทึก</p><input type="file" id="scf" accept=".csv,text/csv"> <button class="btn pri" data-act="scgc-run">ตรวจสอบไฟล์</button><div id="scr" style="margin-top:12px"></div>`,true)}
 const hdxPlan=(rows,col='heads',F=HDX)=>{const head=rows[0].map(x=>x.trim()),recs=rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]??'').trim());return o}).filter(o=>o['ทะเบียนรถ']);
   const idx={};for(const h of DB[col])(idx[hdxNorm(h.plate)]=idx[hdxNorm(h.plate)]||[]).push(h);
   const plan=[],skip=[],dup=[],adds=[],seen=new Set(),seenNew=new Set();
@@ -3487,7 +3496,7 @@ reg('rp-headdrv','รายงานทะเบียนรถ - พนัก�
   const cs=[C('ทะเบียนหัว',r=>esc(r.plate||'—'),{sep:true,keep:true,mono:true,x:r=>r.plate||''}),
     X('ทะเบียนหาง',tl,{mono:true}),X('พนักงานขับรถ',r=>dr(r).name),X('โทรศัพท์',r=>dr(r).phone,{mono:true}),X('เลขที่บัญชี',r=>dr(r).accNo,{mono:true}),
     ...(hr?[X('บัตรประชาชน',r=>dr(r).idNo,{mono:true}),X('ใบขับขี่',r=>dr(r).licNo,{mono:true}),X('ประเภท',r=>dr(r).licType),X('หนังสือเดินทาง',r=>dr(r).passNo,{mono:true})]:[]),
-    X('SCG-รถ',r=>(dr(r).scgStaff===true||r.scgCar===true)?'Yes':r.scgCar||''),X('ประเภทรถ',r=>r.type),X('ประกอบการขนส่ง',r=>r.operator),
+    X('SCG-รถ',r=>r.scgCar===true?'Yes':r.scgCar===false?'No':(dr(r).scgStaff===true?'Yes':''),{}),X('ประเภทรถ',r=>r.type),X('ประกอบการขนส่ง',r=>r.operator),
     X('SCG-พนักงาน',r=>dr(r).scgStaff===true?'Yes':dr(r).scgStaff||''),X('กลุ่มพนักงาน',r=>dr(r).group?gLabel(dr(r).group):''),X('กรรมสิทธิ์รถ',r=>r.owner)];
   return listTable({key:'rp_headdrv',title:'รายงานทะเบียนรถ - พนักงานขับรถ',icon:'report',rows:()=>DB.heads.filter(r=>r.plate&&r.active!==false&&g('tails',r.tailId)&&g('drivers',r.driverId)),cols:cs,note:'แสดงเฉพาะรถที่พร้อมใช้งาน คือมีทะเบียนหัว ทะเบียนหาง และพนักงานขับรถครบ'+(hr?'':' · ข้อมูลบัตรประชาชน ใบขับขี่ หนังสือเดินทาง เห็นได้เฉพาะ Admin และฝ่ายบุคคล'),text:r=>[r.plate,tl(r),dr(r).name,dr(r).phone,dr(r).accNo,r.type,r.owner,r.operator].join(' '),
     sel:{label:'ประเภทรถ',all:'— ทุกประเภทรถ —',opts:[...TTYPES],get:r=>r.type},sort:(a,b)=>String(a.plate).localeCompare(String(b.plate),'th',{numeric:true}),noDel:true})});
@@ -4330,6 +4339,13 @@ const ACT={
  async 'adm-backup'(){const o={app:'hcc-tms',at:nowTs(),data:{}};COLS.filter(c=>c!=='users').forEach(c=>o.data[c]=DB[c]);await saveFile('hcc-tms-backup-'+today()+'.json',JSON.stringify(o))},
  async 'adm-tpl'(){const c=$('#imc').value;await saveFile('แม่แบบนำเข้า-'+COLNAME[c]+'.csv',toCsv(IMPORTS[c].h,[]))},
  async 'adm-import'(){await importCsv()},
+ 'scgc-import'(){if(!isAdmin())return;scgcImportDlg()},
+ async 'scgc-run'(){const t=await readFile($('#scf'));if(t==null)return;const rows=parseCsv(t);const P=rows.length>1?scgcPlan(rows):null;if(!P||!P.ok){toast('ไฟล์ไม่ถูกต้อง ไม่พบคอลัมน์ ทะเบียนหัว หรือ SCG-รถ');return}
+  window.__scgc=P;const sh=a=>a.length?esc(a.slice(0,30).join(', '))+(a.length>30?' …อีก '+(a.length-30)+' รายการ':''):'ไม่มี';
+  $('#scr').innerHTML=`<p>ตรงกับทะเบียนหัวในระบบ <b>${P.plan.length}</b> คัน (Yes ${P.y} · No ${P.n}) จากทั้งหมด ${DB.heads.length} คันในระบบ</p><p class="hint">ทะเบียนในไฟล์ที่ไม่มีในระบบ (ข้าม ${P.skip.length}): ${sh(P.skip)}<br>รถในระบบที่ไม่อยู่ในไฟล์ (ไม่เปลี่ยนแปลง ${P.notIn.length}): ${sh(P.notIn)}${P.bad.length?'<br>ค่า SCG-รถ ไม่ใช่ Yes/No (ข้าม): '+sh(P.bad):''}${P.dup.length?'<br>ทะเบียนซ้ำ (ข้าม): '+sh(P.dup):''}</p>${P.plan.length?'<button class="btn pri" data-act="scgc-go">ยืนยันนำเข้า '+P.plan.length+' คัน</button>':''}`},
+ async 'scgc-go'(b){if(!isAdmin()||!window.__scgc)return;b.disabled=true;let ok=0,err=0;
+  for(const {h,val} of window.__scgc.plan){try{await put('heads',{...g('heads',h.id),scgCar:val});ok++}catch(e){err++}}
+  window.__scgc=null;$('#scr').innerHTML=`<p>นำเข้า SCG-รถ เสร็จ <b>${ok}</b> คัน${err?' · ผิดพลาด '+err+' คัน':''}</p>`;renderMain();toast('นำเข้า SCG-รถ แล้ว '+ok+' คัน')},
  'hdx-import'(){if(!isAdmin())return;hdxImportDlg()},
  async 'hdx-run'(){const t=await readFile($('#hdf'));if(t==null)return;const rows=parseCsv(t);if(rows.length<2||!rows[0].map(x=>x.trim()).includes('ทะเบียนรถ')){toast('ไฟล์ไม่ถูกต้อง ไม่พบคอลัมน์ ทะเบียนรถ');return}
   const P=hdxPlan(rows);window.__hdx=P;const sh=a=>a.length?esc(a.slice(0,30).join(', '))+(a.length>30?' …อีก '+(a.length-30)+' รายการ':''):'ไม่มี';
