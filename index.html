@@ -609,7 +609,7 @@ function listTable(c){
   const sel=S.sel[key]||(S.sel[key]=new Set());[...sel].forEach(i=>{if(!ids.has(i))sel.delete(i)});
   const acts=(c.acts||[]).filter(a=>!a.roles||can(...a.roles));
   const canEdit=c.col&&ENT[c.col]&&(isAdmin()||(['quotes','orders','quoteLines','queue'].includes(c.col)&&DB[c.col].some(r=>recEdit(c.col,r))));
-  const canDelSel=isAdmin()||(c.col==='queue'&&sel.size>0&&[...sel].every(id=>recEdit('queue',g('queue',id))));
+  const canDelSel=isAdmin()||((c.col==='queue'||c.col==='quotes')&&sel.size>0&&[...sel].every(id=>recEdit(c.col,g(c.col,id))));
   const bulk=(c.bulk||[]).filter(b=>!b.roles||can(...b.roles));
   const PS=S.ps[key]||PAGE_SIZE;const pages=Math.max(1,Math.ceil(rows.length/PS));
   let pg=Math.min(Math.max(1,S.pg[key]||1),pages);S.pg[key]=pg;
@@ -3970,7 +3970,8 @@ function quoteSheetHtml(q){
 }
 const qtExp=q=>String(q.validTo||'9999')<today();
 const qtBase=grp=>DB.quotes.filter(q=>!grp||q.group===grp||!q.group||q.group==='all');
-const qtPage=(grp)=>()=>qtTop(grp)+`<div class="sect" style="margin-top:18px">${listTable({key:(grp?'qt_hist_'+grp:'quotes_hist'),title:'ประวัติใบเสนอราคาที่ครบกำหนดแล้ว',icon:'list',col:'quotes',rows:()=>qtBase(grp).filter(qtExp),cols:COLDEF.quotes(),dateF:r=>r.date,dateInline:true,text:TEXT,reqRoles:['marketing'],empty:'ยังไม่มีใบเสนอราคาที่ครบกำหนด'})}</div>`;
+const qtDelHist=()=>`<div class="sect" style="margin-top:18px">${listTable({key:'qt_delhist',title:'ประวัติการลบใบเสนอราคา',icon:'clock',col:'delReq',noDel:true,noExp:false,rows:()=>DB.delReq.filter(r=>r.col==='quotes'&&r.direct),cols:[WHO('ผู้ลบ / วันเวลาที่ลบ','at','by'),T('ใบเสนอราคาที่ลบ','summary')],text:TEXT,sort:(a,b)=>(b.at||'').localeCompare(a.at||''),empty:'ยังไม่มีการลบใบเสนอราคา'})}</div>`;
+const qtPage=(grp)=>()=>qtTop(grp)+`<div class="sect" style="margin-top:18px">${listTable({key:(grp?'qt_hist_'+grp:'quotes_hist'),title:'ประวัติใบเสนอราคาที่ครบกำหนดแล้ว',icon:'list',col:'quotes',rows:()=>qtBase(grp).filter(qtExp),cols:COLDEF.quotes(),dateF:r=>r.date,dateInline:true,text:TEXT,reqRoles:['marketing'],empty:'ยังไม่มีใบเสนอราคาที่ครบกำหนด'})}</div>`+qtDelHist();
 const qtTop=(grp)=>listTable({key:grp?'qt_'+grp:'quotes',title:'ใบเสนอราคาที่ใช้งาน (ยังไม่ครบกำหนด)',icon:'tag',col:'quotes',rows:()=>qtBase(grp).filter(q=>!qtExp(q)),cols:COLDEF.quotes(),dateF:r=>r.date,text:TEXT,
   dateInline:true,add:grp?{below:true,roles:['marketing'],label:'สร้างใบเสนอราคา',fn:()=>{const d0=ENT.quotes.defaults;if(grp)ENT.quotes.defaults=()=>({...d0(),group:grp});try{return formFor('quotes')}finally{ENT.quotes.defaults=d0}}}:undefined,reqRoles:['marketing'],
   note:(grp?'แสดงใบเสนอราคาของ'+GROUPS[grp]+' และใบที่ใช้ได้ทุกกลุ่ม · ':'')+'กดเลขที่ใบเสนอราคาเพื่อเพิ่มรายการราคา · เมื่อรับ Order เลือกอ้างอิงใบเสนอราคา ระบบจะดึงราคามาให้และผู้ใช้ทั่วไปแก้ราคาเองไม่ได้',
@@ -4121,6 +4122,10 @@ const navFit=()=>{const o=document.querySelector('.nav .grp.open>.sub-items');if
 document.addEventListener('click',e=>{if(!S.dd)return;if(e.target.closest&&e.target.closest('.nav .grp>.nv'))return;S.dd=null;const n=$('#nav');if(n)n.innerHTML=navHtml()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.dd){S.dd=null;const n=$('#nav');if(n)n.innerHTML=navHtml()}});
 window.addEventListener('hashchange',()=>{S.page=location.hash.slice(1)||'dash';S.dd=null;const s=$('#side');if(s)s.classList.remove('show');if(ME)paint()});
+/* ผู้ใช้ที่มีสิทธิ์ใบเสนอราคาลบได้ทันที ไม่ต้องรออนุมัติ แต่เก็บประวัติ: ใคร เมื่อไร ลบใบไหน (เก็บรายละเอียดไว้ดูย้อนหลัง) */
+async function quoteDelLog(ids){for(const id of ids){const r=g('quotes',id);if(!r)continue;
+  const ls=DB.quoteLines.filter(l=>l.quoteId===id).map(l=>(l.product||'—')+' · '+(l.origin||'')+' → '+(l.dest||'')+' · '+(l.rate??'—')+' บาท/'+(l.unit||'')).join(' ; ');
+  await put('delReq',{id:uid(),col:'quotes',colName:'ใบเสนอราคา',ids:[id],n:1,direct:true,summary:(r.quoteNo||'')+' · '+(r.custName||'')+' · วันที่ '+(fd(r.date)||'')+(ls?' · รายการ: '+ls:''),reason:'ลบโดยผู้ใช้ที่มีสิทธิ์ใบเสนอราคา (ไม่ต้องรออนุมัติ)',status:'ลบแล้ว (ไม่ต้องอนุมัติ)',date:today(),by:me(),at:nowTs(),doneBy:me(),doneAt:nowTs()})}}
 async function doDelete(col,ids){
   for(const id of ids){if(col==='users'&&ME&&id===ME.id)continue;await cascadeDelete(col,id)}
 }
@@ -4210,9 +4215,9 @@ const ACT={
    if(!await confirmBox(`ยืนยันอีกครั้ง: ลบข้อมูล${nm}ทั้งหมด ${ids.length} รายการจริงหรือไม่?`,'ยืนยันลบทั้งหมด',true))return;
    await doDelete(col,ids);S.sel[k]&&S.sel[k].clear();toast('ลบข้อมูลทั้งหมดแล้ว '+ids.length+' รายการ')},
  async bdel(b){const k=b.dataset.k,col=TB[k].c.col,ids=[...S.sel[k]];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}
-   if(!isAdmin()&&!(col==='queue'&&ids.every(i=>recEdit('queue',g('queue',i))))){toast('เฉพาะ Admin เท่านั้น');return}
+   if(!isAdmin()&&!((col==='queue'||col==='quotes')&&ids.every(i=>recEdit(col,g(col,i))))){toast('เฉพาะ Admin เท่านั้น');return}
    const warn=col==='jobs'?'\n(จะลบเที่ยวงานและค่าใช้จ่ายทั้งหมดของ Job เหล่านี้ด้วย)':col==='trips'?'\n(จะลบค่าใช้จ่ายของเที่ยวเหล่านี้ด้วย)':'';
-   if(await confirmBox(`ลบ ${ids.length} รายการที่เลือก? ลบแล้วกู้คืนไม่ได้${warn}`,'ลบ',true)){await doDelete(col,ids);S.sel[k].clear();toast('ลบแล้ว '+ids.length+' รายการ')}},
+   if(await confirmBox(`ลบ ${ids.length} รายการที่เลือก? ลบแล้วกู้คืนไม่ได้${warn}`,'ลบ',true)){if(col==='quotes'&&!isAdmin())await quoteDelLog(ids);await doDelete(col,ids);S.sel[k].clear();toast('ลบแล้ว '+ids.length+' รายการ')}},
  async breq(b){const k=b.dataset.k,col=TB[k].c.col,ids=[...S.sel[k]];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}
    await reasonForm('แจ้งขอลบ '+ids.length+' รายการ',[{k:'r',l:'เหตุผลที่ขอลบ',t:'a',req:true}],async v=>{
      const sum=ids.map(i=>{const r=g(col,i);return r?(r.orderNo||r.jobNo||r.docNo||r.poNo||r.repairNo||r.plate||r.headPlate||r.name||r.username||i):i}).slice(0,8).join(', ');
