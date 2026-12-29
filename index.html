@@ -2037,7 +2037,7 @@ const KIND_LBL=r=>{const k=r.jobKind||GKIND[r.group]||'';return k?((JOBKINDS.fin
 const KIND_COL=()=>C('ประเภทงาน',r=>(r.jobKind||GKIND[r.group]||'')==='งานนครพนม'?pill('งานนครพนม','pnk'):(r.group==='gen'&&!r.jobKind?'<span class="sub">ทุกประเภท</span>':esc(KIND_LBL(r))),{x:r=>r.group==='gen'&&!r.jobKind?'ทุกประเภท':KIND_LBL(r)});
 const COLDEF={
  users:()=>[T('Username','username',{mono:true}),T('ชื่อที่ใช้แสดงในระบบ','name'),C('สิทธิ์การใช้งาน',r=>(r.roles||[]).map(x=>pill(ROLES[x]||x,x==='admin'?'bad':'info')).join(' '),{x:r=>(r.roles||[]).map(x=>ROLES[x]||x).join('|')}),ST('สถานะ',r=>r.active?['ใช้งาน','ok']:['ปิด','mute'])],
- heads:()=>[C('ทะเบียนหัว',r=>hGroups(r).length===1&&hGroups(r)[0]==='lao'?`<span class="pill bad">${esc(r.plate)}</span>`:esc(r.plate),{mono:true,x:r=>r.plate}),C('ทะเบียนหางที่ผูก',r=>esc((g('tails',r.tailId)||{}).plate||'—'),{mono:true,x:r=>(g('tails',r.tailId)||{}).plate||''}),C('พนักงานขับรถ',r=>esc((g('drivers',r.driverId)||{}).name||'—'),{x:r=>(g('drivers',r.driverId)||{}).name||''}),T('ประเภทรถ','type'),C('กลุ่มรถ',r=>hGroups(r).map(k=>k==='lao'?`<span class="pill mute">${esc(gLabel(k))}</span>`:esc(gLabel(k))).join(' · '),{x:r=>hGroups(r).map(gLabel).join(', ')}),ST('สถานะ',r=>r.active===false||!r.tailId||!r.driverId?['ไม่ใช้งาน','mute']:['ใช้งาน','ok']),REC],
+ heads:()=>[C('ทะเบียนหัว',r=>hGroups(r).length===1&&hGroups(r)[0]==='lao'?`<span class="pill bad">${esc(r.plate)}</span>`:esc(r.plate),{mono:true,x:r=>r.plate}),C('ทะเบียนหางที่ผูก',r=>esc((g('tails',r.tailId)||{}).plate||'—'),{mono:true,x:r=>(g('tails',r.tailId)||{}).plate||''}),C('พนักงานขับรถ',r=>esc((g('drivers',r.driverId)||{}).name||'—'),{x:r=>(g('drivers',r.driverId)||{}).name||''}),T('ประเภทรถ','type'),C('กลุ่มรถ',r=>hGroups(r).map(k=>k==='lao'?`<span class="pill mute">${esc(gLabel(k))}</span>`:esc(gLabel(k))).join(' · '),{x:r=>hGroups(r).map(gLabel).join(', ')}),ST('สถานะ',r=>r.active===false||!r.tailId||!r.driverId?['ไม่ใช้งาน','mute']:['ใช้งาน','ok']),...HDX_COLS(),REC],
  tails:()=>[T('ทะเบียนหาง','plate',{mono:true}),T('ลักษณะหาง','kind'),C('ใช้กับทะเบียนรถส่วนหัว',r=>{const hs=DB.heads.filter(h=>h.tailId===r.id).map(h=>h.group==='lao'?`<span class="pill bad">${esc(h.plate)}</span>`:esc(h.plate));return hs.length?'<b>'+hs.join(' ')+'</b>':''},{mono:true,keep:true,x:r=>DB.heads.filter(h=>h.tailId===r.id).map(h=>h.plate).join(', ')}),ST('สถานะ',r=>DB.heads.some(h=>h.tailId===r.id)?['ใช้งาน','ok']:['ไม่ได้ใช้งาน','mute']),REC],
  drivers:()=>[T('ชื่อพนักงานขับรถ','name'),C('สัญชาติ',r=>{const n=r.nation||'ไทย';return n==='ลาว'?`<span class="pill bad">${esc(n)}</span>`:esc(n)},{x:r=>r.nation||'ไทย'}),T('โทรศัพท์','phone',{mono:true}),T('โทรศัพท์เบอร์ 2','phone2',{mono:true}),T('โทรศัพท์-ลาว','phoneLao',{mono:true}),T('เลขที่บัญชี','accNo',{mono:true}),
    C('ทะเบียนรถหัว / หาง',r=>{const h=headOfDrv(r.id);const t=h.tailId?g('tails',h.tailId):null;return `<div class="c-b">${h.plate?esc(h.plate):'<span class="sub" style="font-weight:400">ไม่ได้ผูกรถ</span>'}</div>${PLATE_SUB}${t?esc(t.plate):(h.plate?'ยังไม่มีหาง':'—')}</div>`},{mono:true,x:r=>{const h=headOfDrv(r.id);const t=h.tailId?(g('tails',h.tailId)||{}).plate:'';return h.plate?h.plate+' / '+(t||''):''}}),
@@ -3009,7 +3009,7 @@ function trucksDash(){
   <div class="tiles tiles4" style="margin-bottom:0">${TTYPES.map(t=>tile('t:'+t,t)).join('')}</div></div>`}
 function trucksPage(){
   const add=(col)=>({roles:['hr','clerk'],label:'เพิ่ม'+ENT[col].t,below:true,fn:()=>formFor(col)});
-  return trucksDash()+`<div class="sect">${listTable({key:'heads',col:'heads',title:'ทะเบียนรถส่วนหัว',icon:'truck',rows:()=>DB.heads,pageSize:5,cols:COLDEF.heads(),text:TEXT,add:add('heads'),bulk:[...headBulk,headBulkEdit],reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>
+  return trucksDash()+`<div class="sect">${listTable({key:'heads',col:'heads',title:'ทะเบียนรถส่วนหัว',icon:'truck',rows:()=>DB.heads,pageSize:5,cols:COLDEF.heads(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="hdx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',add:add('heads'),bulk:[...headBulk,headBulkEdit],reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>
   <div class="sect">${listTable({key:'tails',col:'tails',title:'ทะเบียนรถส่วนหาง',icon:'truck',rows:()=>DB.tails,pageSize:5,bulk:tailBulk,cols:COLDEF.tails(),text:TEXT,add:add('tails'),reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>`;
 }
 /* Dashboard พนักงานขับรถ: กลุ่มพนักงาน (แถวเดียว) · คลิกแล้วขึ้นรายการพนักงาน */
@@ -3061,6 +3061,23 @@ function drvxView(id){const d=g('drivers',id);if(!d)return;
   for(const k of ['phone2','phoneLao']){if(d[k])html+=`<p class="hint">${esc(DRVX_LBL[k])}: ${esc(d[k])}</p>`}
   infoBox('ข้อมูลเพิ่มเติม · '+d.name,html||'<p class="hint">ยังไม่มีข้อมูลเพิ่มเติมของพนักงานคนนี้</p>',true)}
 function drvxImportDlg(){infoBox('นำเข้าข้อมูลพนักงานขับรถเพิ่มเติมจาก CSV',`<p class="hint">เลือกไฟล์ CSV ระบบจะจับคู่ด้วยชื่อพนักงานขับรถ แล้วเพิ่มเฉพาะข้อมูลของคนที่ชื่อตรงกัน ไม่เปลี่ยนชื่อ เบอร์หลัก บัญชี กลุ่ม หรือสถานะ ข้อมูลในไฟล์ไม่ถูกเก็บไว้ที่อื่น ขั้นแรกเป็นการตรวจสอบก่อน ยังไม่บันทึก</p><input type="file" id="dxf" accept=".csv,text/csv"> <button class="btn pri" data-act="drvx-run">ตรวจสอบไฟล์</button><div id="dxr" style="margin-top:12px"></div>`,true)}
+
+/* ===== ข้อมูลรถหัวเพิ่มเติม (นำเข้าจาก CSV โดย Admin เลือกไฟล์เอง) ===== */
+const HDX=[['ลักษณะรถ','vehKind','ลักษณะรถ','s'],['เลขตัวรถ (คัชซี)','chassisNo','เลขตัวรถ (คัชซี)','s'],['เลขเครื่องยนต์','engineNo','เลขเครื่องยนต์','s'],['ยี่ห้อรถ','brand','ยี่ห้อรถ','s'],['เพลา / ล้อ / ยาง','axleTire','เพลา / ล้อ / ยาง','s'],['ผู้ถือกรรมสิทธ์','owner','ผู้ถือกรรมสิทธิ์','s'],['ประกอบการขนส่ง','operator','ประกอบการขนส่ง','s'],['วันที่บันทึก','recordedAt','วันที่บันทึก','dt'],['บันทึก : สำนักงานขนส่ง','officeNote','บันทึก : สำนักงานขนส่ง','s'],['รุ่นรถ(คำนวนน้ำมัน)','modelFuel','รุ่นรถ (คำนวณน้ำมัน)','s']];
+const HDX_COLS=()=>HDX.map(([,k,l,t])=>t==='dt'?C(l,r=>r[k]?esc(fdt(r[k])):'<span class="sub">—</span>',{x:r=>r[k]?fdt(r[k]):''}):T(l,k,k==='chassisNo'||k==='engineNo'?{mono:true}:undefined));
+const hdxNorm=s=>String(s||'').normalize('NFC').replace(/[\s\-]+/g,'').toUpperCase();
+const hdxIso=v=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/.exec(String(v||'').trim());if(!m)return '';let y=+m[3];if(y>2400)y-=543;return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')+'T'+String(+(m[4]||0)).padStart(2,'0')+':'+(m[5]||'00')};
+const hdxPlan=rows=>{const head=rows[0].map(x=>x.trim()),recs=rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]??'').trim());return o}).filter(o=>o['ทะเบียนรถ']);
+  const idx={};for(const h of DB.heads)(idx[hdxNorm(h.plate)]=idx[hdxNorm(h.plate)]||[]).push(h);
+  const plan=[],skip=[],dup=[],seen=new Set();
+  for(const o of recs){const hs=idx[hdxNorm(o['ทะเบียนรถ'])];if(!hs){skip.push(o['ทะเบียนรถ']);continue}
+    if(hs.length>1||seen.has(hs[0].id)){dup.push(o['ทะเบียนรถ']);continue}seen.add(hs[0].id);
+    const patch={};for(const [h,k,,t] of HDX){let v=String(o[h]??'').trim();if(!v)continue;if(t==='dt'){v=hdxIso(v);if(!v)continue}patch[k]=v}
+    plan.push({h:hs[0],patch})}
+  const notIn=DB.heads.filter(h=>!seen.has(h.id)).map(h=>h.plate);
+  const near=skip.filter(pl=>notIn.some(n=>hdxNorm(n).slice(-4)===hdxNorm(pl).slice(-4)&&/\d{4}$/.test(hdxNorm(pl))&&!/^\d/.test(hdxNorm(pl)))).map(pl=>pl+' ↔ '+notIn.filter(n=>hdxNorm(n).slice(-4)===hdxNorm(pl).slice(-4)).join('/'));
+  return {plan,skip,dup,notIn,near,total:recs.length}};
+function hdxImportDlg(){infoBox('นำเข้าข้อมูลรถหัวเพิ่มเติมจาก CSV',`<p class="hint">เลือกไฟล์ CSV ระบบจะจับคู่ด้วยทะเบียนรถ แล้วเพิ่มเป็นคอลัมน์ข้อมูลเพิ่มเติมเฉพาะทะเบียนที่มีอยู่ในระบบแล้ว ไม่เพิ่มรถใหม่ และไม่เปลี่ยนทะเบียน ประเภท กลุ่ม พนักงาน หาง หรือสถานะ วันที่แปลงเป็น พ.ศ. ตอนแสดงผล ขั้นแรกเป็นการตรวจสอบก่อน ยังไม่บันทึก</p><input type="file" id="hdf" accept=".csv,text/csv"> <button class="btn pri" data-act="hdx-run">ตรวจสอบไฟล์</button><div id="hdr" style="margin-top:12px"></div>`,true)}
 const driversPage=()=>listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers,pageSize:5,cols:COLDEF.drivers(),text:TEXT,add:{roles:['hr','clerk'],label:'เพิ่มพนักงานขับรถ',below:true,fn:()=>formFor('drivers')},reqRoles:['hr','clerk'],sort:(a,b)=>a.name.localeCompare(b.name,'th'),
   tools:isAdmin()?'<button class="btn sm" data-act="drvx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',bulk:[{l:'ดูข้อมูลเพิ่มเติม',i:'report',roles:['hr'],fn:ids=>{if(ids.length!==1){toast('กรุณาเลือกพนักงาน 1 คน');return}drvxView(ids[0])}}],
   note:'พนักงานขับรถ 1 คนผูกกับทะเบียนรถได้ 1 คัน และต้องมีสถานะปฏิบัติงาน',noteBelow:true});
@@ -4245,6 +4262,13 @@ const ACT={
  async 'adm-backup'(){const o={app:'hcc-tms',at:nowTs(),data:{}};COLS.filter(c=>c!=='users').forEach(c=>o.data[c]=DB[c]);await saveFile('hcc-tms-backup-'+today()+'.json',JSON.stringify(o))},
  async 'adm-tpl'(){const c=$('#imc').value;await saveFile('แม่แบบนำเข้า-'+COLNAME[c]+'.csv',toCsv(IMPORTS[c].h,[]))},
  async 'adm-import'(){await importCsv()},
+ 'hdx-import'(){if(!isAdmin())return;hdxImportDlg()},
+ async 'hdx-run'(){const t=await readFile($('#hdf'));if(t==null)return;const rows=parseCsv(t);if(rows.length<2||!rows[0].map(x=>x.trim()).includes('ทะเบียนรถ')){toast('ไฟล์ไม่ถูกต้อง ไม่พบคอลัมน์ ทะเบียนรถ');return}
+  const P=hdxPlan(rows);window.__hdx=P;const sh=a=>a.length?esc(a.slice(0,30).join(', '))+(a.length>30?' …อีก '+(a.length-30)+' รายการ':''):'ไม่มี';
+  $('#hdr').innerHTML=`<p>ตรงกับทะเบียนรถหัวในระบบ <b>${P.plan.length}</b> คัน จากทั้งหมด ${DB.heads.length} คันในระบบ</p><p class="hint">ทะเบียนในไฟล์ที่ไม่มีในระบบ (ข้าม ${P.skip.length}): ${sh(P.skip)}<br>รถในระบบที่ไม่อยู่ในไฟล์ (ไม่เปลี่ยนแปลง ${P.notIn.length}): ${sh(P.notIn)}${P.near.length?'<br>ทะเบียนที่อาจพิมพ์ต่างกัน (ไม่นำเข้า ให้ตรวจเอง): '+esc(P.near.join(' , ')):''}${P.dup.length?'<br>ทะเบียนซ้ำ (ข้าม): '+esc(P.dup.join(', ')):''}</p><p class="hint">แถวในไฟล์ทั้งหมด ${P.total} แถว</p>${P.plan.length?'<button class="btn pri" data-act="hdx-go">ยืนยันนำเข้า '+P.plan.length+' คัน</button>':''}`},
+ async 'hdx-go'(b){if(!isAdmin()||!window.__hdx)return;b.disabled=true;let ok=0,err=0;const at=nowTs();
+  for(const {h,patch} of window.__hdx.plan){try{await put('heads',{...g('heads',h.id),...patch,extraAt:at,extraBy:me()});ok++}catch(e){err++}}
+  window.__hdx=null;$('#hdr').innerHTML=`<p>นำเข้าเสร็จ <b>${ok}</b> คัน${err?' · ผิดพลาด '+err+' คัน':''}</p>`;renderMain();toast('นำเข้าข้อมูลรถเพิ่มเติมแล้ว '+ok+' คัน')},
  'drvx-import'(){if(!isAdmin())return;drvxImportDlg()},
  async 'drvx-run'(){const t=await readFile($('#dxf'));if(t==null)return;const rows=parseCsv(t);if(rows.length<2||!rows[0].includes('ชื่อพนักงาน')){toast('ไฟล์ไม่ถูกต้อง ไม่พบคอลัมน์ ชื่อพนักงาน');return}
   const P=drvxPlan(rows);window.__drvx=P;const n=P.plan.filter(x=>Object.keys(x.patch).length).length;
