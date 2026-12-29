@@ -3496,22 +3496,24 @@ reg('rp-income','รายงานรายได้พนักงานขั
     return {title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',html:DOC.wrap('รายงานรายได้พนักงานขับรถ (รายเดือน)',html,true)}};
   return listTable({key:'rp_income',title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',icon:'report',rows:()=>{const m=S.fs.rp_income||'';return incWithSub(all.filter(o=>!m||o.ym===m).filter(o=>!S.fs['rp_income#2']||o.driver===S.fs['rp_income#2']))},cols:cs,selFirst:true,sel:{label:'เดือน',all:'— ทุกเดือน —',opts:mk,get:r=>r.ym},sel2:{label:'พนักงานขับรถ',all:'— พนักงานขับรถทุกคน —',opts:dv,get:r=>r.driver},text:r=>r.sub?'':[r.docNo,r.driver,r.jobNo].join(' '),sort:incSort,noDel:true,
     note:'แจงรายการจ่ายเงินเดินทางและเงินข้ามลาวที่มีเลขที่เอกสารจ่ายแล้ว พร้อมวันที่จ่ายและ JOB อ้างอิง · แถวรวมเป็นยอดรายได้ของพนักงานแต่ละคน (ไม่มียอดรวมทุกคน) · ถือเป็นรายได้ที่หักประกันสังคม 5%'})});
+/* รายงานเที่ยวงานขนส่ง: เที่ยวงานปกติ (ปล่อยรถ/งานต่อ/งานกลับ ของทุกกลุ่ม) + งานค่าใช้จ่ายเพิ่ม + งานน้ำมันเพิ่ม (ระบุ JOB ไม่มีเที่ยว) */
+const tripsRepRows=()=>{
+  const jb=r=>g('jobs',r.jobId)||{},cat=t=>XG(t.group)?(t.group==='npm'?'งานนครพนม':'งานรถน้ำมัน'):t.type==='ปล่อยรถ'?'งานปล่อยรถ':((JOBTYPE[t.type]||[t.type||''])[0]);
+  const rows=DB.trips.filter(t=>!t.cancelled).map(t=>({id:'t_'+t.id,date:t.date,jobNo:t.jobNo,seq:t.seq,cat:cat(t),ty:t.type,grp:t.group,headPlate:t.headPlate,tailPlate:t.tailPlate,driverName:t.driverName,product:t.product,customerName:t.customerName,origin:t.origin,dest:t.dest,note:t.note,csNo:t.csNo,at:t.at}));
+  const ex=(r,type,note)=>{const j=jb(r),t=g('trips',r.tripId)||{};return {id:'x_'+r.id,date:r.date||String(r.at||'').slice(0,10),jobNo:r.jobNo||j.jobNo||t.jobNo||'',seq:null,cat:type,ty:type==='น้ำมันเพิ่ม'?'เพิ่มน้ำมัน':type==='งานเพิ่มเงินเดินทาง'?'เพิ่มเงินเดินทาง':'ค่าใช้จ่ายเพิ่ม',grp:r.group,headPlate:r.headPlate||j.headPlate||t.headPlate||'',tailPlate:r.tailPlate||j.tailPlate||t.tailPlate||'',driverName:r.driverName||j.driverName||t.driverName||'',product:'',customerName:'',origin:'',dest:'',note:note||r.note||'',csNo:'',at:r.at}};
+  DB.travelPay.filter(r=>r.extra).forEach(r=>rows.push(ex(r,(JOBTYPE[r.extraType]||['ค่าใช้จ่ายเพิ่ม'])[0]==='งานเพิ่มเงินเดินทาง'?'งานเพิ่มเงินเดินทาง':'ค่าใช้จ่ายเพิ่ม',[r.kind,r.reqAmount!=null?fm(r.reqAmount)+' บาท':'',r.note].filter(Boolean).join(' · '))));
+  DB.fuelPO.filter(r=>r.extra).forEach(r=>rows.push(ex(r,'น้ำมันเพิ่ม',[r.station||r.stationName||r.pumpName,r.liters!=null&&r.liters!==''?r.liters+' ลิตร':'',r.detail||r.note].filter(Boolean).join(' · '))));
+  return rows};
 reg('rp-tripsrep','รายงานเที่ยวงานขนส่ง','report',null,()=>{
-  const cs=[C('วันที่จัดงาน',r=>esc(fd(r.date)||'—'),{keep:true,x:r=>fd(r.date)||''}),
-    C('เลข JOB',r=>esc(r.jobNo||'—'),{keep:true,mono:true,x:r=>r.jobNo||''}),
-    C('เที่ยว',r=>esc(r.seq==null?'—':'#'+r.seq),{keep:true,x:r=>r.seq==null?'':r.seq}),
-    C('ประเภทงาน',r=>esc(r.type||'—'),{keep:true,x:r=>r.type||''}),
-    C('ทะเบียนหัว',r=>esc(r.headPlate||'—'),{sep:true,keep:true,mono:true,x:r=>r.headPlate||''}),
-    C('ทะเบียนหาง',r=>esc(r.tailPlate||'—'),{keep:true,mono:true,x:r=>r.tailPlate||''}),
-    C('พนักงานขับรถ',r=>esc(r.driverName||'—'),{keep:true,x:r=>r.driverName||''}),
-    C('สินค้า',r=>esc(r.product||'—'),{keep:true,sep:true,x:r=>r.product||''}),
-    C('ลูกค้า',r=>esc(r.customerName||'—'),{keep:true,sep:true,x:r=>r.customerName||''}),
-    C('ต้นทาง - ปลายทาง',r=>r.origin||r.dest?esc((r.origin||'—')+' → '+(r.dest||'—')):'—',{keep:true,x:r=>r.origin||r.dest?(r.origin||'')+' → '+(r.dest||''):''}),
-    C('หมายเหตุ',r=>esc(r.note||'—'),{keep:true,x:r=>r.note||''}),
-    C('เลขที่เอกสาร CRS',r=>esc(String(r.csNo||'').trim()||'—'),{keep:true,mono:true,x:r=>String(r.csNo||'').trim()})];
-  return listTable({key:'rp_tripsrep',title:'รายงานเที่ยวงานขนส่ง',icon:'report',rows:()=>DB.trips.filter(t=>!t.cancelled),cols:cs,dateF:r=>r.date,
-    text:r=>[r.headPlate,r.tailPlate].join(' '),note:'ค้นหาด้วยทะเบียนรถ (หัวหรือหาง) และกรองช่วงวันที่จัดงาน เรียงจากวันที่จัดงานล่าสุด (ไม่รวมเที่ยวที่ยกเลิก)',
-    sort:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.jobNo||'').localeCompare(String(a.jobNo||''),'th',{numeric:true})||(b.seq||0)-(a.seq||0),noDel:true,exportName:'รายงานเที่ยวงานขนส่ง'})});
+  const X=(h,f,o)=>C(h,r=>esc(f(r)||'—'),{keep:true,x:r=>f(r)||'',...(o||{})});
+  const cs=[X('วันที่จัดงาน',r=>fd(r.date)),X('เลข JOB',r=>r.jobNo,{mono:true}),X('เที่ยว',r=>r.seq==null?'':'#'+r.seq),
+    C('ประเภทงาน',r=>r.cat?typePill(r.ty,r.grp):'—',{keep:true,x:r=>r.cat||''}),
+    X('ทะเบียนหัว',r=>r.headPlate,{sep:true,mono:true}),X('ทะเบียนหาง',r=>r.tailPlate,{mono:true}),X('พนักงานขับรถ',r=>r.driverName),
+    X('สินค้า',r=>r.product,{sep:true}),X('ลูกค้า',r=>r.customerName,{sep:true}),X('ต้นทาง - ปลายทาง',r=>r.origin||r.dest?(r.origin||'—')+' → '+(r.dest||'—'):''),X('หมายเหตุ',r=>r.note),X('เลขที่เอกสาร CRS',r=>String(r.csNo||'').trim(),{mono:true})];
+  return listTable({key:'rp_tripsrep',title:'รายงานเที่ยวงานขนส่ง',icon:'report',rows:tripsRepRows,cols:cs,dateF:r=>r.date,
+    selFirst:true,sel:{label:'ประเภทงาน',all:'ทุกประเภทงาน',opts:['งานปล่อยรถ','งานต่อ','งานกลับ','งานรถน้ำมัน','งานนครพนม','ค่าใช้จ่ายเพิ่ม','งานเพิ่มเงินเดินทาง','น้ำมันเพิ่ม'],get:r=>r.cat||''},
+    text:r=>[r.headPlate,r.tailPlate].join(' '),note:'รวมทุกกลุ่มงาน (งานขนส่งทั่วไป งานรถน้ำมัน งานนครพนม) และงานค่าใช้จ่ายเพิ่ม งานน้ำมันเพิ่ม ค้นหาด้วยทะเบียนรถ (หัวหรือหาง) กรองช่วงวันที่จัดงาน เรียงจากวันที่จัดงานล่าสุด (ไม่รวมเที่ยวที่ยกเลิก)',
+    sort:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.jobNo||'').localeCompare(String(a.jobNo||''),'th',{numeric:true})||(b.seq||0)-(a.seq||0)||String(b.at||'').localeCompare(String(a.at||'')),noDel:true,exportName:'รายงานเที่ยวงานขนส่ง'})});
 reg('rp-headdrv','รายงานทะเบียนรถ - พนักงานขับรถ','report',null,()=>{
   const dr=r=>g('drivers',r.driverId)||{},tl=r=>(g('tails',r.tailId)||{}).plate||'';
   const hr=can('hr'); /* ข้อมูลส่วนบุคคล (บัตรประชาชน ใบขับขี่ หนังสือเดินทาง) เห็นเฉพาะ Admin / ฝ่ายบุคคล */
