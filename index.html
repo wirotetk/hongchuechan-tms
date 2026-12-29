@@ -3480,6 +3480,17 @@ reg('rp-income','รายงานรายได้พนักงานขั
     return {title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',html:DOC.wrap('รายงานรายได้พนักงานขับรถ (รายเดือน)',html,true)}};
   return listTable({key:'rp_income',title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',icon:'report',rows:()=>{const m=S.fs.rp_income||'';return incWithSub(all.filter(o=>!m||o.ym===m).filter(o=>!S.fs['rp_income#2']||o.driver===S.fs['rp_income#2']))},cols:cs,selFirst:true,sel:{label:'เดือน',all:'— ทุกเดือน —',opts:mk,get:r=>r.ym},sel2:{label:'พนักงานขับรถ',all:'— พนักงานขับรถทุกคน —',opts:dv,get:r=>r.driver},text:r=>r.sub?'':[r.docNo,r.driver,r.jobNo].join(' '),sort:incSort,noDel:true,
     note:'แจงรายการจ่ายเงินเดินทางและเงินข้ามลาวที่มีเลขที่เอกสารจ่ายแล้ว พร้อมวันที่จ่ายและ JOB อ้างอิง · แถวรวมเป็นยอดรายได้ของพนักงานแต่ละคน (ไม่มียอดรวมทุกคน) · ถือเป็นรายได้ที่หักประกันสังคม 5%'})});
+reg('rp-headdrv','รายงานทะเบียนรถ - พนักงานขับรถ','report',null,()=>{
+  const dr=r=>g('drivers',r.driverId)||{},tl=r=>(g('tails',r.tailId)||{}).plate||'';
+  const hr=can('hr'); /* ข้อมูลส่วนบุคคล (บัตรประชาชน ใบขับขี่ หนังสือเดินทาง) เห็นเฉพาะ Admin / ฝ่ายบุคคล */
+  const X=(h,f,o)=>C(h,r=>esc(f(r)||'—'),{keep:true,x:r=>f(r)||'',...(o||{})});
+  const cs=[C('ทะเบียนหัว',r=>esc(r.plate||'—'),{sep:true,keep:true,mono:true,x:r=>r.plate||''}),
+    X('ทะเบียนหาง',tl,{mono:true}),X('พนักงานขับรถ',r=>dr(r).name),X('โทรศัพท์',r=>dr(r).phone,{mono:true}),X('เลขที่บัญชี',r=>dr(r).accNo,{mono:true}),
+    ...(hr?[X('บัตรประชาชน',r=>dr(r).idNo,{mono:true}),X('ใบขับขี่',r=>dr(r).licNo,{mono:true}),X('ประเภท',r=>dr(r).licType),X('หนังสือเดินทาง',r=>dr(r).passNo,{mono:true})]:[]),
+    X('SCG-รถ',r=>r.scgCar===true?'Yes':r.scgCar||''),X('ประเภทรถ',r=>r.type),X('ประกอบการขนส่ง',r=>r.operator),
+    X('SCG-พนักงาน',r=>dr(r).scgStaff===true?'Yes':dr(r).scgStaff||''),X('กลุ่มพนักงาน',r=>dr(r).group?gLabel(dr(r).group):''),X('กรรมสิทธิ์รถ',r=>r.owner)];
+  return listTable({key:'rp_headdrv',title:'รายงานทะเบียนรถ - พนักงานขับรถ',icon:'report',rows:()=>DB.heads.filter(r=>r.plate&&g('tails',r.tailId)&&g('drivers',r.driverId)),cols:cs,note:'แสดงเฉพาะรถที่พร้อมใช้งาน คือมีทะเบียนหัว ทะเบียนหาง และพนักงานขับรถครบ'+(hr?'':' · ข้อมูลบัตรประชาชน ใบขับขี่ หนังสือเดินทาง เห็นได้เฉพาะ Admin และฝ่ายบุคคล'),text:r=>[r.plate,tl(r),dr(r).name,dr(r).phone,dr(r).accNo,r.type,r.owner,r.operator].join(' '),
+    sel:{label:'ประเภทรถ',all:'— ทุกประเภทรถ —',opts:[...TTYPES],get:r=>r.type},sort:(a,b)=>String(a.plate).localeCompare(String(b.plate),'th',{numeric:true}),noDel:true})});
 reg('rp-ftrans','รายงานการโอนค่าน้ำมันประจำวัน','report',null,()=>{
   if(S._rpf!==today()){S._rpf=today();S.df.rp_ftrans=S.dt.rp_ftrans=today();S.fs.rp_ftrans='';S.pg.rp_ftrans=1}
   return listTable({key:'rp_ftrans',title:'รายงานการโอนค่าน้ำมันประจำวัน',icon:'report',rows:()=>DB.fuelTransfer,cols:COLDEF.fuelTransfer(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',selFirst:true,sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...FT_ROUNDS,...DB.fuelTransfer.filter(r=>r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการโอนค่าน้ำมันประจำวัน'})});
