@@ -3082,7 +3082,39 @@ const hdxPlan=(rows,col='heads',F=HDX)=>{const head=rows[0].map(x=>x.trim()),rec
   const near=skip.filter(pl=>notIn.some(n=>hdxNorm(n).slice(-4)===hdxNorm(pl).slice(-4)&&/\d{4}$/.test(hdxNorm(pl))&&!/^\d/.test(hdxNorm(pl)))).map(pl=>pl+' ↔ '+notIn.filter(n=>hdxNorm(n).slice(-4)===hdxNorm(pl).slice(-4)).join('/'));
   return {plan,adds,skip,dup,notIn,near,total:recs.length}};
 function hdxImportDlg(tl){const A=tl?'tlx':'hdx';infoBox(tl?'นำเข้าข้อมูลรถหางเพิ่มเติมจาก CSV':'นำเข้าข้อมูลรถหัวเพิ่มเติมจาก CSV',`<p class="hint">เลือกไฟล์ CSV ระบบจะจับคู่ด้วยทะเบียนรถ แล้วเพิ่มเป็นคอลัมน์ข้อมูลเพิ่มเติมให้ทะเบียนที่มีอยู่ในระบบ ส่วนทะเบียนที่ยังไม่มีในระบบจะเพิ่มเป็นรถ${tl?'หาง':'หัว'}ใหม่ สถานะไม่ใช้งาน (${tl?'ลักษณะหางเว้นว่าง':'กลุ่มรถตั้งเป็นงานทั่วไป ประเภทรถเว้นว่าง'} แก้ภายหลังได้) ไม่เปลี่ยนทะเบียน ประเภท กลุ่ม พนักงาน หาง หรือสถานะ วันที่แปลงเป็น พ.ศ. ตอนแสดงผล ขั้นแรกเป็นการตรวจสอบก่อน ยังไม่บันทึก</p><input type="file" id="hdf" accept=".csv,text/csv"> <button class="btn pri" data-act="${A}-run">ตรวจสอบไฟล์</button><div id="hdr" style="margin-top:12px"></div>`,true)}
-const driversPage=()=>listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers,pageSize:5,cols:COLDEF.drivers(),text:TEXT,add:{roles:['hr','clerk'],label:'เพิ่มพนักงานขับรถ',below:true,fn:()=>formFor('drivers')},reqRoles:['hr','clerk'],sort:(a,b)=>a.name.localeCompare(b.name,'th'),
+/* ===== Dashboard พนักงานขับรถที่ยังปฏิบัติงาน (หน้างานข้อมูลพนักงานขับรถ) ===== */
+function driversDash(){
+  const act=DB.drivers.filter(d=>d.status==='ปฏิบัติงาน'),N=act.length,now=new Date();
+  const yrs=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');if(!m)return null;const d=new Date(+m[1],+m[2]-1,+m[3]);if(isNaN(d)||d>now)return null;return (now-d)/31557600000};
+  const band=(f,bands)=>{const c=bands.map(b=>[b,0]);let no=0;for(const d of act){const v=f(d);if(v==null){no++;continue}const i=bands.findIndex(b=>v>=b[1]&&v<b[2]);if(i<0)no++;else c[i][1]++}
+    return [...c.map(([b,n])=>[b[0],n]),['ไม่มีข้อมูล',no]]};
+  const cnt=(f,order)=>{const m=new Map();for(const d of act){let v=String(f(d)??'').trim();v=v?v.toUpperCase():'ไม่มีข้อมูล';m.set(v,(m.get(v)||0)+1)}
+    const key=k=>{if(k==='ไม่มีข้อมูล')return [3,0,''];const i=order?order.indexOf(k):-1;if(i>=0)return [0,i,''];const n=parseFloat(k);return isNaN(n)?[2,0,k]:[1,n,'']};
+    return [...m].sort((a,b)=>{const x=key(a[0]),y=key(b[0]);return x[0]-y[0]||x[1]-y[1]||String(x[2]).localeCompare(y[2],'th')})};
+  const grp=cnt(d=>d.group?gLabel(d.group):'');
+  const BA=[['ต่ำกว่า 25 ปี',0,25],['25 - 34 ปี',25,35],['35 - 44 ปี',35,45],['45 - 54 ปี',45,55],['55 ปีขึ้นไป',55,999]];
+  const BT=[['ต่ำกว่า 1 ปี',0,1],['1 - 2 ปี',1,3],['3 - 4 ปี',3,5],['5 - 9 ปี',5,10],['10 ปีขึ้นไป',10,999]];
+  const age=band(d=>yrs(d.birthDate),BA),ten=band(d=>yrs(d.hireDate),BT);
+  const pants=cnt(d=>d.pantsSize),shoe=cnt(d=>d.shoeSize),shirt=cnt(d=>d.shirtSize,['XS','S','M','L','XL','2XL','XXL','3XL','4XL','5XL']);
+  const card=(t,rows,hint)=>{const mx=Math.max(1,...rows.map(r=>r[1])),tot=rows.reduce((s,r)=>s+r[1],0);
+    return `<div class="card"><h2 style="margin-top:0;font-size:15px">${esc(t)}</h2><div class="bars">${rows.map(([n,v])=>`<div class="bar"><span${n==='ไม่มีข้อมูล'?' class="sub"':''}>${esc(n)}</span><div class="tr"><i style="width:${v/mx*100}%${n==='ไม่มีข้อมูล'?';opacity:.35':''}"></i></div><span class="num">${v}</span></div>`).join('')}</div><div class="sub" style="margin-top:8px">รวม ${tot} คน${hint?' · '+esc(hint):''}</div></div>`};
+  const COURSES=[['อบรมเบื้องต้น','trainBasic'],['SDC','trainSdc'],['SDCR','trainSdcr'],['INCAB','trainIncab'],['ตรวจสุขภาพก่อนเข้างาน','healthPre']];
+  const have=k=>act.filter(d=>d[k]).length;
+  const trCard=`<div class="card"><h2 style="margin-top:0;font-size:15px">ผู้ผ่านการอบรม / ตรวจสุขภาพ (มีวันที่บันทึกไว้)</h2><div class="bars">${COURSES.map(([n,k])=>{const v=have(k);return `<div class="bar" style="grid-template-columns:150px 1fr 90px"><span>${esc(n)}</span><div class="tr"><i style="width:${N?v/N*100:0}%"></i></div><span class="num">${v} / ${N} คน</span></div>`}).join('')}</div><div class="sub" style="margin-top:8px">ยังไม่มีข้อมูล: ${COURSES.map(([n,k])=>esc(n)+' '+(N-have(k))).join(' · ')}</div></div>`;
+  const hy=act.reduce((o,d)=>{const y=yrs(d.healthYear);if(y==null)o[2]++;else if(y<=1)o[0]++;else o[1]++;return o},[0,0,0]);
+  const hcCard=card('ตรวจสุขภาพประจำปี (นับจากวันที่ตรวจล่าสุด)',[['ภายใน 1 ปี',hy[0]],['เกิน 1 ปี',hy[1]],['ไม่มีข้อมูล',hy[2]]],'');
+  const blk=act.filter(d=>d.blocked),bm=new Map();for(const d of blk){const k=d.group?gLabel(d.group):'ไม่ระบุกลุ่ม';bm.set(k,(bm.get(k)||0)+1)}
+  const blkCard=`<div class="card"><h2 style="margin-top:0;font-size:15px">พนักงานที่ถูกบล็อกการจัดงานปล่อยรถ</h2><div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:48px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums">${blk.length}</span><span class="sub">คน จากพนักงานที่ปฏิบัติงาน ${N} คน</span></div>${blk.length?`<div class="bars" style="margin-top:8px">${[...bm].map(([n,v])=>`<div class="bar"><span>${esc(n)}</span><div class="tr"><i style="width:${v/blk.length*100}%"></i></div><span class="num">${v}</span></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">ไม่มีพนักงานถูกบล็อก</div>'}</div>`;
+  const miss=(rows)=>(rows.find(r=>r[0]==='ไม่มีข้อมูล')||[0,0])[1];
+  const hint=rows=>miss(rows)?miss(rows)+' คนยังไม่มีข้อมูล (นำเข้าได้จากปุ่ม นำเข้าข้อมูลเพิ่มเติม)':'';
+  return `<div class="sect"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">${ic('stat',16)} Dashboard พนักงานขับรถที่ปฏิบัติงาน</h3><span class="sub">ปฏิบัติงานอยู่ ${N} คน จากทั้งหมด ${DB.drivers.length} คน</span></div>
+  <div class="two">${blkCard}${card('แบ่งตามกลุ่มพนักงาน',grp)}</div>
+  <div class="two" style="margin-top:12px">${card('แบ่งตามช่วงอายุ',age,hint(age))}${card('แบ่งตามอายุงาน',ten,hint(ten))}</div>
+  <div class="two" style="margin-top:12px">${card('แบ่งตามขนาดรองเท้า',shoe,hint(shoe))}${card('แบ่งตามขนาดเสื้อ',shirt,hint(shirt))}</div>
+  <div class="two" style="margin-top:12px">${card('แบ่งตามขนาดกางเกง',pants,hint(pants))}<div></div></div>
+  <div class="sub" style="margin:16px 0 6px">การฝึกอบรมและตรวจสุขภาพ (จากพนักงานที่ปฏิบัติงาน ${N} คน)</div>
+  <div class="two">${trCard}${hcCard}</div></div>`}
+const driversPage=()=>driversDash()+listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers,pageSize:5,cols:COLDEF.drivers(),text:TEXT,add:{roles:['hr','clerk'],label:'เพิ่มพนักงานขับรถ',below:true,fn:()=>formFor('drivers')},reqRoles:['hr','clerk'],sort:(a,b)=>a.name.localeCompare(b.name,'th'),
   tools:isAdmin()?'<button class="btn sm" data-act="drvx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',bulk:[{l:'ดูข้อมูลเพิ่มเติม',i:'report',roles:['hr'],fn:ids=>{if(ids.length!==1){toast('กรุณาเลือกพนักงาน 1 คน');return}drvxView(ids[0])}}],
   note:'พนักงานขับรถ 1 คนผูกกับทะเบียนรถได้ 1 คัน และต้องมีสถานะปฏิบัติงาน',noteBelow:true});
 const plateOf=id=>(DB.heads.find(h=>h.driverId===id)||{}).plate||'';
