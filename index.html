@@ -706,7 +706,7 @@ function fspOpen(s){fspClose();const r=s.getBoundingClientRect(),p=document.crea
   const w=Math.max(r.width,240),left=Math.min(r.left,innerWidth-w-8),below=innerHeight-r.bottom>300;
   p.style.cssText=`position:fixed;left:${Math.max(8,left)}px;width:${w}px;z-index:300;margin:0;${below?`top:${r.bottom+4}px;bottom:auto`:`top:auto;bottom:${innerHeight-r.top+4}px`}`;
   p.innerHTML='<input type="text" class="cs" placeholder="พิมพ์เพื่อค้นหา…" autocomplete="off"><div class="cl"></div>';
-  document.body.appendChild(p);_fsp={s,p};{const av=(below?innerHeight-r.bottom:r.top)-70;const cl=p.querySelector('.cl');if(cl)cl.style.maxHeight=Math.max(120,Math.min(260,av))+'px'}fspRender('');const inp=p.querySelector('.cs');inp.focus();
+  document.body.appendChild(p);_fsp={s,p};{const av=(below?innerHeight-r.bottom:r.top)-70;const cl=p.querySelector('.cl');if(cl)cl.style.maxHeight=Math.max(120,Math.min(260,av))+'px'}fspRender('');const inp=p.querySelector('.cs');_fsp.t=Date.now();try{inp.focus({preventScroll:true})}catch(e){inp.focus()}
   inp.addEventListener('input',()=>fspRender(inp.value));
   inp.addEventListener('keydown',e=>{if(e.key==='Escape'){fspClose();s.focus()}else if(e.key==='Enter'){e.preventDefault();const f=p.querySelector('.cl div[data-i]');if(f)fspPick(+f.dataset.i)}});
   p.addEventListener('mousedown',e=>{const o=e.target.closest('.cl div[data-i]');if(o){e.preventDefault();fspPick(+o.dataset.i)}})}
@@ -716,7 +716,9 @@ document.addEventListener('mousedown',e=>{const s=e.target.closest&&e.target.clo
   if(_fsp&&!e.target.closest('.fsp'))fspClose();
   if(fspOk(s)&&e.button===0){e.preventDefault();fspOpen(s)}},true);
 document.addEventListener('keydown',e=>{const s=e.target;if(fspOk(s)&&(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'&&e.altKey)){e.preventDefault();fspOpen(s)}},true);
-window.addEventListener('resize',fspClose);window.addEventListener('scroll',e=>{if(_fsp&&!(e.target.closest&&e.target.closest('.fsp')))fspClose()},true);
+/* มือถือ: แป้นพิมพ์ที่เด้งขึ้นทำให้เกิด resize/scroll ทันทีหลังเปิดแผง ต้องไม่ปิดแผงเอง */
+const fspBusy=()=>_fsp&&(Date.now()-(_fsp.t||0)<1200||document.activeElement===_fsp.p.querySelector('.cs'));
+window.addEventListener('resize',()=>{if(!fspBusy())fspClose()});window.addEventListener('scroll',e=>{if(_fsp&&!fspBusy()&&!(e.target.closest&&e.target.closest('.fsp')))fspClose()},true);
 function comboPick(c,v){
   const h=c.querySelector('input[type=hidden]');h.value=v;
   const o=c._o||(c._o=JSON.parse(c.dataset.opts));const x=o.find(z=>String(z.v)===String(v));
