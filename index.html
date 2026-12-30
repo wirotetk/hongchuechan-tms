@@ -952,6 +952,10 @@ const jobBusy=j=>j.status==='เปิด'&&!((j.group==='gen'&&DB.trips.some(t=
 const jobTrips=id=>DB.trips.filter(t=>t.jobId===id).sort((a,b)=>a.seq-b.seq);
 const tripLabel=t=>`${t.jobNo} #${t.seq} ${t.type} · ${t.headPlate||''} · ${t.driverName||''} · ${t.origin||''}→${t.dest||''}`;
 const OPEN_REPAIR=['แจ้งซ่อม','เข้าซ่อม'];
+const REP_CLOSE_CARRY='ปิดซ่อม (ค้างรายการ)';
+const RI_ST=['รอมอบหมาย','มอบหมายงาน','อยู่ระหว่างซ่อม','แก้ไขเรียบร้อย'];
+const repCarry=(hid,tid)=>{const out=[];DB.repairs.filter(r=>r.status===REP_CLOSE_CARRY&&((hid&&r.headId===hid)||(tid&&r.tailId===tid))).forEach(r=>(r.items||[]).forEach((it,i)=>{if(it.status!=='แก้ไขเรียบร้อย'&&!it.movedTo)out.push({r,i,it})}));return out};
+const carryPending=(hid,tid)=>{const c=repCarry(hid,tid);if(!c.length)return [];const last=c.reduce((m,x)=>Math.max(m,+x.r.closedTs||0),0);const ok=DB.inspections.some(i=>i.headId===hid&&i.result==='พร้อม'&&i.carryOk&&(+i.ts||0)>last);return ok?[]:c};
 function latestInsp(hid){return DB.inspections.filter(i=>i.headId===hid).sort((a,b)=>(b.ts||0)-(a.ts||0)||String(b.at).localeCompare(String(a.at)))[0]}
 function driverOk(h){const d=g('drivers',h.driverId);return !!(d&&d.status==='ปฏิบัติงาน')}
 function tailOk(h){const t=g('tails',h.tailId);return !!(t&&t.active!==false)}
@@ -966,6 +970,7 @@ function readiness(head,tail,skipJob,grp){
   if(!d)out.push('ไม่พร้อมใช้งาน: รถหัวยังไม่มีพนักงานขับรถ');
   else{if(d.status!=='ปฏิบัติงาน')out.push('พนักงานขับรถไม่ได้อยู่ในสถานะปฏิบัติงาน');if(d.blocked&&(!grp||grp==='gen'))out.push('งานบุคคลบล็อกพนักงานขับรถ'+(d.blockReason?' ('+d.blockReason+')':'')+' ยังไม่ปลดบล็อก')}
   if(!NQG(grp))DB.repairs.filter(r=>OPEN_REPAIR.includes(r.status)&&((r.headId&&r.headId===head.id)||(tail&&r.tailId&&r.tailId===tail.id))).forEach(r=>out.push(`มีงานซ่อม ${r.repairNo} สถานะ ${r.status} ยังไม่เสร็จ`));
+  if(!NQG(grp)){const cp=carryPending(head.id,tail&&tail.id);if(cp.length)out.push('มีรายการค้างซ่อม '+cp.length+' รายการ ('+[...new Set(cp.map(x=>x.r.repairNo))].join(', ')+') รอ Safety ตรวจซ้ำเพื่อยืนยันความพร้อมของรถ')}
   const ins=latestInsp(head.id);
   if(!REQUIRE_INSPECTION||NQG(grp)){}
   else if(!ins)out.push('ยังไม่มีการตรวจสภาพรถโดย Safety');
@@ -1349,29 +1354,39 @@ const expOpts=()=>[...EXP_ITEMS,...new Set(DB.otherExp.map(r=>expNew(r.item)).fi
 ENT.otherExp={t:'ค่าใช้จ่ายอื่นๆ',fields:[req({k:'tripId',l:'เที่ยวงานขนส่ง',t:'s',full:true,opts:tripOpts}),{k:'docNo',l:'เลขที่เอกสารการโอน'},req({k:'item',l:'รายการค่าใช้จ่าย',t:'s',opts:expOpts}),
   req({k:'amount',l:'จำนวนเงิน',t:'n'}),req({k:'date',l:'วันที่แจ้งโอน',t:'d'}),req({k:'round',l:'รอบการโอน',t:'s',opts:ROUNDS}),req({k:'payer',l:'ผู้โอน/ผู้แจ้งโอน'}),{k:'detail',l:'รายละเอียดการโอน',t:'a'}],
   defaults:()=>({date:today(),round:roundNow(),payer:me()}),prep:(d,old,isNew,fl)=>{const t=g('trips',d.tripId);if(t&&!t.docReturned&&!isAdmin())return 'ต้องรับคืนเอกสารของเที่ยวนี้ก่อน จึงจะทำค่าใช้จ่ายได้';return costPrep(d,old,isNew,fl)}};
-ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','tailId','reporter','symptom','priority'],fields:[
+ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','tailId','driverId','reporter','symptom','priority'],fields:[
   req({k:'date',l:'วันที่แจ้งซ่อม',t:'d'}),req({k:'priority',l:'ความเร่งด่วน',t:'s',opts:['ปกติ','เร่งด่วน']}),
-  {k:'headId',l:'รถส่วนหัว',t:'s',opts:()=>DB.heads.map(h=>({v:h.id,l:h.plate}))},{k:'tailId',l:'รถส่วนหาง',t:'s',opts:O.tails},
-  req({k:'reporter',l:'ผู้แจ้งซ่อม'}),req({k:'symptom',l:'อาการ/สิ่งที่ต้องซ่อม',t:'a'}),
-  req({k:'status',l:'สถานะ',t:'s',opts:['แจ้งซ่อม','เข้าซ่อม','ซ่อมเสร็จ','ยกเลิก']}),{k:'enterDate',l:'วันที่เข้าซ่อม',t:'d'},{k:'shop',l:'อู่/ผู้ซ่อม'},
+  {k:'headId',l:'รถส่วนหัว',t:'s',opts:()=>DB.heads.map(h=>({v:h.id,l:h.plate})),on:f=>{const h=g('heads',f.get('headId'));if(h){if(h.driverId&&(g('drivers',h.driverId)||{}).status==='ปฏิบัติงาน')f.set('driverId',h.driverId);if(h.tailId&&!f.get('tailId'))f.set('tailId',h.tailId)}}},{k:'tailId',l:'รถส่วนหาง',t:'s',opts:O.tails},
+  {k:'driverId',l:'พนักงานขับรถ (เฉพาะสถานะปฏิบัติงาน)',t:'s',full:true,opts:()=>DB.drivers.filter(d=>d.status==='ปฏิบัติงาน').sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')).map(d=>({v:d.id,l:d.name}))},
+  req({k:'reporter',l:'ผู้แจ้งซ่อม'}),req({k:'symptom',l:'รายการซ่อมรายการแรก (รายการถัดไปเพิ่มได้ทีละรายการในปุ่ม "รายการซ่อม")',t:'a'}),
+  req({k:'status',l:'สถานะ',t:'s',opts:['แจ้งซ่อม','เข้าซ่อม','ซ่อมเสร็จ',REP_CLOSE_CARRY,'ยกเลิก']}),{k:'enterDate',l:'วันที่เข้าซ่อม',t:'d'},{k:'shop',l:'อู่/ผู้ซ่อม'},
   {k:'detail',l:'รายละเอียดการซ่อม',t:'a'},{k:'cost',l:'ค่าซ่อม (บาท)',t:'n'},{k:'doneDate',l:'วันที่ซ่อมเสร็จ',t:'d'}],
   defaults:()=>({date:today(),priority:'ปกติ',reporter:me(),status:'แจ้งซ่อม'}),
   prep(d,old,isNew){if(!d.headId&&!d.tailId)return 'กรุณาเลือกรถส่วนหัวหรือส่วนหางอย่างน้อย 1 รายการ';
     const h=g('heads',d.headId),t=g('tails',d.tailId);d.plates=[h&&h.plate,t&&t.plate].filter(Boolean).join(' / ');
-    if(isNew){d.repairNo=nextNo('RP','repairs','repairNo');d.status='แจ้งซ่อม'}return d}};
+    const dr=g('drivers',d.driverId);if(d.driverId&&(!dr||(dr.status!=='ปฏิบัติงาน'&&!(old&&old.driverId===d.driverId))))return 'พนักงานขับรถต้องมีสถานะปฏิบัติงาน';d.driverName=dr?dr.name:'';
+    if(isNew){d.repairNo=nextNo('RP','repairs','repairNo');d.status='แจ้งซ่อม';const ts=nowTs();
+      const first={id:uid(),text:String(d.symptom||'').trim(),status:'รอมอบหมาย',tech:'',by:me(),at:ts};
+      const cs=repCarry(d.headId,d.tailId);d.carryRefs=cs.map(x=>({rid:x.r.id,i:x.i}));
+      d.items=[...cs.map(x=>({...x.it,id:uid(),carriedFrom:x.r.repairNo,carriedAt:ts})),first];d.symptom=repSymptom(d.items)}
+    else if(old&&old.items){d.items=old.items;d.symptom=old.symptom;d.carryRefs=old.carryRefs}
+    return d},
+  async post(d,old){if(!old&&d.carryRefs&&d.carryRefs.length){for(const c of d.carryRefs){const r=g('repairs',c.rid);if(r&&r.items&&r.items[c.i]){const it=r.items.map((x,k)=>k===c.i?{...x,movedTo:d.repairNo}:x);await put('repairs',{...r,items:it})}}}}};
+const repSymptom=items=>(items||[]).map((x,i)=>(i+1)+'. '+x.text).join(' / ');
+const carryText=h=>{if(!h)return '';const c=repCarry(h.id,h.tailId);return c.length?c.map((x,n)=>(n+1)+'. '+x.it.text+' ('+x.r.repairNo+(x.it.tech?' · ช่าง '+x.it.tech:'')+')').join('\n'):'ไม่มีรายการค้างซ่อม'};
 const CHECKS=[['i1','ยางและล้อ'],['i2','ระบบเบรก'],['i3','ไฟและสัญญาณ'],['i4','น้ำมันเครื่อง/ระบบน้ำมัน'],['i5','อุปกรณ์ยึดสินค้า (โซ่/ผ้าใบ/ตัวล็อก)'],['i6','เอกสารรถ (ทะเบียน/พรบ./ภาษี)'],['i7','อุปกรณ์ฉุกเฉิน (ถังดับเพลิง/สามเหลี่ยม)'],['i8','ความพร้อมพนักงานขับรถ']];
-ENT.inspections={t:'ผลตรวจสภาพรถ',fields:[{k:'dtDisp',l:'วันที่-เวลาตรวจ (24 ชม.) · ระบบบันทึกให้ แก้ไขไม่ได้',t:'r'},{k:'inspDisp',l:'เจ้าหน้าที่ Safety ผู้ตรวจ (ผู้ที่ login) · แก้ไขไม่ได้',t:'r'},
-  req({k:'headId',l:'ทะเบียนรถส่วนหัว (ตามคิวที่สำนักงาน)',t:'s',full:true,opts:()=>DB.heads.filter(h=>h.active!==false).map(h=>({v:h.id,l:`${h.plate} · ${(g('drivers',h.driverId)||{}).name||'ไม่มีคนขับ'}`})),on:f=>{const i=headInfo(g('heads',f.get('headId')));f.set('tailDisp',i.tl);f.set('drvDisp',i.drv)}}),
+ENT.inspections={t:'ผลตรวจสภาพรถ',after:f=>{f.set('carryDisp',carryText(g('heads',f.get('headId'))))},fields:[{k:'dtDisp',l:'วันที่-เวลาตรวจ (24 ชม.) · ระบบบันทึกให้ แก้ไขไม่ได้',t:'r'},{k:'inspDisp',l:'เจ้าหน้าที่ Safety ผู้ตรวจ (ผู้ที่ login) · แก้ไขไม่ได้',t:'r'},
+  req({k:'headId',l:'ทะเบียนรถส่วนหัว (ตามคิวที่สำนักงาน)',t:'s',full:true,opts:()=>DB.heads.filter(h=>h.active!==false).map(h=>({v:h.id,l:`${h.plate} · ${(g('drivers',h.driverId)||{}).name||'ไม่มีคนขับ'}`})),on:f=>{const hh=g('heads',f.get('headId')),i=headInfo(hh);f.set('tailDisp',i.tl);f.set('drvDisp',i.drv);f.set('carryDisp',carryText(hh))}}),{k:'carryDisp',l:'รายการค้างซ่อมของรถคันนี้ (Safety ต้องตรวจซ้ำ)',t:'r',full:true},
   {k:'tailDisp',l:'ทะเบียนรถส่วนหาง (ผูกกับรถหัว แก้ไขไม่ได้)',t:'r'},{k:'drvDisp',l:'พนักงานขับรถ (ผูกกับรถหัว แก้ไขไม่ได้)',t:'r'},
-  ...CHECKS.map(([k,l])=>({k,l,t:'c'})),{k:'note',l:'หมายเหตุ/ข้อบกพร่องที่พบ (บังคับกรอกถ้ามีข้อใดถูกเอาติ๊กออก)',t:'a'}],
+  ...CHECKS.map(([k,l])=>({k,l,t:'c'})),{k:'carryOk',l:'ยืนยันตรวจซ้ำรายการค้างซ่อมแล้ว (ต้องติ๊กเมื่อรถมีรายการค้างซ่อม และผลตรวจ = พร้อม)',t:'c'},{k:'note',l:'หมายเหตุ/ข้อบกพร่องที่พบ (บังคับกรอกถ้ามีข้อใดถูกเอาติ๊กออก)',t:'a'}],
   defaults:()=>({dtDisp:fd(today())+' '+hhmm(),inspDisp:me(),...Object.fromEntries(CHECKS.map(([k])=>[k,true]))}),
-  load(v){const h=g('heads',v.headId),i=headInfo(h);if(v.date)v.dtDisp=fd(v.date)+' '+(v.time||'');v.inspDisp=v.inspector||me();v.tailDisp=i.tl;v.drvDisp=i.drv},
+  load(v){const h=g('heads',v.headId),i=headInfo(h);if(v.date)v.dtDisp=fd(v.date)+' '+(v.time||'');v.inspDisp=v.inspector||me();v.tailDisp=i.tl;v.drvDisp=i.drv;v.carryDisp=carryText(h)},
   prep(d,old,isNew){const h=g('heads',d.headId),t=g('tails',h?h.tailId:'');if(!h)return 'กรุณาเลือกทะเบียนรถส่วนหัว';
     d.date=old?old.date:today();d.time=old?(old.time||''):hhmm();d.inspector=old?old.inspector:me();
-    d.tailId=h.tailId||'';d.driverId=h.driverId||'';d.driverName=(g('drivers',h.driverId)||{}).name||'';delete d.dtDisp;delete d.inspDisp;delete d.tailDisp;delete d.drvDisp;
+    d.tailId=h.tailId||'';d.driverId=h.driverId||'';d.driverName=(g('drivers',h.driverId)||{}).name||'';delete d.dtDisp;delete d.inspDisp;delete d.tailDisp;delete d.drvDisp;delete d.carryDisp;
     d.headPlate=h?h.plate:'';d.tailPlate=t?t.plate:'';
     {const bad=CHECKS.filter(([k])=>!d[k]);if(bad.length&&!String(d.note||'').trim())return 'มีข้อที่ไม่ผ่าน ('+bad.map(([,l])=>l).join(', ')+') กรุณาระบุหมายเหตุอธิบายข้อบกพร่องที่พบ'}
-    d.result=CHECKS.every(([k])=>d[k])?'พร้อม':'ไม่พร้อม';d._mkRepair=isNew&&d.result!=='พร้อม';delete d.autoRepair;return d},
+    d.result=CHECKS.every(([k])=>d[k])?'พร้อม':'ไม่พร้อม';{const cp=carryPending(h.id,h.tailId);if(d.result==='พร้อม'&&cp.length&&!d.carryOk)return 'รถคันนี้มีรายการค้างซ่อม '+cp.length+' รายการ ต้องตรวจซ้ำและติ๊กยืนยันก่อนบันทึกผล "พร้อม"';d.carryOk=!!d.carryOk&&d.result==='พร้อม'}d._mkRepair=isNew&&d.result!=='พร้อม';delete d.autoRepair;return d},
   async post(d){if(d._mkRepair){const bad=CHECKS.filter(([k])=>!d[k]).map(([,l])=>l).join(', ');
     await put('repairs',{id:uid(),repairNo:nextNo('RP','repairs','repairNo'),date:d.date,priority:'ปกติ',headId:d.headId,tailId:d.tailId||'',plates:[d.headPlate,d.tailPlate].filter(Boolean).join(' / '),reporter:d.inspector,symptom:'Safety ตรวจไม่ผ่าน: '+bad+(d.note?' — '+d.note:''),status:'แจ้งซ่อม',by:me(),at:nowTs(),fromInspection:d.id});
     const x={...d};delete x._mkRepair;await put('inspections',x)}}};
@@ -2126,8 +2141,8 @@ const COLDEF={
  fuelTransfer:(wj)=>[...jc(wj),C('เลขที่เอกสารโอน',r=>r.docNo?esc(r.docNo):pill('รอบันทึก','warn'),{mono:true,x:r=>r.docNo||''}),D('วันที่แจ้งโอน','date'),T('รอบ','round'),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงินโอน','amount'),T('ผู้แจ้งโอน','payer'),T('รายละเอียด','detail')],
  fuelPO:(wj)=>[...jc(wj),C('เลขที่สั่งเติม VC',r=>r.poNo?esc(r.poNo):pill('รอบันทึก','warn'),{mono:true,x:r=>r.poNo||''}),D('วันที่','date'),T('สถานีบริการ','station'),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงิน','amount'),T('ผู้สั่งเติม','orderer'),POD_COL,T('รายละเอียด','detail')],
  otherExp:(wj)=>[...jc(wj),C('เลขที่เอกสาร',r=>r.docNo?esc(r.docNo):'',{mono:true,x:r=>r.docNo||''}),T('รายการ','item'),D('วันที่แจ้งโอน','date'),T('รอบ','round'),N('จำนวนเงิน','amount'),T('ผู้โอน','payer'),C('ผู้ทำค่าใช้จ่าย / วันเวลา',r=>r.by?`<div>${esc(r.by)}</div><div class="sub">${fdt(r.at)}</div>`:'—',{x:r=>r.by?r.by+' '+fdt(r.at):''}),T('รายละเอียด','detail')],
- repairs:()=>[T('เลขที่ซ่อม','repairNo',{mono:true}),D('วันที่แจ้ง','date'),T('ทะเบียน','plates',{mono:true}),T('อาการ','symptom'),ST('เร่งด่วน',r=>r.priority==='เร่งด่วน'?['เร่งด่วน','bad']:['ปกติ','mute']),
-   ST('สถานะ',r=>[r.status,r.status==='แจ้งซ่อม'?'warn':r.status==='เข้าซ่อม'?'info':r.status==='ซ่อมเสร็จ'?'ok':'mute']),D('เข้าซ่อม','enterDate'),T('อู่/ผู้ซ่อม','shop'),T('รายละเอียดการซ่อม','detail'),N('ค่าซ่อม','cost'),D('ซ่อมเสร็จ','doneDate'),T('ผู้แจ้ง','reporter')],
+ repairs:()=>[T('เลขที่ซ่อม','repairNo',{mono:true}),D('วันที่แจ้ง','date'),T('ทะเบียน','plates',{mono:true}),C('รายการซ่อม',r=>{const it=r.items||[];return it.length?`<div>${esc(it.length)} รายการ · เรียบร้อย ${it.filter(x=>x.status==='แก้ไขเรียบร้อย').length}</div><div class="sub">${esc(r.symptom||'')}</div>`:esc(r.symptom||'')},{keep:true,x:r=>r.symptom||''}),T('พนักงานขับรถ','driverName'),ST('เร่งด่วน',r=>r.priority==='เร่งด่วน'?['เร่งด่วน','bad']:['ปกติ','mute']),
+   ST('สถานะ',r=>[r.status,r.status==='แจ้งซ่อม'?'warn':r.status==='เข้าซ่อม'?'info':r.status==='ซ่อมเสร็จ'?'ok':r.status===REP_CLOSE_CARRY?'bad':'mute']),D('เข้าซ่อม','enterDate'),T('อู่/ผู้ซ่อม','shop'),T('รายละเอียดการซ่อม','detail'),N('ค่าซ่อม','cost'),D('ซ่อมเสร็จ','doneDate'),C('ผู้แจ้ง / วันเวลา',r=>`<div>${esc(r.reporter||'')}</div><div class="sub">${esc(fdt(r.at))}</div>`,{x:r=>(r.reporter||'')+' '+fdt(r.at)})],
  inspections:()=>[C('วันที่-เวลาตรวจ',r=>`<div>${esc(fd(r.date))}</div><div class="sub">${esc(r.time||'—')}</div>`,{x:r=>fd(r.date)+' '+(r.time||'')}),T('รถหัว','headPlate',{mono:true}),T('รถหาง','tailPlate',{mono:true}),T('พนักงานขับรถ','driverName'),T('ผู้ตรวจ (Safety)','inspector'),
    C('ข้อที่ไม่ผ่าน',r=>{const v=CHECKS.filter(([k])=>!r[k]).map(([,l])=>l).join(', ');return v?`<span class="trunc" title="${esc(v)}">${esc(v)}</span>`:'—'},{x:r=>CHECKS.filter(([k])=>!r[k]).map(([,l])=>l).join(', ')}),
    ST('ผลตรวจ',r=>r.result==='พร้อม'?['พร้อม','ok']:['ไม่พร้อม','bad']),C('ใช้ปล่อยรถ',r=>r.usedJobNo?esc(r.usedJobNo):(r.result==='พร้อม'?pill('ยังไม่ใช้','info'):'—'),{x:r=>r.usedJobNo||''}),T('หมายเหตุ','note')],
@@ -2973,13 +2988,40 @@ reg('mt-board','ความพร้อมรถ','shield',['dispatch','clerk',
   bulk:[{l:'บันทึกผลตรวจสภาพ',i:'shield',roles:['safety'],fn:ids=>{if(ids.length!==1){toast('เลือกรถ 1 คัน');return}CTX.group=null;formFor('inspections',null,{headId:ids[0]})}},
         {l:'แจ้งซ่อม',i:'wrench',roles:['dispatch','clerk','safety','maint','track','hr'],fn:ids=>{if(ids.length!==1){toast('เลือกรถ 1 คัน');return}formFor('repairs',null,{headId:ids[0]})}}],
   sort:(a,b)=>a.h.plate.localeCompare(b.h.plate)}));
+/* รายการซ่อมทีละรายการ: มอบหมายช่าง / สถานะ / บันทึกผู้แจ้ง วันเวลา */
+const techOpts=()=>DB.users.filter(u=>u.active!==false&&(u.roles||[]).includes('maint')).map(u=>u.name||u.username);
+function repItemsOv(id,addOpen){const r=g('repairs',id);if(!r)return;const open=OPEN_REPAIR.includes(r.status),canAdd=open&&can('dispatch','clerk','safety','maint','track','hr'),canWork=open&&can('maint'),items=r.items||[];
+  let el=document.getElementById('repov');if(!el){el=document.createElement('div');el.id='repov';el.className='ov';el.addEventListener('click',e=>{if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)}
+  const tk=techOpts();
+  const card=(it,i)=>`<div class="dv-card" style="margin-bottom:10px"><div class="dv-jh"><b>รายการที่ ${i+1}</b>${pill(it.status,it.status==='แก้ไขเรียบร้อย'?'ok':it.status==='รอมอบหมาย'?'warn':'info')}</div>
+    <p style="margin:6px 0;white-space:pre-wrap">${esc(it.text)}</p>${it.carriedFrom?`<div class="sub">ยกมาจากรายการค้างซ่อมใบ ${esc(it.carriedFrom)}</div>`:''}
+    <div class="dv-kv">${dvKv('ช่างผู้รับผิดชอบ',esc(it.tech||'—'))}${dvKv('ผู้บันทึกรายการ / วันเวลา',esc(it.by||'')+' · '+esc(fdt(it.at)))}${it.assignedAt?dvKv('มอบหมายโดย / วันเวลา',esc(it.assignedBy||'')+' · '+esc(fdt(it.assignedAt))):''}${it.doneAt?dvKv('แก้ไขเรียบร้อยโดย / วันเวลา',esc(it.doneBy||'')+' · '+esc(fdt(it.doneAt))):''}${it.movedTo?dvKv('ย้ายไปใบซ่อม',esc(it.movedTo)):''}</div>
+    ${canWork?`<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label class="sub">ช่างผู้รับผิดชอบ<select data-in="ri" data-id="${esc(id)}" data-i="${i}" data-f="tech"><option value="">— เลือกช่าง —</option>${[...new Set([...tk,it.tech].filter(Boolean))].map(n=>`<option ${n===it.tech?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+    <label class="sub">สถานะงานซ่อม<select data-in="ri" data-id="${esc(id)}" data-i="${i}" data-f="status">${RI_ST.map(s=>`<option ${s===it.status?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>`:''}</div>`;
+  el.innerHTML=`<div class="md wide" role="dialog"><h3>รายการซ่อม · ${esc(r.repairNo)} · ${esc(r.plates||'')}</h3><div class="bd">
+    <div class="dv-kv" style="padding:0 0 10px">${dvKv('พนักงานขับรถ',esc(r.driverName||'—'))}${dvKv('ผู้แจ้งซ่อม / วันเวลา',esc(r.reporter||'')+' · '+esc(fdt(r.at)))}${dvKv('สถานะใบซ่อม',esc(r.status))}${dvKv('ความเร่งด่วน',esc(r.priority||'ปกติ'))}</div>
+    ${items.map(card).join('')||'<div class="empty">ยังไม่มีรายการซ่อม</div>'}
+    ${canAdd?(addOpen?`<div class="dv-card" style="border-style:dashed"><label class="sub">รายการซ่อมรายการที่ ${items.length+1}<textarea id="ri_text" rows="3" style="width:100%" placeholder="ระบุอาการ / สิ่งที่ต้องซ่อม"></textarea></label><div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" data-act="ri-save" data-id="${esc(id)}">บันทึกรายการ</button><button class="btn" data-act="ri-open" data-id="${esc(id)}">ยกเลิก</button></div></div>`:`<button class="btn pri" style="width:100%;justify-content:center" data-act="ri-new" data-id="${esc(id)}">${ic('plus',16)}เพิ่มรายการซ่อม</button>`):''}
+    ${!open?'<div class="sub">ใบซ่อมนี้ปิดแล้ว ไม่สามารถเพิ่มหรือแก้ไขรายการได้</div>':''}</div><div class="ft"><button class="btn" data-r="1">ปิด</button></div></div>`;
+  if(addOpen){const t=el.querySelector('#ri_text');if(t)t.focus()}}
+async function repItemSet(id,i,f,v){const r=g('repairs',id);if(!r||!r.items||!r.items[i]||!OPEN_REPAIR.includes(r.status))return;const ts=nowTs();const it={...r.items[i]};
+  if(f==='tech'){it.tech=v;if(v&&it.status==='รอมอบหมาย')it.status='มอบหมายงาน';if(v){it.assignedBy=me();it.assignedAt=ts}}
+  else{it.status=v;if(v==='แก้ไขเรียบร้อย'){it.doneBy=me();it.doneAt=ts}else{delete it.doneBy;delete it.doneAt}if(v==='มอบหมายงาน'&&!it.tech){toast('กรุณาเลือกช่างก่อน');return repItemsOv(id)}}
+  it.updBy=me();it.updAt=ts;const items=r.items.map((x,k)=>k===i?it:x);
+  await put('repairs',{...r,items,status:r.status==='แจ้งซ่อม'&&(it.status==='อยู่ระหว่างซ่อม')?'เข้าซ่อม':r.status,enterDate:r.enterDate||(it.status==='อยู่ระหว่างซ่อม'?today():r.enterDate)});repItemsOv(id)}
+async function repItemAdd(id){const r=g('repairs',id),tx=document.getElementById('ri_text');const v=String(tx&&tx.value||'').trim();if(!v){toast('กรุณากรอกรายการซ่อม');return}
+  if(!r||!OPEN_REPAIR.includes(r.status))return;const items=[...(r.items||[]),{id:uid(),text:v,status:'รอมอบหมาย',tech:'',by:me(),at:nowTs()}];
+  await put('repairs',{...r,items,symptom:repSymptom(items)});repItemsOv(id)}
 reg('mt-repair','งานซ่อมบำรุง','wrench',['dispatch','clerk','safety','maint','hr','track'],()=>listTable({key:'repairs',col:'repairs',rows:()=>DB.repairs,cols:COLDEF.repairs(),dateF:r=>r.date,text:TEXT,
-  add:{roles:['dispatch','clerk','safety','maint','track','hr'],label:'แจ้งซ่อม',fn:()=>formFor('repairs')},reqRoles:['maint'],acts:[{l:'ใบแจ้งซ่อม (พิมพ์ / PDF)',i:'printer',fn:r=>savePdf('ใบแจ้งซ่อม '+r.repairNo,repairSheetHtml(r),false)}],
+  add:{roles:['dispatch','clerk','safety','maint','track','hr'],label:'แจ้งซ่อม',fn:()=>formFor('repairs')},reqRoles:['maint'],acts:[{l:'รายการซ่อม / มอบหมายช่าง',i:'wrench',fn:r=>repItemsOv(r.id)},{l:'ใบแจ้งซ่อม (พิมพ์ / PDF)',i:'printer',fn:r=>savePdf('ใบแจ้งซ่อม '+r.repairNo,repairSheetHtml(r),false)}],
   note:'ขั้นตอน: แจ้งซ่อม → รับเข้าซ่อม → บันทึกรายละเอียด → ซ่อมเสร็จ (เลือกใบซ่อมแล้วกดปุ่มด้านล่าง)',
   bulk:[{l:'รับเข้าซ่อม',i:'wrench',roles:['maint'],fn:ids=>reasonForm('รับเข้าซ่อม',[{k:'d',l:'วันที่เข้าซ่อม',t:'d',req:true},{k:'shop',l:'อู่/ผู้ซ่อม',req:true}],async v=>{for(const id of ids){const r=g('repairs',id);if(r&&r.status==='แจ้งซ่อม')await put('repairs',{...r,status:'เข้าซ่อม',enterDate:v.d,shop:v.shop})}})},
         {l:'บันทึกรายละเอียด / ซ่อมเสร็จ',i:'check',roles:['maint'],fn:ids=>{if(ids.length!==1){toast('เลือกใบซ่อม 1 รายการ');return}const r=g('repairs',ids[0]);
           return openForm({title:'รายละเอียดการซ่อม '+r.repairNo,vals:{detail:r.detail,cost:r.cost,doneDate:today(),shop:r.shop,fin:false},fields:[{k:'shop',l:'อู่/ผู้ซ่อม'},{k:'cost',l:'ค่าซ่อม (บาท)',t:'n'},{k:'detail',l:'รายละเอียดการซ่อม/อะไหล่ที่เปลี่ยน',t:'a',req:true},{k:'doneDate',l:'วันที่ซ่อมเสร็จ',t:'d'},{k:'fin',l:'ซ่อมเสร็จแล้ว (ปลดสถานะรถ)',t:'c'}],
-            submit:async v=>{if(r.status==='ยกเลิก')return 'ใบซ่อมนี้ถูกยกเลิกแล้ว';await put('repairs',{...r,detail:v.detail,cost:v.cost,shop:v.shop,enterDate:r.enterDate||today(),status:v.fin?'ซ่อมเสร็จ':'เข้าซ่อม',doneDate:v.fin?(v.doneDate||today()):'',doneBy:v.fin?me():'',doneTs:v.fin?Date.now():null})}})}},
+            submit:async v=>{if(r.status==='ยกเลิก'||r.status===REP_CLOSE_CARRY)return 'ใบซ่อมนี้ปิดหรือถูกยกเลิกแล้ว';{const un=(r.items||[]).filter(x=>x.status!=='แก้ไขเรียบร้อย').length;if(v.fin&&un)return 'ยังมีรายการซ่อมที่ไม่เรียบร้อย '+un+' รายการ — ให้แก้ไขรายการให้เรียบร้อย หรือใช้ปุ่ม "ปิดซ่อม (มีรายการค้าง)"'}await put('repairs',{...r,detail:v.detail,cost:v.cost,shop:v.shop,enterDate:r.enterDate||today(),status:v.fin?'ซ่อมเสร็จ':'เข้าซ่อม',doneDate:v.fin?(v.doneDate||today()):'',doneBy:v.fin?me():'',doneTs:v.fin?Date.now():null})}})}},
+        {l:'ปิดซ่อม (มีรายการค้าง)',i:'flag',roles:['maint'],fn:async ids=>{if(ids.length!==1){toast('เลือกใบซ่อม 1 รายการ');return}const r=g('repairs',ids[0]);if(!r||!OPEN_REPAIR.includes(r.status)){toast('ใบซ่อมนี้ปิดแล้ว');return}
+          const un=(r.items||[]).filter(x=>x.status!=='แก้ไขเรียบร้อย');if(!un.length){toast('ไม่มีรายการค้าง ใช้ "บันทึกรายละเอียด / ซ่อมเสร็จ" แทน');return}
+          if(await confirmBox('ปิดซ่อมใบ '+r.repairNo+' โดยมีรายการค้าง '+un.length+' รายการ? รายการที่ยังไม่เรียบร้อยจะเป็น "รายการค้างซ่อม" ของรถทะเบียน '+(r.plates||'')+' ยกไปรอบหน้า และ Safety ต้องตรวจซ้ำเพื่อยืนยันความพร้อมก่อนปล่อยรถ','ปิดซ่อมแบบมีรายการค้าง')){await put('repairs',{...r,status:REP_CLOSE_CARRY,closedAt:nowTs(),closedTs:Date.now(),closedBy:me(),doneDate:today()});toast('ปิดซ่อมแล้ว มีรายการค้าง '+un.length+' รายการ')}}},
         {l:'ยกเลิกใบซ่อม',i:'x',roles:['maint'],cls:'danger',fn:async ids=>{if(await confirmBox('ยกเลิกใบซ่อมที่เลือก?','ยกเลิกใบซ่อม',true)){for(const id of ids){const r=g('repairs',id);if(r)await put('repairs',{...r,status:'ยกเลิก'})}}}}]}));
 reg('mt-insp','ตรวจสภาพรถ (Safety)','shield',['safety','dispatch','clerk','maint','hr','track'],()=>listTable({key:'insp',col:'inspections',rows:()=>DB.inspections,cols:COLDEF.inspections(),dateF:r=>r.date,text:TEXT,
   add:{roles:['safety'],label:'บันทึกผลตรวจสภาพรถ',fn:()=>formFor('inspections')},reqRoles:['safety'],note:'ผลตรวจ "พร้อม" ใช้ปล่อยรถได้ 1 Job ต่อ 1 ครั้งที่ตรวจ'}));
@@ -4536,6 +4578,7 @@ const ACT={
  tg(b){const k=b.dataset.k;const cur=b.closest('.grp').classList.contains('open');if(DESK())S.dd=cur?null:k;else S.open[k]=!cur;$('#nav').innerHTML=navHtml();navFit();return 'skip'},
  tab(b){S.tab[b.dataset.t]=b.dataset.v},
  side(){$('#side').classList.toggle('show');return 'skip'},
+ 'ri-open'(b){repItemsOv(b.dataset.id);return 'skip'},'ri-new'(b){repItemsOv(b.dataset.id,true);return 'skip'},'ri-save'(b){repItemAdd(b.dataset.id);return 'skip'},
  'drv-more'(){S.dvN=(S.dvN||20)+20},'fb-new'(){fbNew();return 'skip'},
  logout(){logAccess('ออกจากระบบ').finally(cloudSignOut);ME=null;sset('tms_uid',null);$('#root').dataset.mode='';location.hash='';S.page='dash';},
  async chpw(){await openForm({title:'เปลี่ยนรหัสผ่าน',icon:'key',fields:[{k:'o',l:'รหัสผ่านเดิม',t:'p',req:true},{k:'n',l:'รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)',t:'p',req:true},{k:'c',l:'ยืนยันรหัสผ่านใหม่',t:'p',req:true}],
@@ -4613,6 +4656,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
   if(t.dataset.in==='ps'){S.ps[t.dataset.k]=+t.value||10;S.pg[t.dataset.k]=1;renderMain();return}
   if(t.dataset.in==='fs'){S.fs[t.dataset.k]=t.value;S.pg[t.dataset.k.replace('#2','')]=1;renderMain();return}
   if(t.dataset.in==='sel'){S.tab[t.dataset.t]=t.value;renderMain()}
+  if(t.dataset.in==='ri'){repItemSet(t.dataset.id,+t.dataset.i,t.dataset.f,t.value);return}
   if(t.dataset.in==='dvm'){S.dvM=t.value;renderMain()}
   if(t.dataset.in==='dvas'){S.dvAs=t.value;renderMain()}
 });
