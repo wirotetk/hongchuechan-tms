@@ -456,7 +456,7 @@ function fieldHtml(fd,val,f){
     case 'p':return `<div class="${cls}">${lab}<input type="password" id="${id}" autocomplete="new-password" value="">${h}</div>`;
     default:{const dln=fd.list?'dl_'+(typeof fd.list==='function'?fd.list(f.v0||{}):fd.list):'';
       if(dln&&!fd.mask)return `<div class="${cls} combo sug">${lab}<input type="text" id="${id}" value="${esc(val)}" data-sug="${dln}" autocomplete="off" placeholder="${esc(fd.ph||'พิมพ์ค้นหา หรือเลือกจากรายการ')}"><div class="cp" hidden><div class="cl"></div></div>${h}</div>`
-      return `<div class="${cls}">${lab}<input type="text" id="${id}" value="${esc(val)}" ${fd.list?`list="dl_${typeof fd.list==='function'?fd.list(f.v0||{}):fd.list}"`:''} placeholder="${esc(fd.ph||'')}"${fd.mask?` data-mask="${fd.mask}" inputmode="numeric" maxlength="${fd.mask==='tel'?16:13}" autocomplete="off"`:''}>${h}</div>`}
+      return `<div class="${cls}">${lab}<input type="text" id="${id}" value="${esc(val)}" ${fd.list?`list="dl_${typeof fd.list==='function'?fd.list(f.v0||{}):fd.list}"`:''} placeholder="${esc(fd.ph||'')}"${fd.ro?' readonly tabindex="-1" style="background:rgba(127,127,127,.12);cursor:not-allowed"':''}${fd.mask?` data-mask="${fd.mask}" inputmode="numeric" maxlength="${fd.mask==='tel'?16:13}" autocomplete="off"`:''}>${h}</div>`}
   }
 }
 function openForm(o){
@@ -1358,7 +1358,7 @@ ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','
   req({k:'date',l:'วันที่แจ้งซ่อม',t:'d'}),req({k:'priority',l:'ความเร่งด่วน',t:'s',opts:['ปกติ','เร่งด่วน']}),
   {k:'headId',l:'รถส่วนหัว',t:'s',opts:()=>DB.heads.map(h=>({v:h.id,l:h.plate})),on:f=>{const h=g('heads',f.get('headId'));if(h){if(h.driverId&&(g('drivers',h.driverId)||{}).status==='ปฏิบัติงาน')f.set('driverId',h.driverId);if(h.tailId&&!f.get('tailId'))f.set('tailId',h.tailId)}}},{k:'tailId',l:'รถส่วนหาง',t:'s',opts:O.tails},
   {k:'driverId',l:'พนักงานขับรถ (เฉพาะสถานะปฏิบัติงาน)',t:'s',full:true,opts:()=>DB.drivers.filter(d=>d.status==='ปฏิบัติงาน').sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')).map(d=>({v:d.id,l:d.name}))},
-  req({k:'reporter',l:'ผู้แจ้งซ่อม'}),req({k:'symptom',l:'รายการซ่อมรายการที่ 1',t:'a'}),{k:'item2',l:'รายการซ่อมรายการที่ 2',t:'a'},{k:'item3',l:'รายการซ่อมรายการที่ 3',t:'a'},{k:'item4',l:'รายการซ่อมรายการที่ 4',t:'a'},{k:'item5',l:'รายการซ่อมรายการที่ 5',t:'a'},{k:'item6',l:'รายการซ่อมรายการที่ 6',t:'a'},{k:'item7',l:'รายการซ่อมรายการที่ 7',t:'a'},{k:'item8',l:'รายการซ่อมรายการที่ 8',t:'a'},
+  req({k:'reporter',l:'ผู้แจ้งซ่อม',ro:true}),req({k:'symptom',l:'รายการซ่อมรายการที่ 1',t:'a'}),{k:'item2',l:'รายการซ่อมรายการที่ 2',t:'a'},{k:'item3',l:'รายการซ่อมรายการที่ 3',t:'a'},{k:'item4',l:'รายการซ่อมรายการที่ 4',t:'a'},{k:'item5',l:'รายการซ่อมรายการที่ 5',t:'a'},{k:'item6',l:'รายการซ่อมรายการที่ 6',t:'a'},{k:'item7',l:'รายการซ่อมรายการที่ 7',t:'a'},{k:'item8',l:'รายการซ่อมรายการที่ 8',t:'a'},
   req({k:'status',l:'สถานะ',t:'s',opts:['แจ้งซ่อม','เข้าซ่อม','ซ่อมเสร็จ',REP_CLOSE_CARRY,'ยกเลิก']}),{k:'enterDate',l:'วันที่เข้าซ่อม',t:'d'},{k:'shop',l:'อู่/ผู้ซ่อม'},
   {k:'detail',l:'รายละเอียดการซ่อม',t:'a'},{k:'cost',l:'ค่าซ่อม (บาท)',t:'n'},{k:'doneDate',l:'วันที่ซ่อมเสร็จ',t:'d'}],
   defaults:()=>({date:today(),priority:'ปกติ',reporter:me(),status:'แจ้งซ่อม'}),
