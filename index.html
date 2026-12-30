@@ -1354,11 +1354,11 @@ const expOpts=()=>[...EXP_ITEMS,...new Set(DB.otherExp.map(r=>expNew(r.item)).fi
 ENT.otherExp={t:'ค่าใช้จ่ายอื่นๆ',fields:[req({k:'tripId',l:'เที่ยวงานขนส่ง',t:'s',full:true,opts:tripOpts}),{k:'docNo',l:'เลขที่เอกสารการโอน'},req({k:'item',l:'รายการค่าใช้จ่าย',t:'s',opts:expOpts}),
   req({k:'amount',l:'จำนวนเงิน',t:'n'}),req({k:'date',l:'วันที่แจ้งโอน',t:'d'}),req({k:'round',l:'รอบการโอน',t:'s',opts:ROUNDS}),req({k:'payer',l:'ผู้โอน/ผู้แจ้งโอน'}),{k:'detail',l:'รายละเอียดการโอน',t:'a'}],
   defaults:()=>({date:today(),round:roundNow(),payer:me()}),prep:(d,old,isNew,fl)=>{const t=g('trips',d.tripId);if(t&&!t.docReturned&&!isAdmin())return 'ต้องรับคืนเอกสารของเที่ยวนี้ก่อน จึงจะทำค่าใช้จ่ายได้';return costPrep(d,old,isNew,fl)}};
-ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','tailId','driverId','reporter','symptom','priority'],fields:[
+ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','tailId','driverId','reporter','symptom','item2','item3','item4','item5','item6','item7','item8','priority'],after:f=>repFormItems(f),fields:[
   req({k:'date',l:'วันที่แจ้งซ่อม',t:'d'}),req({k:'priority',l:'ความเร่งด่วน',t:'s',opts:['ปกติ','เร่งด่วน']}),
   {k:'headId',l:'รถส่วนหัว',t:'s',opts:()=>DB.heads.map(h=>({v:h.id,l:h.plate})),on:f=>{const h=g('heads',f.get('headId'));if(h){if(h.driverId&&(g('drivers',h.driverId)||{}).status==='ปฏิบัติงาน')f.set('driverId',h.driverId);if(h.tailId&&!f.get('tailId'))f.set('tailId',h.tailId)}}},{k:'tailId',l:'รถส่วนหาง',t:'s',opts:O.tails},
   {k:'driverId',l:'พนักงานขับรถ (เฉพาะสถานะปฏิบัติงาน)',t:'s',full:true,opts:()=>DB.drivers.filter(d=>d.status==='ปฏิบัติงาน').sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')).map(d=>({v:d.id,l:d.name}))},
-  req({k:'reporter',l:'ผู้แจ้งซ่อม'}),req({k:'symptom',l:'รายการซ่อมรายการแรก (รายการถัดไปเพิ่มได้ทีละรายการในปุ่ม "รายการซ่อม")',t:'a'}),
+  req({k:'reporter',l:'ผู้แจ้งซ่อม'}),req({k:'symptom',l:'รายการซ่อมรายการที่ 1',t:'a'}),{k:'item2',l:'รายการซ่อมรายการที่ 2',t:'a'},{k:'item3',l:'รายการซ่อมรายการที่ 3',t:'a'},{k:'item4',l:'รายการซ่อมรายการที่ 4',t:'a'},{k:'item5',l:'รายการซ่อมรายการที่ 5',t:'a'},{k:'item6',l:'รายการซ่อมรายการที่ 6',t:'a'},{k:'item7',l:'รายการซ่อมรายการที่ 7',t:'a'},{k:'item8',l:'รายการซ่อมรายการที่ 8',t:'a'},
   req({k:'status',l:'สถานะ',t:'s',opts:['แจ้งซ่อม','เข้าซ่อม','ซ่อมเสร็จ',REP_CLOSE_CARRY,'ยกเลิก']}),{k:'enterDate',l:'วันที่เข้าซ่อม',t:'d'},{k:'shop',l:'อู่/ผู้ซ่อม'},
   {k:'detail',l:'รายละเอียดการซ่อม',t:'a'},{k:'cost',l:'ค่าซ่อม (บาท)',t:'n'},{k:'doneDate',l:'วันที่ซ่อมเสร็จ',t:'d'}],
   defaults:()=>({date:today(),priority:'ปกติ',reporter:me(),status:'แจ้งซ่อม'}),
@@ -1366,12 +1366,18 @@ ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','
     const h=g('heads',d.headId),t=g('tails',d.tailId);d.plates=[h&&h.plate,t&&t.plate].filter(Boolean).join(' / ');
     const dr=g('drivers',d.driverId);if(d.driverId&&(!dr||(dr.status!=='ปฏิบัติงาน'&&!(old&&old.driverId===d.driverId))))return 'พนักงานขับรถต้องมีสถานะปฏิบัติงาน';d.driverName=dr?dr.name:'';
     if(isNew){d.repairNo=nextNo('RP','repairs','repairNo');d.status='แจ้งซ่อม';const ts=nowTs();
-      const first={id:uid(),text:String(d.symptom||'').trim(),status:'รอมอบหมาย',tech:'',by:me(),at:ts};
+      const mk=x=>({id:uid(),text:String(x||'').trim(),status:'รอมอบหมาย',tech:'',by:me(),at:ts});const first=mk(d.symptom),more=['item2','item3','item4','item5','item6','item7','item8'].map(k=>d[k]).filter(x=>String(x||'').trim()).map(mk);
       const cs=repCarry(d.headId,d.tailId);d.carryRefs=cs.map(x=>({rid:x.r.id,i:x.i}));
-      d.items=[...cs.map(x=>({...x.it,id:uid(),carriedFrom:x.r.repairNo,carriedAt:ts})),first];d.symptom=repSymptom(d.items)}
+      d.items=[...cs.map(x=>({...x.it,id:uid(),carriedFrom:x.r.repairNo,carriedAt:ts})),first,...more];d.symptom=repSymptom(d.items)}
     else if(old&&old.items){d.items=old.items;d.symptom=old.symptom;d.carryRefs=old.carryRefs}
-    return d},
+    ['item2','item3','item4','item5','item6','item7','item8'].forEach(k=>delete d[k]);return d},
   async post(d,old){if(!old&&d.carryRefs&&d.carryRefs.length){for(const c of d.carryRefs){const r=g('repairs',c.rid);if(r&&r.items&&r.items[c.i]){const it=r.items.map((x,k)=>k===c.i?{...x,movedTo:d.repairNo}:x);await put('repairs',{...r,items:it})}}}}};
+const REP_IK=['item2','item3','item4','item5','item6','item7','item8'];
+function repFormItems(f){const isNew=!f.get('repairNo');REP_IK.forEach(k=>f.showField(k,false));const old=document.getElementById('rp_addbtn');if(old)old.remove();if(!isNew)return;
+  const sym=document.getElementById('f_symptom');if(!sym)return;let n=0;
+  const btn=document.createElement('button');btn.type='button';btn.id='rp_addbtn';btn.className='btn pri';btn.style.cssText='width:100%;justify-content:center;margin:6px 0';btn.textContent='+ เพิ่มรายการซ่อม';
+  const place=()=>{const last=n?document.getElementById('f_'+REP_IK[n-1]):sym;const w=last&&last.closest('.fg>div');if(w)w.after(btn);btn.hidden=n>=REP_IK.length};
+  btn.addEventListener('click',()=>{if(n>=REP_IK.length)return;f.showField(REP_IK[n],true);const t=document.getElementById('f_'+REP_IK[n]);n++;place();if(t)t.focus()});place()}
 const repSymptom=items=>(items||[]).map((x,i)=>(i+1)+'. '+x.text).join(' / ');
 const carryText=h=>{if(!h)return '';const c=repCarry(h.id,h.tailId);return c.length?c.map((x,n)=>(n+1)+'. '+x.it.text+' ('+x.r.repairNo+(x.it.tech?' · ช่าง '+x.it.tech:'')+')').join('\n'):'ไม่มีรายการค้างซ่อม'};
 const CHECKS=[['i1','ยางและล้อ'],['i2','ระบบเบรก'],['i3','ไฟและสัญญาณ'],['i4','น้ำมันเครื่อง/ระบบน้ำมัน'],['i5','อุปกรณ์ยึดสินค้า (โซ่/ผ้าใบ/ตัวล็อก)'],['i6','เอกสารรถ (ทะเบียน/พรบ./ภาษี)'],['i7','อุปกรณ์ฉุกเฉิน (ถังดับเพลิง/สามเหลี่ยม)'],['i8','ความพร้อมพนักงานขับรถ']];
