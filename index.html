@@ -3970,13 +3970,14 @@ function groupMenu(grp){
   return {k:'g_'+grp,t:gen?'กลุ่มงานขนส่งทั่วไป':'กลุ่ม'+gn,i:'truck',items};
 }
 /* ===== เมนูพนักงานขับรถ (ดูผ่านมือถือ เห็นเฉพาะข้อมูลของตนเอง) ===== */
-const myDrv=()=>g('drivers',ME&&ME.driverId);
+const myDrv=()=>ME&&isAdmin()&&!ME.driverId?g('drivers',S.dvAs):g('drivers',ME&&ME.driverId);
 const drvJobs=dr=>DB.jobs.filter(j=>j.driverId===dr.id);
 const drvTrips=dr=>DB.trips.filter(t=>!t.cancelled&&(t.driverId===dr.id||(!t.driverId&&(g('jobs',t.jobId)||{}).driverId===dr.id)));
 const DRV_PAGES=[['drv-dash','Dashboard','dash'],['drv-latest','เที่ยวล่าสุด','truck'],['drv-queue','คิว','clock'],['drv-history','ประวัติเที่ยว','list'],['drv-income','รายได้','wallet'],['drv-exp','ค่าใช้จ่ายอื่น','receipt'],['drv-block','Block','ban'],['drv-feedback','แนะนำติชม','flag']];
 const drvTabs=cur=>{const dr=myDrv();return `<nav class="dv-tabs" aria-label="เมนูพนักงานขับรถ">${DRV_PAGES.filter(p=>p[0]!=='drv-block'||(dr&&dr.blocked)).map(p=>`<a href="#${p[0]}" class="${p[0]===cur?'on':''}${p[0]==='drv-block'?' bad':''}">${esc(p[1])}</a>`).join('')}</nav>`};
-const drvWrap=(cur,fn)=>{const dr=myDrv();if(!dr)return '<div class="empty">บัญชีนี้ยังไม่ได้ผูกกับพนักงานขับรถ กรุณาติดต่อ Admin</div>';
-  return `<div class="dv">${drvTabs(cur)}<div class="dv-who"><b>${esc(dr.name)}</b><span>${dr.blocked?pill('ถูก Block รับงานปล่อยรถ','bad'):pill(dr.status||'ปฏิบัติงาน','ok')}</span></div>${dr.blocked&&cur!=='drv-block'&&cur!=='drv-dash'?`<a class="dv-alert" href="#drv-block">⚠ คุณถูก Block การรับงานปล่อยรถ — แตะเพื่อดูรายละเอียด</a>`:''}${fn(dr)}</div>`};
+const dvPick=()=>isAdmin()&&!ME.driverId?`<label class="dv-sel" style="background:var(--warn-bg);padding:10px;border-radius:10px">Admin: ดูในมุมมองของ<select data-in="dvas"><option value="">— เลือกพนักงานขับรถ —</option>${DB.drivers.filter(d=>d.status==='ปฏิบัติงาน').sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')).map(d=>`<option value="${esc(d.id)}" ${d.id===S.dvAs?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`:'';
+const drvWrap=(cur,fn)=>{const dr=myDrv();if(!dr)return `<div class="dv">${dvPick()}${isAdmin()?'<div class="empty">เลือกพนักงานขับรถด้านบนเพื่อตรวจสอบหน้าจอของพนักงานคนนั้น</div>':'<div class="empty">บัญชีนี้ยังไม่ได้ผูกกับพนักงานขับรถ กรุณาติดต่อ Admin</div>'}</div>`;
+  return `<div class="dv">${dvPick()}${drvTabs(cur)}<div class="dv-who"><b>${esc(dr.name)}</b><span>${dr.blocked?pill('ถูก Block รับงานปล่อยรถ','bad'):pill(dr.status||'ปฏิบัติงาน','ok')}</span></div>${dr.blocked&&cur!=='drv-block'&&cur!=='drv-dash'?`<a class="dv-alert" href="#drv-block">⚠ คุณถูก Block การรับงานปล่อยรถ — แตะเพื่อดูรายละเอียด</a>`:''}${fn(dr)}</div>`};
 const dvKv=(l,v,w)=>v==null||v===''?'':`<div class="${w?'w':''}"><span>${esc(l)}</span><b>${v}</b></div>`;
 const dvTripHtml=t=>{const st=tripStatus(t);return `<div class="dv-trip"><div class="dv-th"><span>เที่ยวที่ ${t.seq}</span>${typePill(t.type,t.group)}${pill(st[0],st[1])}</div>
   <div class="dv-kv">${dvKv('วันที่จัดงาน',esc(fdT(t.date,t.time)))}${dvKv('ลูกค้า',esc(t.customerName||'-'))}${dvKv('สินค้า',esc(t.product||'-'))}${dvKv('ต้นทาง → ปลายทาง',esc((t.origin||'-')+' → '+(t.dest||'-')),1)}${dvKv('กำหนดขึ้นสินค้า',esc(fdT(t.loadDate,t.loadTime))||'-')}${dvKv('กำหนดลงสินค้า',esc(fdT(t.unloadDate,t.unloadTime))||'-')}${dvKv('ทะเบียนหัว / หาง',esc(t.headPlate||'-')+' / '+esc(t.tailPlate||'-'))}${t.note?dvKv('หมายเหตุ',esc(t.note),1):''}</div></div>`};
@@ -4060,7 +4061,7 @@ const fbSt=s=>pill(s,s==='รอรับเรื่อง'?'warn':s==='แก�
 reg('drv-feedback','แนะนำติชม','flag',['driver'],()=>drvWrap('drv-feedback',dr=>{const mine=DB.feedback.filter(f=>f.driverId===dr.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   return `<button class="btn pri" style="width:100%;justify-content:center;padding:14px;font-size:16px" data-act="fb-new">${ic('plus',18)}แจ้งข้อมูลถึงฝ่ายบุคคล</button><h2 class="dv-h">เรื่องที่เคยแจ้ง (${mine.length})</h2>
   ${mine.map(f=>`<div class="dv-card"><div class="dv-jh"><b>${esc(f.type)} · ${esc(f.cat)}</b>${fbSt(f.status)}</div><div class="dv-sub">${esc(fdt(f.at))}</div><p style="white-space:pre-wrap">${esc(f.detail)}</p>${f.reply?`<div class="dv-reply"><span>ฝ่ายบุคคลตอบกลับ${f.handler?' · '+esc(f.handler):''}</span>${esc(f.reply)}</div>`:''}</div>`).join('')||'<div class="empty">ยังไม่เคยแจ้ง</div>'}`}));
-function fbNew(){const dr=myDrv();if(!dr)return;openForm({title:'แนะนำติชม / แจ้งฝ่ายบุคคล',icon:'flag',okText:'ส่งเรื่อง',vals:{type:FB_TYPES[0],cat:FB_CATS[0]},
+function fbNew(){const dr=myDrv();if(!dr)return;if(isAdmin()&&!ME.driverId){toast('Admin ดูตัวอย่างเท่านั้น ส่งเรื่องแทนพนักงานไม่ได้');return}openForm({title:'แนะนำติชม / แจ้งฝ่ายบุคคล',icon:'flag',okText:'ส่งเรื่อง',vals:{type:FB_TYPES[0],cat:FB_CATS[0]},
   fields:[req({k:'type',l:'ประเภท',t:'s',opts:FB_TYPES,full:true}),req({k:'cat',l:'หมวดเรื่อง',t:'s',opts:FB_CATS,full:true}),req({k:'detail',l:'รายละเอียด',t:'a',full:true})],
   submit:async v=>{if(!String(v.detail).trim())return 'กรุณากรอกรายละเอียด';await put('feedback',{id:uid(),at:nowTs(),date:today(),driverId:dr.id,driverName:dr.name,userId:ME.id,type:v.type,cat:v.cat,detail:String(v.detail).trim(),status:'รอรับเรื่อง',log:[]});toast('ส่งเรื่องถึงฝ่ายบุคคลแล้ว')}})}
 function fbHandle(id){const f=g('feedback',id);if(!f)return;openForm({title:'รับเรื่อง / ตอบกลับ · '+f.driverName,icon:'edit',okText:'บันทึก',intro:esc(f.type)+' · '+esc(f.cat)+'<br>'+esc(f.detail),vals:{status:f.status,reply:f.reply||''},
@@ -4114,7 +4115,7 @@ const MENU=[
    {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'hr-driveracct',t:'ตั้งค่าบัญชีพนักงานขับรถ',i:'users'},{id:'hr-drvchg',t:'เปลี่ยนพนักงานขับรถของ JOB',i:'user'},{id:'set-useract',t:'ประวัติการเข้าสู่ระบบ บันทึก-แก้ไขของผู้ใช้งาน',i:'edit'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'}]},
  {k:'drv',t:'พนักงานขับรถ',i:'truck',items:DRV_PAGES.map(x=>({id:x[0],t:{'drv-queue':'คิวที่สำนักงาน / นอกสถานที่','drv-block':'Block งานปล่อยรถ','drv-history':'ประวัติเที่ยวงานขนส่ง','drv-income':'รายได้เงินพนักงานขับรถ','drv-exp':'ค่าใช้จ่ายอื่นๆ','drv-latest':'เที่ยวงานขนส่งล่าสุด','drv-dash':'Dashboard'}[x[0]]||x[1],i:x[2]}))}
 ];
-function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(/^drv-/.test(it.id)){const dr=myDrv();return !!(ME&&ME.roles.includes('driver')&&dr&&(it.id!=='drv-block'||dr.blocked))}if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));return pageOk(it.id)}
+function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(/^drv-/.test(it.id)){const dr=myDrv();if(ME&&isAdmin()&&!ME.driverId)return it.id!=='drv-block'||!!(dr&&dr.blocked);return !!(ME&&ME.roles.includes('driver')&&dr&&(it.id!=='drv-block'||dr.blocked))}if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));return pageOk(it.id)}
 function pruneMenu(items){return items.map(m=>m.items?{...m,items:pruneMenu(m.items)}:m).filter(m=>m.items?m.items.length:itemVisible(m))}
 const DESK=()=>matchMedia('(min-width:901px)').matches;
 function navHtml(){
@@ -4613,6 +4614,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
   if(t.dataset.in==='fs'){S.fs[t.dataset.k]=t.value;S.pg[t.dataset.k.replace('#2','')]=1;renderMain();return}
   if(t.dataset.in==='sel'){S.tab[t.dataset.t]=t.value;renderMain()}
   if(t.dataset.in==='dvm'){S.dvM=t.value;renderMain()}
+  if(t.dataset.in==='dvas'){S.dvAs=t.value;renderMain()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){S.q[t.dataset.k]=t.value;S.pg[t.dataset.k]=1;renderMain()}});
 document.addEventListener('submit',async e=>{
