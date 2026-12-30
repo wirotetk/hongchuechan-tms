@@ -214,6 +214,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .dv-tabs a{padding:12px 8px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 .dv-tabs a.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.dv-tabs a.bad{border-color:var(--bad);color:var(--bad)}
 .dv{overflow-x:hidden;overflow-wrap:anywhere}
+html.nozoom,html.nozoom body,html.nozoom #main,html.nozoom .dv{touch-action:pan-y;overflow-x:hidden;overscroll-behavior-x:none}
+html.nozoom input,html.nozoom select,html.nozoom textarea{font-size:16px}
 .dv-fuel{border:2px solid var(--accent);border-radius:12px;padding:12px;margin:10px 0;background:var(--panel)}.dv-fuel h3{margin:0 0 8px;font-size:18px}
 .dv-rate{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.dv-rate>div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.dv-rate span{display:block;font-size:12px;color:var(--mute)}.dv-rate b{font-size:24px;display:block}.dv-rate small{color:var(--mute)}.dv-rate .ok b{color:var(--ok)}.dv-rate .bad b{color:var(--bad)}
 .dv-fp{border-top:1px dashed var(--line);padding:10px 0}.dv-fl{font-size:13px;color:var(--mute);font-weight:600}.dv-fs{font-size:22px;font-weight:700}.dv-fn{font-size:28px;font-weight:700}.dv-fn small{font-size:15px;font-weight:500;color:var(--mute)}.dv-dt{background:var(--bg);border-radius:8px;padding:8px;margin-top:6px;white-space:pre-wrap}
@@ -4346,12 +4348,22 @@ function pageDef(id){
 let _fixCust=false;
 let _fixDrv=false;
 function fixTripCust(){if(!_fixDrv&&DB.trips.length){_fixDrv=true;DB.trips.filter(t=>!t.driverId&&t.driverName).forEach(t=>{const j=g('jobs',t.jobId);const d=DB.drivers.find(x=>x.name===t.driverName)||(j&&j.driverName===t.driverName?g('drivers',j.driverId):null);if(d)put('trips',{...t,driverId:d.id})})}DB.travelPay.filter(x=>x.kind==='เงินขากลับ').forEach(x=>put('travelPay',{...x,kind:'เงินข้ามลาว'}));DB.heads.filter(h=>!(h.groups&&h.groups.length)&&h.group&&h.group!=='all').forEach(h=>put('heads',{...h,groups:[h.group]}));if(_fixCust||!DB.trips.length)return;_fixCust=true;const ct=DB.trips.filter(t=>!t.custId&&(t.orderId||t.customerName));Promise.all(ct.map(t=>{const o=g('orders',t.orderId);const c=(o&&o.custId&&g('customers',o.custId))||DB.customers.find(x=>x.name===(t.customerName||(o&&o.custName)));return c?put('trips',{...t,custId:c.id}):null})).catch(()=>{})}
+/* เมนูพนักงานขับรถ: ล็อกการซูม ไม่ให้ปัดซ้ายขวา เลื่อนขึ้นลงอย่างเดียว */
+let _zl=null;
+function zoomLock(on){const h=document.documentElement;if(h.classList.contains('nozoom')===on)return;h.classList.toggle('nozoom',on);
+  const mv=document.querySelector('meta[name=viewport]');if(mv){if(_zl===null)_zl=mv.getAttribute('content');
+    mv.setAttribute('content',on?'width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover':_zl)}
+  if(on&&!window._zlb){window._zlb=1;
+    ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>{if(h.classList.contains('nozoom'))e.preventDefault()},{passive:false}));
+    document.addEventListener('touchmove',e=>{if(h.classList.contains('nozoom')&&e.touches.length>1)e.preventDefault()},{passive:false});
+    let lt=0;document.addEventListener('touchend',e=>{if(!h.classList.contains('nozoom'))return;const n=Date.now();if(n-lt<350&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();lt=n},{passive:false})}}
 function renderMain(){
   const m=$('#main');if(!m)return;fixTripCust();
   if(S.page==='dash'&&ME&&ME.roles&&ME.roles.length&&ME.roles.every(x=>x==='safety')&&PAGES['mt-iq'])S.page='mt-iq';
   if(ME&&ME.roles.includes('driver')&&!isAdmin()){const dd=myDrv();if(!dd||dd.status!=='ปฏิบัติงาน'){ME=null;sset('tms_uid',null);$('#root').dataset.mode='';toast('บัญชีนี้ถูกปิดใช้งาน');paint();return}}
   let p=pageDef(S.page)||PAGES.dash;
   if(isDriverOnly()&&!(p.roles&&p.roles.includes('driver'))){S.page='drv-dash';p=PAGES['drv-dash']}
+  zoomLock(String(S.page).startsWith('drv-'));
   const st=m.scrollTop,ae=document.activeElement;
   const aid=ae&&ae.id&&m.contains(ae)?ae.id:null,ss=aid&&ae.selectionStart!=null?ae.selectionStart:null;
   let html;
