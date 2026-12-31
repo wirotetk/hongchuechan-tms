@@ -363,8 +363,8 @@ function parseT(s){const m=String(s||'').trim().match(/^(\d{1,2}):(\d{2})$/);if(
 const dateInput=(id,iso,attrs='')=>`<div class="dt"><input type="text" ${id?`id="${id}"`:''} data-dt="d" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off" value="${esc(iso?fd(iso):'')}" ${attrs}><button type="button" class="dtb" data-pick="1" aria-label="เลือกจากปฏิทิน" tabindex="-1">${ic('cal',16)}</button><input type="date" class="dtn" tabindex="-1" aria-hidden="true"></div>`;
 const timeInput=(id,v)=>`<input type="text" id="${id}" data-dt="t" inputmode="numeric" maxlength="5" placeholder="ชช:นน (24 ชม.)" autocomplete="off" value="${esc(v)}">`;
 /* ===== store ===== */
-const COLS=['prnLog','users','heads','tails','drivers','customers','products','routes','stations','blockLog','trackLog','orders','quotes','quoteLines','queue','queueHist','jobs','trips','fuelOffice','travelPay','fuelTransfer','fuelPO','otherExp','fuelDebts','fuelPrices','billings','taxInvs','acctSet','trainings','misconducts','claims','claimItems','claimLogs','repairs','inspections','assignLog','loginLog','delReq','feedback'];
-const COLNAME={prnLog:'บันทึกจำนวนครั้งที่พิมพ์รายงาน',feedback:'แนะนำติชมจากพนักงานขับรถ',loginLog:'ประวัติการเข้าสู่ระบบ',users:'ผู้ใช้งาน',heads:'ทะเบียนรถส่วนหัว',tails:'ทะเบียนรถส่วนหาง',drivers:'พนักงานขับรถ',customers:'ลูกค้าขนส่ง',products:'สินค้า',routes:'ต้นทาง-ปลายทาง',stations:'สถานีบริการน้ำมัน',blockLog:'ประวัติการบล็อกพนักงานขับรถ',trackLog:'บันทึกการติดตามสถานะขนส่ง',fuelDebts:'รายการค้างน้ำมันและเงิน',trainings:'การฝึกอบรมพนักงานขับรถ',misconducts:'การกระทำความผิดของพนักงานขับรถ',claims:'การเคลมประกันภัยอุบัติเหตุ',claimItems:'รายการเคลมในแต่ละเคส',claimLogs:'บันทึกการติดตามเคลม',orders:'Order งานขนส่ง',quotes:'ใบเสนอราคา',quoteLines:'รายการราคาในใบเสนอราคา',queue:'คิวที่สำนักงาน',queueHist:'ประวัติการลงคิว',jobs:'Job งาน',trips:'เที่ยวงานขนส่ง',fuelOffice:'เบิกน้ำมันที่สำนักงาน',travelPay:'จ่ายเงินเดินทาง',fuelTransfer:'โอนค่าน้ำมัน',fuelPO:'สั่งเติมน้ำมัน',otherExp:'ค่าใช้จ่ายอื่นๆ',repairs:'งานซ่อมบำรุง',inspections:'ตรวจสภาพรถ (Safety)',delReq:'คำขอแจ้งลบ'};
+const COLS=['prnLog','users','heads','tails','drivers','customers','products','routes','stations','blockLog','trackLog','orders','quotes','quoteLines','queue','queueHist','jobs','trips','fuelOffice','travelPay','fuelTransfer','fuelPO','otherExp','fuelDebts','fuelPrices','billings','taxInvs','acctSet','trainings','misconducts','claims','claimItems','claimLogs','repairs','inspections','assignLog','loginLog','delReq','feedback','auditLog'];
+const COLNAME={auditLog:'ประวัติการแก้ไข/ลบข้อมูล',prnLog:'บันทึกจำนวนครั้งที่พิมพ์รายงาน',feedback:'แนะนำติชมจากพนักงานขับรถ',loginLog:'ประวัติการเข้าสู่ระบบ',users:'ผู้ใช้งาน',heads:'ทะเบียนรถส่วนหัว',tails:'ทะเบียนรถส่วนหาง',drivers:'พนักงานขับรถ',customers:'ลูกค้าขนส่ง',products:'สินค้า',routes:'ต้นทาง-ปลายทาง',stations:'สถานีบริการน้ำมัน',blockLog:'ประวัติการบล็อกพนักงานขับรถ',trackLog:'บันทึกการติดตามสถานะขนส่ง',fuelDebts:'รายการค้างน้ำมันและเงิน',trainings:'การฝึกอบรมพนักงานขับรถ',misconducts:'การกระทำความผิดของพนักงานขับรถ',claims:'การเคลมประกันภัยอุบัติเหตุ',claimItems:'รายการเคลมในแต่ละเคส',claimLogs:'บันทึกการติดตามเคลม',orders:'Order งานขนส่ง',quotes:'ใบเสนอราคา',quoteLines:'รายการราคาในใบเสนอราคา',queue:'คิวที่สำนักงาน',queueHist:'ประวัติการลงคิว',jobs:'Job งาน',trips:'เที่ยวงานขนส่ง',fuelOffice:'เบิกน้ำมันที่สำนักงาน',travelPay:'จ่ายเงินเดินทาง',fuelTransfer:'โอนค่าน้ำมัน',fuelPO:'สั่งเติมน้ำมัน',otherExp:'ค่าใช้จ่ายอื่นๆ',repairs:'งานซ่อมบำรุง',inspections:'ตรวจสภาพรถ (Safety)',delReq:'คำขอแจ้งลบ'};
 const DATEF={feedback:'date',trainings:'date',misconducts:'date',claims:'date',orders:'pickDate',quotes:'date',queue:'date',queueHist:'date',jobs:'openedDate',trips:'date',fuelOffice:'date',travelPay:'date',fuelTransfer:'date',fuelPO:'date',otherExp:'date',repairs:'date',inspections:'date',delReq:'date'};
 const DB={},IDX={};COLS.forEach(c=>{DB[c]=[];IDX[c]=new Map()});
 const AGG={trip:{},job:{},jobInc:{},orderUsed:{},jobL:{}};
@@ -389,17 +389,40 @@ const jobCost=id=>costSum(AGG.job[id]);
 const jobInc=id=>AGG.jobInc[id]||0;
 function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');COLS.forEach(c=>{DB[c]=j[c]||[]});}catch(e){}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}}
-async function put(col,doc){
+/* ประวัติการแก้ไข/ลบทั้งระบบ: เก็บ ชื่อบัญชี วันเวลา ข้อมูลที่แก้ ค่าก่อน-หลัง (บันทึกเพิ่มอย่างเดียว แก้ไข/ลบไม่ได้) */
+const AUDIT_SKIP=new Set(['auditLog','prnLog','loginLog','delReq']),AUDIT_NOISE=new Set(['id','at','editLog','updatedAt']);
+let AUDIT_OFF=false;
+const auditRef=(r,id)=>String(r.orderNo||r.jobNo||r.docNo||r.poNo||r.repairNo||r.quoteNo||r.claimNo||r.billNo||r.plate||r.headPlate||r.name||r.username||id||'');
+const auditVal=v=>{if(v===undefined||v===null||v==='')return '—';if(typeof v==='object')v=Array.isArray(v)&&v.every(x=>typeof x!=='object')?v.join(', '):JSON.stringify(v);v=String(v);return v.length>140?v.slice(0,140)+'…':v};
+function auditPush(e){if(!ME)return;const en={id:uid(),at:nowTs(),by:ME.name||ME.username||'',user:ME.username||'',page:(typeof S!=='undefined'&&S.page)||'',...e};
+  try{const p=put('auditLog',en);if(p&&p.catch)p.catch(()=>{})}catch(x){}}
+let _audLab=null;
+const auditLabs=()=>{if(_audLab)return _audLab;_audLab={headPlate:'ทะเบียนหัว',tailPlate:'ทะเบียนหาง',plate:'ทะเบียน',driverName:'พนักงานขับรถ',customerName:'ลูกค้าขนส่ง',custName:'ลูกค้า',status:'สถานะ',note:'หมายเหตุ',date:'วันที่',time:'เวลา',jobNo:'เลข JOB',docNo:'เลขที่เอกสาร',amount:'จำนวนเงิน',origin:'ต้นทาง',dest:'ปลายทาง',product:'สินค้า',weight:'น้ำหนัก',rate:'อัตรา',active:'ใช้งาน',roles:'สิทธิ์'};
+  try{Object.values(ENT).forEach(e=>(e.fields||[]).forEach(x=>{if(x.k&&x.l&&!_audLab[x.k])_audLab[x.k]=String(x.l).replace(/\s*\*$/,'')}))}catch(e){}return _audLab};
+function auditEdit(col,old,nw){if(AUDIT_OFF||AUDIT_SKIP.has(col)||!ME||!old)return;
+  const lab={...auditLabs()};((ENT[col]&&ENT[col].fields)||[]).forEach(x=>{if(x.k&&x.l)lab[x.k]=String(x.l).replace(/\s*\*$/,'')});
+  const ch=[];for(const k of new Set([...Object.keys(old),...Object.keys(nw)])){if(AUDIT_NOISE.has(k)||k[0]==='_')continue;
+    const a=JSON.stringify(old[k]===undefined?null:old[k]),b=JSON.stringify(nw[k]===undefined?null:nw[k]);if(a===b)continue;
+    if(/pass|pwd|^pw|hash|salt/i.test(k)){ch.push({f:'รหัสผ่าน',from:'',to:'เปลี่ยนรหัสผ่าน'});continue}
+    ch.push({f:lab[k]||k,from:auditVal(old[k]),to:auditVal(nw[k])})}
+  if(!ch.length)return;
+  auditPush({col,colName:COLNAME[col]||col,docId:nw.id,ref:auditRef(nw,nw.id),action:'แก้ไข',changes:ch.slice(0,40)})}
+function auditDel(col,old){if(AUDIT_OFF||AUDIT_SKIP.has(col)||!ME||!old)return;
+  const snap=Object.entries(old).filter(([k,v])=>!AUDIT_NOISE.has(k)&&k[0]!=='_'&&v!==''&&v!==null&&v!==undefined&&typeof v!=='object'&&!/pass|pwd|^pw|hash|salt/i.test(k)).map(([k,v])=>k+'='+auditVal(v)).join(' ; ').slice(0,700);
+  auditPush({col,colName:COLNAME[col]||col,docId:old.id,ref:auditRef(old,old.id),action:'ลบ',changes:[],snap})}
+async function put(col,doc,opt){
   if(!doc.id)doc.id=uid();
   const clean=JSON.parse(JSON.stringify(doc));
+  const _old=DB[col].find(r=>r.id===doc.id);
   if(CLOUD){const {id,...body}=clean;await dbApi.collection(col).doc(doc.id).set(body)}
   const i=DB[col].findIndex(r=>r.id===doc.id);
   if(i>=0)DB[col][i]=clean;else DB[col].push(clean);
-  rebuild();if(!CLOUD)lsSave();return clean;
+  rebuild();if(!CLOUD)lsSave();if(_old)auditEdit(col,_old,clean);return clean;
 }
 async function del(col,id){
+  const _old=DB[col].find(r=>r.id===id);
   if(CLOUD)await dbApi.collection(col).doc(id).delete();
-  DB[col]=DB[col].filter(r=>r.id!==id);rebuild();if(!CLOUD)lsSave();
+  DB[col]=DB[col].filter(r=>r.id!==id);rebuild();if(!CLOUD)lsSave();auditDel(col,_old);
 }
 async function initStore(){
   try{dbApi=await window.claude?.use?.('db')}catch(e){dbApi=null}
@@ -433,7 +456,7 @@ const foNoFor=iso=>{const d=String(iso||today()),p=String((+d.slice(0,4)+543)%10
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const pwHash=(u,p)=>sha('hcc|'+String(u).toLowerCase()+'|'+p);
 const isAdmin=()=>!!ME&&ME.roles.includes('admin');
-const recEdit=(col,r)=>{if(isAdmin())return true;if(!ME||!r)return false;if(col==='quoteLines'){col='quotes';r=g('quotes',r.quoteId);if(!r)return false}if(col==='queue'){if(r.pending)return false;const need={gen:['gen_release','gen_cont'],oil:['oil_queue'],npm:['npm_queue']}[r.group||'gen']||[];return need.some(x=>ME.roles.includes(x))||ME.roles.includes('dispatch')||ME.roles.includes('clerk')}const k={quotes:'_quote',orders:'_order'}[col];return !!k&&(ME.roles.includes((r.group||'gen')+k)||ME.roles.includes('marketing'))};
+const recEdit=(col,r)=>{if(isAdmin())return true;if(!ME||!r)return false;if(col==='quoteLines'){col='quotes';r=g('quotes',r.quoteId);if(!r)return false}if(col==='queue'){if(r.pending)return false;const need={gen:['gen_release','gen_cont'],oil:['oil_queue'],npm:['npm_queue']}[r.group||'gen']||[];return need.some(x=>ME.roles.includes(x))||ME.roles.includes('dispatch')||ME.roles.includes('clerk')}const k={quotes:'_quote',orders:'_order'}[col];if(!k)return !!ENT[col]&&!['users','auditLog','delReq','prnLog'].includes(col)&&pageOk(S.page);return !!k&&(ME.roles.includes((r.group||'gen')+k)||ME.roles.includes('marketing'))};
 const can=(...r)=>!!ME&&(ME.roles.includes('admin')||r.some(x=>effRoles().has(x)));
 const isDriverOnly=()=>!!ME&&!ME.roles.includes('admin')&&ME.roles.length>0&&ME.roles.every(x=>x==='driver');
 function sget(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
@@ -717,8 +740,8 @@ function listTable(c){
   const ids=new Set(rows.map(r=>r.id));
   const sel=S.sel[key]||(S.sel[key]=new Set());[...sel].forEach(i=>{if(!ids.has(i))sel.delete(i)});
   const acts=(c.acts||[]).filter(a=>!a.roles||can(...a.roles));
-  const canEdit=c.col&&ENT[c.col]&&(isAdmin()||(['quotes','orders','quoteLines','queue'].includes(c.col)&&DB[c.col].some(r=>recEdit(c.col,r))));
-  const canDelSel=isAdmin()||((c.col==='queue'||c.col==='quotes')&&sel.size>0&&[...sel].every(id=>recEdit(c.col,g(c.col,id))));
+  const canEdit=c.col&&ENT[c.col]&&(isAdmin()||DB[c.col].some(r=>recEdit(c.col,r)));
+  const canDelSel=isAdmin()||(c.col&&!c.adminDel&&c.col!=='users'&&sel.size>0&&[...sel].every(id=>recEdit(c.col,g(c.col,id))));
   const bulk=(c.bulk||[]).filter(b=>!b.roles||can(...b.roles));
   const PS=S.ps[key]||PAGE_SIZE;const pages=Math.max(1,Math.ceil(rows.length/PS));
   let pg=Math.min(Math.max(1,S.pg[key]||1),pages);S.pg[key]=pg;
@@ -737,7 +760,6 @@ function listTable(c){
     ${sel.size?bulk.map((b,i)=>`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
     ${c.col&&['heads','tails','drivers','products','routes'].includes(c.col)&&isAdmin()&&DB[c.col].length&&DB[c.col].every(r=>sel.has(r.id))?`<button class="btn sm danger" data-act="delall" data-k="${key}">${ic('trash',15)}ลบข้อมูลทั้งหมด</button>`:''}
     ${sel.size&&c.col&&!c.noDel&&canDelSel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
-    ${sel.size&&c.col&&!canDelSel&&!c.noDel&&!c.adminDel&&can(...(c.reqRoles||Object.keys(ROLES)))?`<button class="btn sm" data-act="breq" data-k="${key}">${ic('flag',15)}แจ้งลบที่เลือก</button>`:''}
     <span class="grow"></span>
     ${c.preBtn||''}${c.bare||c.noExp||NOEXP_PG.includes(S.page)?'':`<button class="btn sm" data-act="prn" data-k="${key}">${ic('printer',15)}พิมพ์</button>
     <button class="btn sm" data-act="pdf" data-k="${key}">${ic('down',15)}สร้างไฟล์ PDF</button>`}
@@ -3845,10 +3867,18 @@ function dataPage(){
    <div class="tools"><input type="file" id="rsf" accept=".json,application/json" style="width:auto"><button class="btn" data-act="adm-restore">กู้คืนจากไฟล์สำรอง</button></div></div></div>
   <div class="card mt"><h2 style="margin-top:0;font-size:15px">${ic('trash')} ลบรายการตามช่วงวันที่</h2>
    <div class="tools">${colSel('sr',Object.keys(DATEF).filter(c=>c!=='delReq'),rng)}<span class="lbl">ตั้งแต่</span>${dateInput('rf','')}<span class="lbl">ถึง</span>${dateInput('rt','')}
-   <button class="btn" data-act="adm-rprev">นับรายการ</button><button class="btn danger" data-act="adm-rdel">ลบรายการในช่วงนี้</button></div><p class="hint" id="rinfo">เลือกข้อมูลและช่วงวันที่ แล้วกดนับรายการก่อนลบ · วันที่ที่ใช้เทียบ: ${esc(DATEF[rng])}</p></div>
-  <div class="sect mt">${listTable({key:'delreq',col:'delReq',pageSize:5,title:'คำขอแจ้งลบจากผู้ใช้',icon:'flag',rows:()=>DB.delReq,cols:[D('วันที่แจ้ง','date'),T('ข้อมูล','colName'),T('จำนวน','n',{num:true}),T('รายการ','summary'),T('เหตุผล','reason'),T('ผู้แจ้ง','by'),ST('สถานะ',r=>[r.status,r.status==='รอ'?'warn':r.status==='อนุมัติลบแล้ว'?'ok':'mute'])],text:TEXT,
-   bulk:[{l:'อนุมัติลบ',i:'check',cls:'danger',fn:ids=>approveDel(ids,true)},{l:'ไม่อนุมัติ',i:'x',fn:ids=>approveDel(ids,false)}]})}</div>`;
+   <button class="btn" data-act="adm-rprev">นับรายการ</button><button class="btn danger" data-act="adm-rdel">ลบรายการในช่วงนี้</button></div><p class="hint" id="rinfo">เลือกข้อมูลและช่วงวันที่ แล้วกดนับรายการก่อนลบ · วันที่ที่ใช้เทียบ: ${esc(DATEF[rng])}</p></div>`;
 }
+reg('set-audit','ประวัติการแก้ไข/ลบข้อมูล','list',['admin'],()=>{
+  const X=(h,f,o)=>C(h,r=>esc(f(r)||'—'),{keep:true,x:r=>f(r)||'',...(o||{})});
+  const chH=r=>(r.changes&&r.changes.length)?r.changes.map(c=>`<div><b>${esc(c.f)}</b>: ${c.from?esc(c.from)+' → ':''}${esc(c.to)}</div>`).join(''):(r.snap?`<div class="sub">${esc(r.snap)}</div>`:'—');
+  const chX=r=>(r.changes&&r.changes.length)?r.changes.map(c=>c.f+': '+(c.from?c.from+' → ':'')+c.to).join(' ; '):(r.snap||'');
+  const cs=[C('วันเวลา',r=>fdt(r.at),{keep:true,x:r=>fdt(r.at)}),C('ผู้ดำเนินการ',r=>`<div class="c-b">${esc(r.by||'—')}</div><div class="sub">บัญชี ${esc(r.user||'—')}</div>`,{keep:true,x:r=>(r.by||'')+' ('+(r.user||'')+')'}),
+    C('การกระทำ',r=>pill(r.action,r.action==='แก้ไข'?'warn':'bad'),{keep:true,x:r=>r.action}),X('ข้อมูล',r=>r.colName),X('อ้างอิง',r=>r.ref,{mono:true}),C('รายละเอียดที่เปลี่ยน (ก่อน → หลัง)',chH,{keep:true,x:chX}),X('หน้าที่ทำรายการ',r=>(PAGES[r.page]||{}).t||r.page)];
+  return listTable({key:'auditlog',col:'auditLog',title:'ประวัติการแก้ไข/ลบข้อมูล',icon:'list',rows:()=>DB.auditLog,cols:cs,dateF:r=>String(r.at||'').slice(0,10),selFirst:true,
+    sel:{label:'การกระทำ',all:'— ทุกการกระทำ —',opts:['แก้ไข','ลบ','กู้คืนข้อมูล'],get:r=>r.action},sel2:{label:'ข้อมูล',all:'— ทุกข้อมูล —',opts:[...new Set(DB.auditLog.map(r=>r.colName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th')),get:r=>r.colName},
+    text:r=>[r.by,r.user,r.ref,r.colName].join(' '),sort:(a,b)=>String(b.at||'').localeCompare(String(a.at||'')),noDel:true,
+    note:'บันทึกอัตโนมัติทุกครั้งที่มีการแก้ไขหรือลบข้อมูลทั้งระบบ: ชื่อผู้ใช้ วันเวลา ข้อมูลที่แก้ไข และค่าก่อน-หลัง · ลบหรือแก้ประวัตินี้ไม่ได้'})});
 reg('set-data','นำเข้า ส่งออก สำรอง และลบข้อมูล','db',['admin'],dataPage);
 async function approveDel(ids,ok){
   if(ok&&!await confirmBox('อนุมัติลบข้อมูลตามคำขอที่เลือก? ลบแล้วกู้คืนไม่ได้','อนุมัติลบ',true))return;
@@ -4293,7 +4323,7 @@ const MENU=[
 .map(([a,b])=>({id:'rp-'+a,t:b,i:'report'}))]},
  {k:'st',t:'สถิติ',i:'stat',items:[{id:'st-fin',t:'สถิติรายได้และต้นทุน',i:'stat'},{id:'st-truck',t:'สถิติรถและพนักงานขับรถ',i:'truck'},{id:'st-cust',t:'สถิติลูกค้าและเส้นทาง',i:'build'},{id:'st-fuel',t:'สถิติน้ำมัน',i:'fuel'}]},
  {k:'set',t:'ตั้งค่า',i:'cog',items:[{id:'set-trucks',t:'ตั้งค่าทะเบียนรถ',i:'truck'},{id:'set-drivers',t:'ตั้งค่าพนักงานขับรถ',i:'user'},{id:'set-customers',t:'ตั้งค่าลูกค้าขนส่ง',i:'build'},{id:'set-products',t:'ตั้งค่าสินค้า',i:'box'},{id:'set-routes',t:'ตั้งค่าต้นทาง-ปลายทาง',i:'pin'},{id:'set-stations',t:'ตั้งค่าสถานีบริการน้ำมัน',i:'fuel'},
-   {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'hr-driveracct',t:'ตั้งค่าบัญชีพนักงานขับรถ',i:'users'},{id:'hr-drvchg',t:'เปลี่ยนพนักงานขับรถของ JOB',i:'user'},{id:'set-useract',t:'ประวัติการเข้าสู่ระบบ บันทึก-แก้ไขของผู้ใช้งาน',i:'edit'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'}]},
+   {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'hr-driveracct',t:'ตั้งค่าบัญชีพนักงานขับรถ',i:'users'},{id:'hr-drvchg',t:'เปลี่ยนพนักงานขับรถของ JOB',i:'user'},{id:'set-useract',t:'ประวัติการเข้าสู่ระบบ บันทึก-แก้ไขของผู้ใช้งาน',i:'edit'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'},{id:'set-audit',t:'ประวัติการแก้ไข/ลบข้อมูล',i:'list'}]},
  {k:'drv',t:'พนักงานขับรถ',i:'truck',items:DRV_PAGES.map(x=>({id:x[0],t:{'drv-queue':'คิวที่สำนักงาน / นอกสถานที่','drv-block':'Block งานปล่อยรถ','drv-history':'ประวัติเที่ยวงานขนส่ง','drv-income':'รายได้เงินพนักงานขับรถ','drv-exp':'ค่าใช้จ่ายอื่นๆ','drv-latest':'เที่ยวงานขนส่งล่าสุด','drv-dash':'Dashboard'}[x[0]]||x[1],i:x[2]}))}
 ];
 function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(/^drv-/.test(it.id)){const dr=myDrv();if(ME&&isAdmin()&&!ME.driverId)return it.id!=='drv-block'||!!(dr&&dr.blocked);return !!(ME&&ME.roles.includes('driver')&&dr&&(it.id!=='drv-block'||dr.blocked))}if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));return pageOk(it.id)}
@@ -4632,13 +4662,9 @@ const ACT={
    if(!await confirmBox(`ยืนยันอีกครั้ง: ลบข้อมูล${nm}ทั้งหมด ${ids.length} รายการจริงหรือไม่?`,'ยืนยันลบทั้งหมด',true))return;
    await doDelete(col,ids);S.sel[k]&&S.sel[k].clear();toast('ลบข้อมูลทั้งหมดแล้ว '+ids.length+' รายการ')},
  async bdel(b){const k=b.dataset.k,col=TB[k].c.col,ids=[...S.sel[k]];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}
-   if(!isAdmin()&&!((col==='queue'||col==='quotes')&&ids.every(i=>recEdit(col,g(col,i))))){toast('เฉพาะ Admin เท่านั้น');return}
+   if(!isAdmin()&&!(!TB[k].c.adminDel&&col!=='users'&&ids.every(i=>recEdit(col,g(col,i))))){toast('ไม่มีสิทธิ์ลบรายการนี้');return}
    const warn=col==='jobs'?'\n(จะลบเที่ยวงานและค่าใช้จ่ายทั้งหมดของ Job เหล่านี้ด้วย)':col==='trips'?'\n(จะลบค่าใช้จ่ายของเที่ยวเหล่านี้ด้วย)':'';
    if(await confirmBox(`ลบ ${ids.length} รายการที่เลือก? ลบแล้วกู้คืนไม่ได้${warn}`,'ลบ',true)){if(col==='quotes'&&!isAdmin())await quoteDelLog(ids);await doDelete(col,ids);S.sel[k].clear();toast('ลบแล้ว '+ids.length+' รายการ')}},
- async breq(b){const k=b.dataset.k,col=TB[k].c.col,ids=[...S.sel[k]];if(!ids.length){toast('กรุณาเลือกรายการก่อน');return}
-   await reasonForm('แจ้งขอลบ '+ids.length+' รายการ',[{k:'r',l:'เหตุผลที่ขอลบ',t:'a',req:true}],async v=>{
-     const sum=ids.map(i=>{const r=g(col,i);return r?(r.orderNo||r.jobNo||r.docNo||r.poNo||r.repairNo||r.plate||r.headPlate||r.name||r.username||i):i}).slice(0,8).join(', ');
-     await put('delReq',{id:uid(),col,colName:COLNAME[col],ids,n:ids.length,summary:sum,reason:v.r,status:'รอ',date:today(),by:me(),at:nowTs()});S.sel[k].clear();toast('ส่งคำขอลบให้ Admin แล้ว')})},
  async csv(b){const x=exportRows(b.dataset.k,true);if(!x)return;await saveFile((x.title||'export').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.csv',toCsv(x.head,x.rows))},
  foother(b){return officeFuelOther(b.dataset.g)},
  fdrpt(b){const key=b.dataset.k;if(!TB[key])return;const el=document.createElement('div');el.className='ov';let from=today(),to=today();
@@ -4778,11 +4804,11 @@ const ACT={
  async 'adm-restore'(){const t=await readFile($('#rsf'));if(t==null)return;let o;try{o=JSON.parse(t)}catch(e){toast('ไฟล์ไม่ถูกต้อง');return}
    if(!o||o.app!=='hcc-tms'||!o.data){toast('ไม่ใช่ไฟล์สำรองของระบบนี้');return}
    if(!await confirmBox('กู้คืนข้อมูลจากไฟล์สำรอง? รายการที่มี ID เดียวกันจะถูกเขียนทับ (ไม่แตะบัญชีผู้ใช้)','กู้คืน',true))return;
-   let n=0;for(const c of COLS){if(c==='users'||!Array.isArray(o.data[c]))continue;const rows=o.data[c].filter(r=>r&&r.id);if(!rows.length)continue;toast('กำลังกู้คืน '+(COLNAME[c]||c)+' ('+rows.length+')…');const er=await cloudBulkPut(c,rows);if(er){toast(er);return}n+=rows.length}rebuild();sched();toast('กู้คืน '+n+' รายการเรียบร้อย')},
+   let n=0;AUDIT_OFF=true;try{for(const c of COLS){if(c==='users'||c==='auditLog'||!Array.isArray(o.data[c]))continue;const rows=o.data[c].filter(r=>r&&r.id);if(!rows.length)continue;toast('กำลังกู้คืน '+(COLNAME[c]||c)+' ('+rows.length+')…');const er=await cloudBulkPut(c,rows);if(er){toast(er);return}n+=rows.length}}finally{AUDIT_OFF=false}rebuild();if(typeof sched==='function')sched();auditPush({col:'*',colName:'ทั้งระบบ',docId:'',ref:'กู้คืนจากไฟล์สำรอง',action:'กู้คืนข้อมูล',changes:[{f:'จำนวนรายการ',from:'',to:String(n)}]});toast('กู้คืน '+n+' รายการ')},
  async 'adm-dbstat'(){const el=document.getElementById('dbstat');if(el)el.innerHTML='<p class="hint">กำลังโหลดสถานะ…</p>';await loadDbStat(true)},
  'adm-rprev'(){const x=rangeDocs();$('#rinfo').textContent=x.docs?`พบ ${x.docs.length} รายการใน${COLNAME[x.col]} ช่วงวันที่ที่เลือก`:'กรุณาเลือกช่วงวันที่ให้ครบ';return 'skip'},
  async 'adm-rdel'(){const x=rangeDocs();if(!x.docs){toast('กรุณาเลือกช่วงวันที่ให้ครบ');return}if(!x.docs.length){toast('ไม่พบรายการในช่วงนี้');return}
-   if(await confirmBox(`ลบ ${x.docs.length} รายการจาก "${COLNAME[x.col]}" ช่วงวันที่ที่เลือก? ลบแล้วกู้คืนไม่ได้ (แนะนำให้สำรองข้อมูลก่อน)`,'ลบ',true)){await doDelete(x.col,x.docs.map(r=>r.id));toast('ลบแล้ว '+x.docs.length+' รายการ')}}
+   if(await confirmBox(`ลบ ${x.docs.length} รายการจาก "${COLNAME[x.col]}" ช่วงวันที่ที่เลือก? ลบแล้วกู้คืนไม่ได้ (แนะนำให้สำรองข้อมูลก่อน)`,'ลบ',true)){AUDIT_OFF=true;try{await doDelete(x.col,x.docs.map(r=>r.id))}finally{AUDIT_OFF=false}auditPush({col:x.col,colName:COLNAME[x.col]||x.col,docId:'',ref:'ลบตามช่วงวันที่',action:'ลบ',changes:[],snap:'ลบ '+x.docs.length+' รายการ'+(x.docs.length<=30?' : '+x.docs.map(r=>auditRef(r,r.id)).join(', '):'')});toast('ลบแล้ว '+x.docs.length+' รายการ')}}
 };
 const ftReady=id=>{const v=n=>document.getElementById(n+id),bt=v('ft_bt_');if(!bt)return;const doc=v('ft_doc_'),dt=v('ft_dt_'),rd=v('ft_rd_'),lt=v('ft_lt_'),am=v('ft_am_'),ql=v('ft_ql_'),pr=v('ft_pr_');
   bt.hidden=!((!ql||ql.value!=='')&&(!pr||+pr.value>0)&&doc&&doc.value.trim()&&dt&&parseD(dt.value)&&rd&&rd.value&&lt&&+lt.value>0&&am&&+am.value>0)};
