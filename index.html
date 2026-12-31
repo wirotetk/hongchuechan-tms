@@ -707,7 +707,9 @@ function pager(key,pg,pages,total,ps,lead,after){
 function listTable(c){
   const key=c.key;let rows=c.rows();const allRows=rows;
   const q=(S.q[key]||'').toLowerCase();
-  if(q)rows=rows.filter(r=>(c.text?c.text(r):JSON.stringify(r)).toLowerCase().includes(q));
+  /* ค้นหา: ครอบคลุมข้อมูลดิบของรายการ + ข้อความของทุกคอลัมน์ที่แสดงในตาราง (รวมหมายเหตุ ชื่อที่ดึงมาจากข้อมูลอื่น) */
+  if(q){const cs=c.cols||[];const shown=r=>cs.map(x=>{try{return x.x?x.x(r):stripTags(x.f(r))}catch(e){return ''}}).join(' ');
+    rows=rows.filter(r=>((c.text?c.text(r):JSON.stringify(r))+' '+shown(r)).toLowerCase().includes(q))}
   if(c.sel&&S.fs[key])rows=rows.filter(r=>c.sel.get(r)===S.fs[key]);
   if(c.sel2&&S.fs[key+'#2'])rows=rows.filter(r=>c.sel2.get(r)===S.fs[key+'#2']);
   if(c.dateF){const a=S.df[key],b=S.dt[key];rows=rows.filter(r=>{const d=String(c.dateF(r)||'').slice(0,10);return(!a||d>=a)&&(!b||d<=b)})}
