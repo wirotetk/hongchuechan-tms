@@ -224,8 +224,9 @@ html.nozoom .ov:has(>.md:not(.sm)){padding:0;align-items:stretch;overflow-x:hidd
 html.nozoom .ov>.md:not(.sm){width:100%;max-width:none;min-height:100%;border-radius:0;border:0;display:flex;flex-direction:column}
 html.nozoom .ov>.md:not(.sm) h3{position:sticky;top:0;background:var(--panel);z-index:2;padding-top:max(14px,env(safe-area-inset-top,0px))}
 html.nozoom .ov>.md:not(.sm) .bd{flex:1;padding:14px 14px 8px;overflow-x:hidden}
-html.nozoom .ov>.md:not(.sm) .fg{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html.nozoom .ov>.md:not(.sm) .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 html.nozoom .ov>.md:not(.sm) .fg>div{grid-column:1/-1;min-width:0}
+html.nozoom .ov>.md:not(.sm) .fg>div.half{grid-column:auto}
 html.nozoom .ov>.md:not(.sm) input[type=text],html.nozoom .ov>.md:not(.sm) input[type=number],html.nozoom .ov>.md:not(.sm) select,html.nozoom .ov>.md:not(.sm) textarea,html.nozoom .ov>.md:not(.sm) .cb{min-height:48px;font-size:16px;width:100%;box-sizing:border-box}
 html.nozoom .ov>.md:not(.sm) textarea{resize:none;min-height:96px}
 html.nozoom .ov>.md:not(.sm) .chk{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -457,7 +458,7 @@ function infoBox(title,html,wide){
 }
 const optsOf=(o,f)=>(typeof o==='function'?o(f):o||[]).map(x=>typeof x==='string'?{v:x,l:x}:x);
 function fieldHtml(fd,val,f){
-  const id='f_'+fd.k,cls=fd.full?'full':(fd.third?'third':'');
+  const id='f_'+fd.k,cls=fd.full?'full':(fd.third?'third':(fd.half?'half':''));
   const lab=`<label class="fl" for="${id}">${esc(fd.l)}${fd.req?' *':''}</label>`;
   const h=fd.help?`<p class="hint">${esc(fd.help)}</p>`:'';
   switch(fd.t){
@@ -1379,14 +1380,14 @@ const expOpts=()=>[...EXP_ITEMS,...new Set(DB.otherExp.map(r=>expNew(r.item)).fi
 ENT.otherExp={t:'ค่าใช้จ่ายอื่นๆ',fields:[req({k:'tripId',l:'เที่ยวงานขนส่ง',t:'s',full:true,opts:tripOpts}),{k:'docNo',l:'เลขที่เอกสารการโอน'},req({k:'item',l:'รายการค่าใช้จ่าย',t:'s',opts:expOpts}),
   req({k:'amount',l:'จำนวนเงิน',t:'n'}),req({k:'date',l:'วันที่แจ้งโอน',t:'d'}),req({k:'round',l:'รอบการโอน',t:'s',opts:ROUNDS}),req({k:'payer',l:'ผู้โอน/ผู้แจ้งโอน'}),{k:'detail',l:'รายละเอียดการโอน',t:'a'}],
   defaults:()=>({date:today(),round:roundNow(),payer:me()}),prep:(d,old,isNew,fl)=>{const t=g('trips',d.tripId);if(t&&!t.docReturned&&!isAdmin())return 'ต้องรับคืนเอกสารของเที่ยวนี้ก่อน จึงจะทำค่าใช้จ่ายได้';return costPrep(d,old,isNew,fl)}};
-ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','tailId','driverId','reporter','symptom','item2','item3','item4','item5','item6','item7','item8','priority'],after:f=>repFormItems(f),fields:[
-  req({k:'date',l:'วันที่แจ้งซ่อม',t:'d'}),req({k:'priority',l:'ความเร่งด่วน',t:'s',opts:['ปกติ','เร่งด่วน']}),
-  {k:'headId',l:'รถส่วนหัว',t:'s',opts:()=>DB.heads.map(h=>({v:h.id,l:h.plate})),on:f=>{const h=g('heads',f.get('headId'));if(h){if(h.driverId&&(g('drivers',h.driverId)||{}).status==='ปฏิบัติงาน')f.set('driverId',h.driverId);if(h.tailId&&!f.get('tailId'))f.set('tailId',h.tailId)}}},{k:'tailId',l:'รถส่วนหาง',t:'s',opts:O.tails},
+ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','time','headId','tailId','driverId','reporter','symptom','item2','item3','item4','item5','item6','item7','item8','priority'],after:f=>repFormItems(f),fields:[
+  req({k:'date',l:'วันที่แจ้งซ่อม',t:'d',half:true}),req({k:'time',l:'เวลาแจ้งซ่อม',t:'tm',half:true}),{k:'priority',l:'ความเร่งด่วน',t:'s',full:true,opts:['ปกติ','เร่งด่วน']},
+  {k:'headId',l:'ทะเบียนหัว',t:'s',half:true,opts:()=>DB.heads.map(h=>({v:h.id,l:h.plate})),on:f=>{const h=g('heads',f.get('headId'));if(h){if(h.driverId&&(g('drivers',h.driverId)||{}).status==='ปฏิบัติงาน')f.set('driverId',h.driverId);if(h.tailId&&!f.get('tailId'))f.set('tailId',h.tailId)}}},{k:'tailId',l:'ทะเบียนหาง',t:'s',half:true,opts:O.tails},
   {k:'driverId',l:'พนักงานขับรถ (เฉพาะสถานะปฏิบัติงาน)',t:'s',full:true,opts:()=>DB.drivers.filter(d=>d.status==='ปฏิบัติงาน').sort((a,b)=>String(a.name).localeCompare(String(b.name),'th')).map(d=>({v:d.id,l:d.name}))},
   req({k:'reporter',l:'ผู้แจ้งซ่อม',ro:true}),req({k:'symptom',l:'รายการซ่อมรายการที่ 1',full:true}),{k:'item2',l:'รายการซ่อมรายการที่ 2',full:true},{k:'item3',l:'รายการซ่อมรายการที่ 3',full:true},{k:'item4',l:'รายการซ่อมรายการที่ 4',full:true},{k:'item5',l:'รายการซ่อมรายการที่ 5',full:true},{k:'item6',l:'รายการซ่อมรายการที่ 6',full:true},{k:'item7',l:'รายการซ่อมรายการที่ 7',full:true},{k:'item8',l:'รายการซ่อมรายการที่ 8',full:true},
   req({k:'status',l:'สถานะ',t:'s',opts:['แจ้งซ่อม','เข้าซ่อม','ซ่อมเสร็จ',REP_CLOSE_CARRY,'ยกเลิก']}),{k:'enterDate',l:'วันที่เข้าซ่อม',t:'d'},{k:'shop',l:'อู่/ผู้ซ่อม'},
   {k:'detail',l:'รายละเอียดการซ่อม',t:'a'},{k:'cost',l:'ค่าซ่อม (บาท)',t:'n'},{k:'doneDate',l:'วันที่ซ่อมเสร็จ',t:'d'}],
-  defaults:()=>({date:today(),priority:'ปกติ',reporter:me(),status:'แจ้งซ่อม'}),
+  defaults:()=>({date:today(),time:hhmm(),priority:'ปกติ',reporter:me(),status:'แจ้งซ่อม'}),
   prep(d,old,isNew){if(!d.headId&&!d.tailId)return 'กรุณาเลือกรถส่วนหัวหรือส่วนหางอย่างน้อย 1 รายการ';
     const h=g('heads',d.headId),t=g('tails',d.tailId);d.plates=[h&&h.plate,t&&t.plate].filter(Boolean).join(' / ');
     const dr=g('drivers',d.driverId);if(d.driverId&&(!dr||(dr.status!=='ปฏิบัติงาน'&&!(old&&old.driverId===d.driverId))))return 'พนักงานขับรถต้องมีสถานะปฏิบัติงาน';d.driverName=dr?dr.name:'';
@@ -1400,8 +1401,9 @@ ENT.repairs={t:'งานซ่อมบำรุง',addKeys:['date','headId','
 const REP_IK=['item2','item3','item4','item5','item6','item7','item8'];
 function repFormItems(f){const isNew=!f.get('repairNo');REP_IK.forEach(k=>f.showField(k,false));const old=document.getElementById('rp_addbtn');if(old)old.remove();if(!isNew)return;
   const sym=document.getElementById('f_symptom');if(!sym)return;let n=0;
-  const btn=document.createElement('button');btn.type='button';btn.id='rp_addbtn';btn.className='btn pri';btn.style.cssText='width:100%;justify-content:center;margin:6px 0';btn.textContent='+ เพิ่มรายการซ่อม';
-  const place=()=>{const last=n?document.getElementById('f_'+REP_IK[n-1]):sym;const w=last&&last.closest('.fg>div');if(w)w.after(btn);btn.hidden=n>=REP_IK.length};
+  const btn=document.createElement('button');btn.type='button';btn.id='rp_addbtn';btn.className='btn pri';btn.style.cssText='flex:none;justify-content:center;white-space:nowrap';btn.textContent='+ เพิ่ม';btn.title='เพิ่มรายการซ่อม';
+  const rowOf=e=>{if(e.parentNode.classList.contains('rprow'))return e.parentNode;const r=document.createElement('div');r.className='rprow';r.style.cssText='display:flex;gap:8px;align-items:stretch';e.before(r);r.appendChild(e);e.style.flex='1';e.style.minWidth='0';return r};
+  const place=()=>{const last=n?document.getElementById('f_'+REP_IK[n-1]):sym;if(last)rowOf(last).appendChild(btn);btn.hidden=n>=REP_IK.length};
   btn.addEventListener('click',()=>{if(n>=REP_IK.length)return;f.showField(REP_IK[n],true);const t=document.getElementById('f_'+REP_IK[n]);n++;place();if(t)t.focus()});place()}
 const repSymptom=items=>(items||[]).map((x,i)=>(i+1)+'. '+x.text).join(' / ');
 const carryText=h=>{if(!h)return '';const c=repCarry(h.id,h.tailId);return c.length?c.map((x,n)=>(n+1)+'. '+x.it.text+' ('+x.r.repairNo+(x.it.tech?' · ช่าง '+x.it.tech:'')+')').join('\n'):'ไม่มีรายการค้างซ่อม'};
@@ -2172,7 +2174,7 @@ const COLDEF={
  fuelTransfer:(wj)=>[...jc(wj),C('เลขที่เอกสารโอน',r=>r.docNo?esc(r.docNo):pill('รอบันทึก','warn'),{mono:true,x:r=>r.docNo||''}),D('วันที่แจ้งโอน','date'),T('รอบ','round'),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงินโอน','amount'),T('ผู้แจ้งโอน','payer'),T('รายละเอียด','detail')],
  fuelPO:(wj)=>[...jc(wj),C('เลขที่สั่งเติม VC',r=>r.poNo?esc(r.poNo):pill('รอบันทึก','warn'),{mono:true,x:r=>r.poNo||''}),D('วันที่','date'),T('สถานีบริการ','station'),N('ลิตร','liters',false),N('ราคา/ลิตร','price',false),N('จำนวนเงิน','amount'),T('ผู้สั่งเติม','orderer'),POD_COL,T('รายละเอียด','detail')],
  otherExp:(wj)=>[...jc(wj),C('เลขที่เอกสาร',r=>r.docNo?esc(r.docNo):'',{mono:true,x:r=>r.docNo||''}),T('รายการ','item'),D('วันที่แจ้งโอน','date'),T('รอบ','round'),N('จำนวนเงิน','amount'),T('ผู้โอน','payer'),C('ผู้ทำค่าใช้จ่าย / วันเวลา',r=>r.by?`<div>${esc(r.by)}</div><div class="sub">${fdt(r.at)}</div>`:'—',{x:r=>r.by?r.by+' '+fdt(r.at):''}),T('รายละเอียด','detail')],
- repairs:()=>[T('เลขที่ซ่อม','repairNo',{mono:true}),D('วันที่แจ้ง','date'),T('ทะเบียน','plates',{mono:true}),C('รายการซ่อม',r=>{const it=r.items||[];return it.length?`<div>${esc(it.length)} รายการ · เรียบร้อย ${it.filter(x=>x.status==='แก้ไขเรียบร้อย').length}</div><div class="sub">${esc(r.symptom||'')}</div>`:esc(r.symptom||'')},{keep:true,x:r=>r.symptom||''}),T('พนักงานขับรถ','driverName'),ST('เร่งด่วน',r=>r.priority==='เร่งด่วน'?['เร่งด่วน','bad']:['ปกติ','mute']),
+ repairs:()=>[T('เลขที่ซ่อม','repairNo',{mono:true}),D('วันที่แจ้ง','date'),T('เวลา','time'),T('ทะเบียน','plates',{mono:true}),C('รายการซ่อม',r=>{const it=r.items||[];return it.length?`<div>${esc(it.length)} รายการ · เรียบร้อย ${it.filter(x=>x.status==='แก้ไขเรียบร้อย').length}</div><div class="sub">${esc(r.symptom||'')}</div>`:esc(r.symptom||'')},{keep:true,x:r=>r.symptom||''}),T('พนักงานขับรถ','driverName'),ST('เร่งด่วน',r=>r.priority==='เร่งด่วน'?['เร่งด่วน','bad']:['ปกติ','mute']),
    ST('สถานะ',r=>[r.status,r.status==='แจ้งซ่อม'?'warn':r.status==='เข้าซ่อม'?'info':r.status==='ซ่อมเสร็จ'?'ok':r.status===REP_CLOSE_CARRY?'bad':'mute']),D('เข้าซ่อม','enterDate'),T('อู่/ผู้ซ่อม','shop'),T('รายละเอียดการซ่อม','detail'),N('ค่าซ่อม','cost'),D('ซ่อมเสร็จ','doneDate'),C('ผู้แจ้ง / วันเวลา',r=>`<div>${esc(r.reporter||'')}</div><div class="sub">${esc(fdt(r.at))}</div>`,{x:r=>(r.reporter||'')+' '+fdt(r.at)})],
  inspections:()=>[C('วันที่-เวลาตรวจ',r=>`<div>${esc(fd(r.date))}</div><div class="sub">${esc(r.time||'—')}</div>`,{x:r=>fd(r.date)+' '+(r.time||'')}),T('รถหัว','headPlate',{mono:true}),T('รถหาง','tailPlate',{mono:true}),T('พนักงานขับรถ','driverName'),T('ผู้ตรวจ (Safety)','inspector'),
    C('ข้อที่ไม่ผ่าน',r=>{const v=CHECKS.filter(([k])=>!r[k]).map(([,l])=>l).join(', ');return v?`<span class="trunc" title="${esc(v)}">${esc(v)}</span>`:'—'},{x:r=>CHECKS.filter(([k])=>!r[k]).map(([,l])=>l).join(', ')}),
@@ -4384,7 +4386,7 @@ function renderMain(){
   if(ME&&ME.roles.includes('driver')&&!isAdmin()){const dd=myDrv();if(!dd||dd.status!=='ปฏิบัติงาน'){ME=null;sset('tms_uid',null);$('#root').dataset.mode='';toast('บัญชีนี้ถูกปิดใช้งาน');paint();return}}
   let p=pageDef(S.page)||PAGES.dash;
   if(isDriverOnly()&&!(p.roles&&p.roles.includes('driver'))){S.page='drv-dash';p=PAGES['drv-dash']}
-  zoomLock(String(S.page).startsWith('drv-')||S.page==='mt-iq');
+  zoomLock(String(S.page).startsWith('drv-')||S.page==='mt-iq'||S.page==='mt-repair');
   const st=m.scrollTop,ae=document.activeElement;
   const aid=ae&&ae.id&&m.contains(ae)?ae.id:null,ss=aid&&ae.selectionStart!=null?ae.selectionStart:null;
   let html;
