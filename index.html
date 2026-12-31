@@ -304,7 +304,7 @@ const ROLE_GROUPS=[
  {h:'กลุ่มงานรถน้ำมัน',s:'รถน้ำมัน',i:[['oil_quote','ใบเสนอราคา'],['oil_order','Order งานขนส่ง'],['oil_queue','ลงคิวรองานที่สำนักงานห้วยบง'],['oil_dispatch','จัดงานรถน้ำมัน']]},
  {h:'กลุ่มงานนครพนม',s:'นครพนม',i:[['npm_quote','ใบเสนอราคา'],['npm_order','Order งานขนส่ง'],['npm_queue','ลงคิวที่สำนักงานนครพนม'],['npm_dispatch','การจัดงานนครพนม'],['npm_close','การรับคืนเอกสารพร้อมปิด']]},
  {h:'ฝ่ายบุคคล',s:'ฝ่ายบุคคล',i:[['hr_block','งาน Block การรับงานปล่อยรถ'],['hr_trucks','งานข้อมูลทะเบียนรถ'],['hr_drivers','งานข้อมูลพนักงานขับรถ']]},
- {h:'อื่นๆ',s:'',i:[['acct','เจ้าหน้าที่บัญชี'],['safety','เจ้าหน้าที่ Safety'],['drv_acct','ตั้งค่าบัญชีพนักงานขับรถ (สร้าง/แก้ไขบัญชี ผูกกับข้อมูลพนักงาน)'],['driver','พนักงานขับรถ (ดูงานของตนเอง)'],['admin','ผู้ดูแลระบบ (Admin)']]}];
+ {h:'อื่นๆ',s:'',i:[['acct','เจ้าหน้าที่บัญชี'],['safety','เจ้าหน้าที่ Safety'],['stat_view','ดูเมนูสถิติ (ปกติ Admin เท่านั้น)'],['drv_acct','ตั้งค่าบัญชีพนักงานขับรถ (สร้าง/แก้ไขบัญชี ผูกกับข้อมูลพนักงาน)'],['driver','พนักงานขับรถ (ดูงานของตนเอง)'],['admin','ผู้ดูแลระบบ (Admin)']]}];
 ROLE_GROUPS.forEach(g=>g.i.forEach(([k,l])=>{if(!ROLES[k])ROLES[k]=(g.s?g.s+' · ':'')+l}));
 const ROLE_FORM=ROLE_GROUPS.flatMap(g=>[{h:g.h},...g.i.map(([v,l])=>({v,l}))]);
 /* สิทธิ์ย่อยใหม่ -> สิทธิ์เดิมที่ใช้ตรวจปุ่ม/ตารางภายในหน้า */
@@ -2328,9 +2328,9 @@ const GEN_ALL=ROLE_GROUPS[0].i.map(x=>x[0]),OIL_ALL=ROLE_GROUPS[1].i.map(x=>x[0]
 const PAGEPERM={'qt-gen':['gen_quote'],'gen-order':['gen_order'],'gen-release':['gen_release'],'gen-queue':['gen_release'],'gen-cont':['gen_cont','gen_offsite'],'gen-track':['gen_track'],'gen-docret':['gen_docret'],'gen-other':['gen_other'],'gen-travelcs':['gen_crs'],'gen-travel':['gen_travel'],'gen-ftrans':['gen_ftrans'],'gen-fpo':['gen_fpo'],'gen-debts':['gen_debts'],'gen-fprice':['gen_fprice'],'gen-jobs':GEN_ALL,
  'qt-oil':['oil_quote'],'oil-order':['oil_order'],'oil-dispatch':['oil_queue','oil_dispatch'],'oil-jobs':OIL_ALL,
  'qt-npm':['npm_quote'],'npm-order':['npm_order'],'npm-dispatch':['npm_queue','npm_dispatch','npm_close'],'npm-jobs':NPM_ALL,
- 'qt-list':['gen_quote','oil_quote','npm_quote'],'set-useract':[],'hr-block':['hr_block'],'hr-feedback':['hr_drivers','hr_block'],'hr-driveracct':['drv_acct'],'hr-drvchg':[],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':[],'hr-misc':[],'hr-claims':[],'mt-iq':['safety','maint'],'mt-board':['safety','maint'],'mt-repair':['safety','maint'],'mt-insp':['safety','maint'],'set-trucks':[],'set-drivers':[],'set-customers':[],'set-products':[],'set-routes':[],'set-stations':[],'set-users':[],'set-edit':[],'set-data':[]};
+ 'qt-list':['gen_quote','oil_quote','npm_quote'],'set-useract':[],'st-fin':['stat_view'],'st-truck':['stat_view'],'st-cust':['stat_view'],'st-fuel':['stat_view'],'hr-block':['hr_block'],'hr-feedback':['hr_drivers','hr_block'],'hr-driveracct':['drv_acct'],'hr-drvchg':[],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':[],'hr-misc':[],'hr-claims':[],'mt-iq':['safety','maint'],'mt-board':['safety','maint'],'mt-repair':['safety','maint'],'mt-insp':['safety','maint'],'set-trucks':[],'set-drivers':[],'set-customers':[],'set-products':[],'set-routes':[],'set-stations':[],'set-users':[],'set-edit':[],'set-data':[]};
 const pageOk=id=>{const p=PAGES[id];if(!p)return false;if(!p.roles)return true;const pp=PAGEPERM[id];
-  if(pp)return isAdmin()||pp.some(k=>ME.roles.includes(k))||(/^(hr|set|mt)-/.test(id)?false:p.roles.some(k=>ME.roles.includes(k)));
+  if(pp)return isAdmin()||pp.some(k=>ME.roles.includes(k))||(/^(hr|set|mt|st)-/.test(id)?false:p.roles.some(k=>ME.roles.includes(k)));
   return can(...p.roles)};
 const hasP=(k,...legacy)=>isAdmin()||ME.roles.includes(k)||legacy.some(x=>ME.roles.includes(x));
 const COSTROLE={fuelOffice:['dispatch','clerk'],travelPay:['travel'],fuelTransfer:['ftransfer','track'],fuelPO:['fpo','track'],otherExp:['docs','track']};
