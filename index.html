@@ -35,7 +35,7 @@ svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .login-art p{margin:10px 0 0;color:var(--side-ink);max-width:30em}
 .road{position:absolute;left:-10%;right:-10%;bottom:70px;height:2px;background:repeating-linear-gradient(90deg,var(--accent) 0 38px,transparent 38px 74px);opacity:.75}
 .login-art svg.big{width:150px;height:auto;stroke:var(--accent);stroke-width:1.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.login-form{display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.login-form{display:flex;align-items:center;justify-content:center;padding:32px 16px;min-height:100vh;min-height:100dvh;box-sizing:border-box}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px}
 .login-form .card{width:min(380px,100%);box-shadow:var(--shadow)}
 .login-form h2{margin:0 0 4px;font-size:20px}
@@ -4388,6 +4388,7 @@ function paint(){
   const r=$('#root');
   if(!booted){if(r.dataset.mode!=='load'){r.dataset.mode='load';r.innerHTML='<div style="padding:40px;text-align:center" class="sub">กำลังโหลดข้อมูล…</div>'}return}
   if(!ME){
+    zoomLock(true);
     const setup=false;const mode=setup?'setup':'login';
     if(r.dataset.mode===mode)return;r.dataset.mode=mode;
     r.innerHTML=`<div class="login"><div class="login-form"><form class="card" id="${setup?'setupf':'loginf'}"><div style="font-weight:700;color:var(--accent-ink,var(--ink));margin-bottom:10px">HongChueChan Logistics Co.,Ltd.</div><div style="color:var(--mute,var(--ink-2,inherit));font-size:13px;margin:-6px 0 14px;opacity:.75">TMS Web Application</div><h2 style="margin-bottom:14px">${setup?'ตั้งค่าผู้ดูแลระบบคนแรก':'เข้าสู่ระบบ'}</h2>
