@@ -648,6 +648,8 @@ function printHtml(title,head,rows,dateText){
 }
 
 /* ===== generic table page ===== */
+/* เมนูย่อยบันทึกเอกสาร/การเงิน กลุ่มงานขนส่งทั่วไป: ไม่แสดงปุ่ม พิมพ์ / สร้างไฟล์ PDF / ส่งออก CSV */
+const NOEXP_PG=['gen-travelcs','gen-travel','gen-ftrans','gen-fpo','gen-docret','gen-other','gen-debts','gen-fprice'];
 const TB={};
 const PLATE_SUB='<div class="sub" style="padding-left:14px">';
 function mergePC(cols){
@@ -734,10 +736,10 @@ function listTable(c){
     ${sel.size&&c.col&&!c.noDel&&canDelSel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
     ${sel.size&&c.col&&!canDelSel&&!c.noDel&&!c.adminDel&&can(...(c.reqRoles||Object.keys(ROLES)))?`<button class="btn sm" data-act="breq" data-k="${key}">${ic('flag',15)}แจ้งลบที่เลือก</button>`:''}
     <span class="grow"></span>
-    ${c.preBtn||''}${c.bare||c.noExp?'':`<button class="btn sm" data-act="prn" data-k="${key}">${ic('printer',15)}พิมพ์</button>
+    ${c.preBtn||''}${c.bare||c.noExp||NOEXP_PG.includes(S.page)?'':`<button class="btn sm" data-act="prn" data-k="${key}">${ic('printer',15)}พิมพ์</button>
     <button class="btn sm" data-act="pdf" data-k="${key}">${ic('down',15)}สร้างไฟล์ PDF</button>`}
     ${impBtn}
-    ${c.bare||c.noExp?'':`<button class="btn sm" data-act="csv" data-k="${key}">${ic('down',15)}ส่งออก CSV</button>`}
+    ${c.bare||c.noExp||NOEXP_PG.includes(S.page)?'':`<button class="btn sm" data-act="csv" data-k="${key}">${ic('down',15)}ส่งออก CSV</button>`}
   </div>`;
   const pageAll=pageRows.length&&pageRows.every(r=>sel.has(r.id)),allSel=rows.length>pageRows.length&&rows.every(r=>sel.has(r.id));
   const banner=rows.length>pageRows.length&&pageAll?`<div class="selbanner" style="margin:0 0 8px;padding:8px 12px;border:1px solid var(--line,#dde);border-radius:8px;background:var(--card,#fff);font-size:13px">${allSel?`เลือกข้อมูลทั้งหมด <b>${rows.length}</b> รายการแล้ว <button class="btn sm" data-act="selnone" data-k="${key}" style="margin-left:8px">ยกเลิกการเลือก</button>`:`เลือกแล้ว <b>${pageRows.length}</b> รายการในหน้านี้ <button class="btn sm pri" data-act="selrows" data-k="${key}" style="margin-left:8px">เลือกข้อมูลทั้งหมด ${rows.length} รายการ</button>`}</div>`:'';
