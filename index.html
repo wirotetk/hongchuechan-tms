@@ -3811,10 +3811,29 @@ function exportCol(col){
   const keys=[...new Set(DB[col].flatMap(r=>Object.keys(r)))].filter(k=>k!=='passHash');
   return toCsv(keys,DB[col].map(r=>keys.map(k=>typeof r[k]==='object'?JSON.stringify(r[k]):r[k])));
 }
+/* สถานะการเก็บข้อมูลบน Supabase จริง (เรียกฟังก์ชัน tms_db_stats ที่ตอบเฉพาะ Admin) */
+const DB_LIMIT_MB=500;
+const fmtB=b=>{b=+b||0;return b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?(b/1024).toFixed(0)+' KB':b+' B'};
+const dbStatHtml=()=>{const c=S._dbst;if(!CLOUD)return `<p class="hint">โหมดทดลอง: ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ไม่ได้ต่อกับ Supabase</p>`;
+  if(!c)return '<p class="hint">กำลังโหลดสถานะ…</p>';if(c.err)return `<p class="hint" style="color:#b42318">อ่านสถานะไม่ได้: ${esc(c.err)}</p>`;
+  const d=c.data,lim=DB_LIMIT_MB*1048576,pct=Math.min(100,d.db_bytes/lim*100),cl=pct>=90?'#d92d20':pct>=70?'#dc6803':'#12b76a';
+  const rows=(d.cols||[]).slice(0,10).map(x=>`<tr><td>${esc(COLNAME[x.col]||x.col)}</td><td style="text-align:right">${nf(x.n)}</td><td style="text-align:right">${fmtB(x.bytes)}</td></tr>`).join('');
+  return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>ฐานข้อมูลทั้งหมด ${fmtB(d.db_bytes)} จากโควตา ${DB_LIMIT_MB} MB</b><span>ใช้ไป ${pct.toFixed(1)}%</span></div>
+   <div style="height:12px;border-radius:6px;background:#e4e7ec;overflow:hidden;margin:6px 0"><div style="height:100%;width:${pct.toFixed(1)}%;background:${cl}"></div></div>
+   <div class="tools" style="gap:18px"><span>ตารางข้อมูลระบบ (docs): <b>${fmtB(d.docs_table_bytes)}</b></span><span>จำนวนรายการทั้งหมด: <b>${nf(d.docs_count)}</b></span><span>เหลือ: <b>${fmtB(Math.max(0,lim-d.db_bytes))}</b></span></div>
+   <div class="twrap"><table><thead><tr><th>ข้อมูล (10 อันดับแรกตามขนาด)</th><th style="text-align:right">จำนวนรายการ</th><th style="text-align:right">ขนาดข้อมูลโดยประมาณ</th></tr></thead><tbody>${rows||'<tr><td colspan="3" style="text-align:center;color:#777">— ยังไม่มีข้อมูล —</td></tr>'}</tbody></table></div>
+   <p class="hint">อัปเดตล่าสุด ${esc(fdt(c.at))} · ขนาดฐานข้อมูลรวมส่วนที่ระบบ Supabase ใช้เอง · โควตา ${DB_LIMIT_MB} MB คือแพ็กเกจ Free ถ้าอัปเกรดแพ็กเกจให้แจ้งปรับตัวเลข</p>`};
+async function loadDbStat(force){
+  if(!CLOUD){const el=document.getElementById('dbstat');if(el)el.innerHTML=dbStatHtml();return}
+  const c=S._dbst;if(!force&&c&&!c.err&&Date.now()-c.ts<60000)return;
+  try{const {data,error}=await SB.rpc('tms_db_stats');S._dbst=error?{err:error.message,ts:Date.now(),at:nowTs()}:{data,ts:Date.now(),at:nowTs()}}catch(e){S._dbst={err:String(e.message||e),ts:Date.now(),at:nowTs()}}
+  const el=document.getElementById('dbstat');if(el)el.innerHTML=dbStatHtml()}
 function dataPage(){
+  setTimeout(()=>{if(document.getElementById('dbstat'))loadDbStat(false)},80);
   const io=S.tab.io,rng=S.tab.rng;
   const colSel=(id,list,val)=>`<select id="${id}" data-in="sel" data-t="${id==='sx'?'io':'rng'}" style="width:auto;min-width:220px">${list.map(c=>`<option value="${c}" ${c===val?'selected':''}>${esc(COLNAME[c]||c)}</option>`).join('')}</select>`;
-  return `<div class="two">
+  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0;font-size:15px">${ic('db')} สถานะการเก็บข้อมูล (ฐานข้อมูลจริงบน Supabase)</h2><button class="btn" data-act="adm-dbstat">รีเฟรชสถานะ</button></div><div id="dbstat" style="margin-top:10px">${dbStatHtml()}</div></div>
+  <div class="two">
   <div class="card"><h2 style="margin-top:0;font-size:15px">${ic('down')} ส่งออกข้อมูล</h2>
    <div class="tools">${colSel('sx',COLS.filter(c=>c!=='users'&&c!=='delReq'),io)}<button class="btn" data-act="adm-export">ส่งออก CSV</button></div>
    <div class="tools"><button class="btn" data-act="adm-backup">${ic('db',15)}สำรองข้อมูลทั้งหมด (JSON)</button></div>
@@ -4760,6 +4779,7 @@ const ACT={
    if(!o||o.app!=='hcc-tms'||!o.data){toast('ไม่ใช่ไฟล์สำรองของระบบนี้');return}
    if(!await confirmBox('กู้คืนข้อมูลจากไฟล์สำรอง? รายการที่มี ID เดียวกันจะถูกเขียนทับ (ไม่แตะบัญชีผู้ใช้)','กู้คืน',true))return;
    let n=0;for(const c of COLS){if(c==='users'||!Array.isArray(o.data[c]))continue;const rows=o.data[c].filter(r=>r&&r.id);if(!rows.length)continue;toast('กำลังกู้คืน '+(COLNAME[c]||c)+' ('+rows.length+')…');const er=await cloudBulkPut(c,rows);if(er){toast(er);return}n+=rows.length}rebuild();sched();toast('กู้คืน '+n+' รายการเรียบร้อย')},
+ async 'adm-dbstat'(){const el=document.getElementById('dbstat');if(el)el.innerHTML='<p class="hint">กำลังโหลดสถานะ…</p>';await loadDbStat(true)},
  'adm-rprev'(){const x=rangeDocs();$('#rinfo').textContent=x.docs?`พบ ${x.docs.length} รายการใน${COLNAME[x.col]} ช่วงวันที่ที่เลือก`:'กรุณาเลือกช่วงวันที่ให้ครบ';return 'skip'},
  async 'adm-rdel'(){const x=rangeDocs();if(!x.docs){toast('กรุณาเลือกช่วงวันที่ให้ครบ');return}if(!x.docs.length){toast('ไม่พบรายการในช่วงนี้');return}
    if(await confirmBox(`ลบ ${x.docs.length} รายการจาก "${COLNAME[x.col]}" ช่วงวันที่ที่เลือก? ลบแล้วกู้คืนไม่ได้ (แนะนำให้สำรองข้อมูลก่อน)`,'ลบ',true)){await doDelete(x.col,x.docs.map(r=>r.id));toast('ลบแล้ว '+x.docs.length+' รายการ')}}
