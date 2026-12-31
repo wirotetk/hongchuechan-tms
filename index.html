@@ -3621,7 +3621,7 @@ const incRows=()=>{const out=[];
   for(const r of DB.travelPay){const dc=String(r.docNo||'').trim();if(!dc)continue;const k=r.kind||'เงินเดินทาง';if(k!=='เงินเดินทาง'&&k!=='เงินข้ามลาว')continue;
     const b=+(k==='เงินเดินทาง'?(r.reqAmount!=null?r.reqAmount:r.amount):(r.amount||r.reqAmount))||0;if(!(b>0))continue;
     const d=r2c(b*TP_DED),n=r2c(b-d),j=g('jobs',r.jobId)||{},t=g('trips',r.tripId)||{};
-    const o={id:r.id,driver:incDrv(r),docNo:dc,date:String(r.date||''),jobNo:r.jobNo||j.jobNo||t.jobNo||'',kind:k,ym:incYm(r.date),tb:0,td:0,tn:0,lb:0,ld:0,ln:0};
+    const o={id:r.id,driver:incDrv(r),docNo:dc,date:String(r.date||''),jobNo:r.jobNo||j.jobNo||t.jobNo||'',kind:k,ym:incYm(r.date),time:incTm(r.docAt||r.reqAt||r.at),payer:r.payer||r.reqBy||'',round:r.round||'',tb:0,td:0,tn:0,lb:0,ld:0,ln:0};
     if(k==='เงินเดินทาง'){o.tb=b;o.td=d;o.tn=n}else{o.lb=b;o.ld=d;o.ln=n}
     o.gb=o.tb+o.lb;o.gd=o.td+o.ld;o.gn=o.tn+o.ln;out.push(o)}
   return out};
@@ -3630,31 +3630,41 @@ const incSort=(a,b)=>a.driver.localeCompare(b.driver,'th')||(a.sub?1:0)-(b.sub?1
 const incWithSub=rows=>{const by={};for(const o of rows)(by[o.driver]=by[o.driver]||[]).push(o);const out=[];
   for(const d of Object.keys(by)){const rr=by[d];out.push(...rr);const s={id:'sub|'+d,sub:true,driver:d,docNo:'รวมรายได้ '+d+' ('+rr.length+' รายการ)',date:'',jobNo:'',kind:'',ym:rr[0].ym};for(const k of INC_K)s[k]=r2c(rr.reduce((x,o)=>x+o[k],0));out.push(s)}
   return out.sort(incSort)};
-reg('rp-income','รายงานรายได้พนักงานขับรถ (รายเดือน)','report',null,()=>{
+const INC_T='สรุปรายได้ของพนักงานขับรถ (รายเดือน)';
+const incTm=ts=>{const s=String(ts||'');return s.length>=16?s.slice(11,16):''};
+const incGrp=n=>{const d=DB.drivers.find(x=>String(x.name||'').trim()===n);return d&&d.group?gLabel(d.group):'ไม่ระบุกลุ่ม'};
+const incSum=(m,grp)=>{const by={};
+  for(const o of incRows()){if(m&&o.ym!==m)continue;const s=by[o.driver]=by[o.driver]||{id:o.driver,driver:o.driver,grp:incGrp(o.driver),ym:m||'',n:0,tb:0,td:0,tn:0,lb:0,ld:0,ln:0,gb:0,gd:0,gn:0};s.n++;for(const k of INC_K)s[k]+=o[k]}
+  return Object.values(by).map(s=>{for(const k of INC_K)s[k]=r2c(s[k]);return s}).sort((a,b)=>a.driver.localeCompare(b.driver,'th'))};
+/* รายละเอียดรายได้รายบุคคล: เงินเดินทาง + เงินข้ามลาว + ยอดรวม หัก 5% สุทธิ */
+const incDetailHtml=(drv,m)=>{const rs=incRows().filter(o=>o.driver===drv&&(!m||o.ym===m)).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.docNo.localeCompare(b.docNo,'th',{numeric:true}));
+  const tbl=(k,t,bk)=>{const x=rs.filter(o=>o.kind===k);const tot=r2c(x.reduce((s,o)=>s+o[bk],0));
+    return `<h4 style="margin:14px 0 6px">${t} (${x.length} รายการ)</h4><div class="twrap"><table><thead><tr><th>วันที่จ่าย</th><th>เวลา</th><th>เลขที่เอกสารจ่ายเงิน</th><th>JOB</th><th>รอบโอน</th><th>ผู้แจ้ง</th><th style="text-align:right">จำนวนเงิน</th></tr></thead><tbody>${x.length?x.map(o=>`<tr><td>${esc(fd(o.date))}</td><td>${esc(o.time||'—')}</td><td class="mono">${esc(o.docNo)}</td><td class="mono">${esc(o.jobNo||'—')}</td><td>${esc(o.round||'—')}</td><td>${esc(o.payer||'—')}</td><td style="text-align:right">${fm(o[bk])}</td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;color:#777">— ไม่มีรายการ —</td></tr>'}</tbody>${x.length?`<tfoot><tr><td colspan="6" style="text-align:right"><b>รวม${t}</b></td><td style="text-align:right"><b>${fm(tot)}</b></td></tr></tfoot>`:''}</table></div>`};
+  const s={};for(const k of INC_K)s[k]=r2c(rs.reduce((x,o)=>x+o[k],0));
+  return `<div class="sub">${esc(incGrp(drv))} · ${esc(m||'ทุกเดือน')}</div>`+tbl('เงินเดินทาง','เงินเดินทาง','tb')+tbl('เงินข้ามลาว','เงินข้ามลาว','lb')+
+   `<div class="twrap" style="margin-top:14px"><table><tbody><tr><td>ยอดรวมรายได้ (เงินเดินทาง + เงินข้ามลาว)</td><td style="text-align:right"><b>${fm(s.gb)}</b></td></tr><tr><td>หัก 5% ประกันสังคม</td><td style="text-align:right"><b>${fm(s.gd)}</b></td></tr><tr><td><b>ยอดคงเหลือสุทธิ</b></td><td style="text-align:right"><b>${fm(s.gn)}</b></td></tr></tbody></table></div>`};
+reg('rp-income',INC_T,'report',null,()=>{
   const ym0=incYm(today());if(S._rpi!==ym0){S._rpi=ym0;S.fs.rp_income=ym0;S.fs['rp_income#2']='';S.pg.rp_income=1}
   const all=incRows();
   const mk=[...new Set([...all.map(o=>o.date.slice(0,7)),today().slice(0,7)].filter(Boolean))].sort().reverse().map(x=>incYm(x+'-01'));
-  const dv=[...new Set(all.map(o=>o.driver))].sort((a,b)=>a.localeCompare(b,'th'));
-  const N2=(h,k)=>C(h,r=>r[k]>0?(r.sub?'<b>'+fm(r[k])+'</b>':fm(r[k])):'—',{keep:true,num:true,x:r=>r[k]||''});
-  const cs=[T('พนักงานขับรถ','driver'),
-    C('เลขที่เอกสารจ่าย',r=>r.sub?`<b>${esc(r.docNo)}</b>`:esc(r.docNo),{mono:true,keep:true,x:r=>r.docNo}),
-    C('วันที่จ่าย',r=>r.sub?'':esc(fd(r.date)),{keep:true,x:r=>r.sub?'':fd(r.date)}),
-    C('JOB',r=>r.sub?'':esc(r.jobNo||'—'),{mono:true,keep:true,x:r=>r.jobNo||''}),
-    C('รายการ',r=>r.sub?'':esc(r.kind),{keep:true,x:r=>r.kind}),
+  const N2=(h,k)=>C(h,r=>r[k]>0?fm(r[k]):'—',{keep:true,num:true,x:r=>r[k]||''});
+  const cs=[T('พนักงานขับรถ','driver'),T('กลุ่มพนักงาน','grp'),C('จำนวนรายการจ่าย',r=>String(r.n),{keep:true,num:true,x:r=>r.n}),
     N2('ยอดจ่ายเงินเดินทาง','tb'),N2('หัก 5% (เงินเดินทาง)','td'),N2('ยอดจ่ายเงินเดินทางสุทธิ','tn'),
     N2('ยอดจ่ายเงินข้ามลาว','lb'),N2('หัก 5% (เงินข้ามลาว)','ld'),N2('ยอดจ่ายเงินข้ามลาวสุทธิ','ln'),
-    N2('ยอดรวมทั้งหมด','gb'),N2('หัก 5% รวม (ประกันสังคม)','gd'),N2('ยอดสุทธิรวม','gn')];
+    N2('ยอดรวมทั้งหมด','gb'),N2('หัก 5% รวม (ประกันสังคม)','gd'),N2('ยอดคงเหลือสุทธิ','gn')];
   window.incomeRepHtml=()=>{const t=TB.rp_income;if(!t)return null;const sel=S.sel.rp_income;
-    const rs=(sel&&sel.size?t.rows.filter(r=>sel.has(r.id)):t.rows).filter(r=>!r.sub).slice().sort(incSort);
-    const mo=S.fs.rp_income||'ทุกเดือน',dn=S.fs['rp_income#2']||'พนักงานขับรถทุกคน';
+    const rs=(sel&&sel.size?t.rows.filter(r=>sel.has(r.id)):t.rows).slice().sort((a,b)=>a.driver.localeCompare(b.driver,'th'));
+    const mo=S.fs.rp_income||'ทุกเดือน',gn=S.fs['rp_income#2']||'ทุกกลุ่มพนักงาน';
     const f=v=>v>0?fm(v):'-',cell=(r,k)=>`<td class="n">${f(r[k])}</td>`;
-    let body='';
-    {
-      for(const r of incWithSub(rs)){body+=r.sub?`<tr class="st"><td colspan="5" class="n">${esc(r.docNo)}</td>${INC_K.map(k=>cell(r,k)).join('')}</tr>`:`<tr><td>${esc(r.driver)}</td><td>${esc(r.docNo)}</td><td>${esc(fd(r.date))}</td><td>${esc(r.jobNo||'-')}</td><td>${esc(r.kind)}</td>${INC_K.map(k=>cell(r,k)).join('')}</tr>`}}
-    const tableH=`<table><thead><tr><th rowspan="2">พนักงานขับรถ</th><th rowspan="2">เลขที่เอกสารจ่าย</th><th rowspan="2">วันที่จ่าย</th><th rowspan="2">JOB</th><th rowspan="2">รายการ</th><th colspan="3">เงินเดินทาง</th><th colspan="3">เงินข้ามลาว</th><th colspan="3">รวมทั้งหมด</th></tr><tr><th>ยอดจ่าย</th><th>หัก 5%</th><th>สุทธิ</th><th>ยอดจ่าย</th><th>หัก 5%</th><th>สุทธิ</th><th>ยอดรวม</th><th>หัก 5% (ประกันสังคม)</th><th>สุทธิรวม</th></tr></thead><tbody>${body||'<tr><td colspan="14" style="text-align:center;color:#777">— ไม่มีรายการ —</td></tr>'}</tbody></table><div class="note">เงินเดินทางและเงินข้ามลาวถือเป็นรายได้ของพนักงานขับรถ ต้องหักประกันสังคม 5%</div>`;
-    return {title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',html:repDocHtml({title:'รายงานสรุปรายได้พนักงานขับรถ (รายเดือน)',dateText:'',sub:'เดือน '+mo+' · '+dn,fs:9.5,table:tableH})}};
-  return listTable({key:'rp_income',title:'รายงานรายได้พนักงานขับรถ (รายเดือน)',icon:'report',rows:()=>{const m=S.fs.rp_income||'';return incWithSub(all.filter(o=>!m||o.ym===m).filter(o=>!S.fs['rp_income#2']||o.driver===S.fs['rp_income#2']))},cols:cs,selFirst:true,sel:{label:'เดือน',all:'— ทุกเดือน —',opts:mk,get:r=>r.ym},sel2:{label:'พนักงานขับรถ',all:'— พนักงานขับรถทุกคน —',opts:dv,get:r=>r.driver},text:r=>r.sub?'':[r.docNo,r.driver,r.jobNo].join(' '),sort:incSort,noDel:true,
-    note:'แจงรายการจ่ายเงินเดินทางและเงินข้ามลาวที่มีเลขที่เอกสารจ่ายแล้ว พร้อมวันที่จ่ายและ JOB อ้างอิง · แถวรวมเป็นยอดรายได้ของพนักงานแต่ละคน (ไม่มียอดรวมทุกคน) · ถือเป็นรายได้ที่หักประกันสังคม 5%'})});
+    const tot={};for(const k of INC_K)tot[k]=r2c(rs.reduce((x,o)=>x+o[k],0));
+    const body=rs.map(r=>`<tr><td>${esc(r.driver)}</td><td>${esc(r.grp)}</td><td class="n">${r.n}</td>${INC_K.map(k=>cell(r,k)).join('')}</tr>`).join('')+(rs.length?`<tr class="st"><td colspan="3" class="n">รวมทั้งสิ้น ${rs.length} คน</td>${INC_K.map(k=>cell(tot,k)).join('')}</tr>`:'');
+    const tableH=`<table><thead><tr><th rowspan="2">พนักงานขับรถ</th><th rowspan="2">กลุ่มพนักงาน</th><th rowspan="2">จำนวนรายการ</th><th colspan="3">เงินเดินทาง</th><th colspan="3">เงินข้ามลาว</th><th colspan="3">รวมทั้งหมด</th></tr><tr><th>ยอดจ่าย</th><th>หัก 5%</th><th>สุทธิ</th><th>ยอดจ่าย</th><th>หัก 5%</th><th>สุทธิ</th><th>ยอดรวม</th><th>หัก 5% (ประกันสังคม)</th><th>คงเหลือสุทธิ</th></tr></thead><tbody>${body||'<tr><td colspan="12" style="text-align:center;color:#777">— ไม่มีรายการ —</td></tr>'}</tbody></table><div class="note">เงินเดินทางและเงินข้ามลาวถือเป็นรายได้ของพนักงานขับรถ ต้องหักประกันสังคม 5%</div>`;
+    return {title:INC_T,html:repDocHtml({title:INC_T,dateText:'',sub:'เดือน '+mo+' · '+gn,fs:9.5,table:tableH})}};
+  return listTable({key:'rp_income',title:INC_T,icon:'report',rows:()=>incSum(S.fs.rp_income||''),cols:cs,selFirst:true,
+    sel:{label:'เดือน',all:'— ทุกเดือน —',opts:mk,get:r=>r.ym},sel2:{label:'กลุ่มพนักงาน',all:'— ทุกกลุ่มพนักงาน —',opts:[...CGOPT.map(x=>x.l),'ไม่ระบุกลุ่ม'],get:r=>r.grp},
+    text:r=>[r.driver,r.grp].join(' '),noDel:true,
+    bulk:[{l:'รายละเอียดรายได้รายบุคคล',i:'list',fn:ids=>{if(ids.length!==1){toast('กรุณาเลือกพนักงานทีละ 1 คน');return}const m=S.fs.rp_income||'';infoBox('รายละเอียดรายได้ '+ids[0],incDetailHtml(ids[0],m))}}],
+    note:'สรุปรายได้เฉพาะพนักงานที่มีการจ่ายเงินเดินทางหรือเงินข้ามลาว (มีเลขที่เอกสารจ่ายแล้ว) เป็นรายบุคคล · เลือกพนักงาน 1 คนแล้วกด "รายละเอียดรายได้รายบุคคล" เพื่อดูวัน เวลา เลขที่เอกสาร ผู้แจ้ง และยอดหัก 5% ประกันสังคม'})});
 /* รายงานเที่ยวงานขนส่ง: เที่ยวงานปกติ (ปล่อยรถ/งานต่อ/งานกลับ ของทุกกลุ่ม) + งานค่าใช้จ่ายเพิ่ม + งานน้ำมันเพิ่ม (ระบุ JOB ไม่มีเที่ยว) */
 const tripsRepRows=()=>{
   const jb=r=>g('jobs',r.jobId)||{},cat=t=>XG(t.group)?(t.group==='npm'?'งานนครพนม':'งานรถน้ำมัน'):t.type==='ปล่อยรถ'?'งานปล่อยรถ':((JOBTYPE[t.type]||[t.type||''])[0]);
@@ -4253,7 +4263,7 @@ const MENU=[
  {k:'mt',t:'Safety และงานซ่อมบำรุง',i:'wrench',items:[{id:'mt-iq',t:'ตรวจสภาพรถก่อนรับงาน',i:'shield'},{id:'mt-board',t:'ความพร้อมรถ',i:'shield'},{id:'mt-repair',t:'งานซ่อมบำรุง',i:'wrench'},{id:'mt-insp',t:'ตรวจสภาพรถ (Safety)',i:'shield'}]},
  {k:'hr',t:'งานบุคคล',i:'users',items:[{id:'hr-block',t:'งาน Block การรับงานปล่อยรถ',i:'ban'},{id:'hr-feedback',t:'แนะนำติชมจากพนักงานขับรถ',i:'flag'},{id:'hr-assign',t:'ทะเบียนรถ-พนักงานขับรถ',i:'truck'},{id:'hr-train',t:'การฝึกอบรม',i:'report'},{id:'hr-misc',t:'การกระทำความผิด',i:'flag'},{id:'hr-claims',t:'การเคลมประกันภัยอุบัติเหตุ',i:'shield'},{id:'hr-trucks',t:'งานข้อมูลทะเบียนรถ',i:'truck'},{id:'hr-drivers',t:'งานข้อมูลพนักงานขับรถ',i:'user'}]},
  {k:'ac',t:'ฝ่ายบัญชี',i:'wallet',items:[{id:'acct-trips',t:'ข้อมูลเที่ยวงานขนส่งสินค้า',i:'truck'},{id:'acct-bills',t:'ใบวางบิลค่าขนส่ง',i:'receipt'},{id:'acct-tax',t:'ใบกำกับภาษี',i:'receipt'},{id:'acct-aging',t:'ลูกหนี้ตามอายุหนี้',i:'stat'}]},
- {k:'rp',t:'รายงาน',i:'report',items:[{id:'rp-quote',t:'รายงานใบเสนอราคา',i:'report'},{id:'rp-orders',t:'รายงานการจัด Order งานขนส่ง',i:'report'},{id:'rp-queue',t:'รายงานการลงคิวที่สำนักงานอุดรธานี',i:'report'},{id:'rp-dailyrel',t:'รายงานการจัดงานปล่อยรถที่สำนักงาน',i:'report'},{id:'rp-contret',t:'รายงานการจัดงานต่อและงานกลับ',i:'report'},{id:'rp-fuel',t:'รายงานการเบิกใช้น้ำมันที่สำนักงาน',i:'report'},{id:'rp-travel',t:'รายงานการจ่ายเงินเดินทาง',i:'report'},{id:'rp-crs',t:'รายงานการบันทึกเอกสาร CRS',i:'report'},{id:'rp-ftrans',t:'รายงานการโอนค่าน้ำมัน',i:'report'},{id:'rp-fpo',t:'รายงานการสั่งเติมน้ำมัน VC',i:'report'},{id:'rp-docs',t:'รายงานการรับคืนเอกสาร',i:'report'},{id:'rp-other',t:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',i:'report'},{id:'gen-jobs',t:'รายงาน JOB งานขนส่ง',i:'job'},{id:'rp-headdrv',t:'รายงานทะเบียนรถ - พนักงานขับรถ',i:'report'},...[['jobs','การจัดงานประจำวัน'],['fueldaily','สรุปการเบิกน้ำมันที่สำนักงานประจำวัน'],['otherdaily','สรุปการจ่ายค่าใช้จ่ายอื่นๆประจำวัน'],['income','รายได้พนักงานขับรถ (รายเดือน)'],['tripsrep','รายงานเที่ยวงานขนส่ง'],['repair','งานซ่อมบำรุง'],['insp','ผลตรวจสภาพรถ']]
+ {k:'rp',t:'รายงาน',i:'report',items:[{id:'rp-quote',t:'รายงานใบเสนอราคา',i:'report'},{id:'rp-orders',t:'รายงานการจัด Order งานขนส่ง',i:'report'},{id:'rp-queue',t:'รายงานการลงคิวที่สำนักงานอุดรธานี',i:'report'},{id:'rp-dailyrel',t:'รายงานการจัดงานปล่อยรถที่สำนักงาน',i:'report'},{id:'rp-contret',t:'รายงานการจัดงานต่อและงานกลับ',i:'report'},{id:'rp-fuel',t:'รายงานการเบิกใช้น้ำมันที่สำนักงาน',i:'report'},{id:'rp-travel',t:'รายงานการจ่ายเงินเดินทาง',i:'report'},{id:'rp-crs',t:'รายงานการบันทึกเอกสาร CRS',i:'report'},{id:'rp-ftrans',t:'รายงานการโอนค่าน้ำมัน',i:'report'},{id:'rp-fpo',t:'รายงานการสั่งเติมน้ำมัน VC',i:'report'},{id:'rp-docs',t:'รายงานการรับคืนเอกสาร',i:'report'},{id:'rp-other',t:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',i:'report'},{id:'gen-jobs',t:'รายงาน JOB งานขนส่ง',i:'job'},{id:'rp-headdrv',t:'รายงานทะเบียนรถ - พนักงานขับรถ',i:'report'},...[['jobs','การจัดงานประจำวัน'],['fueldaily','สรุปการเบิกน้ำมันที่สำนักงานประจำวัน'],['otherdaily','สรุปการจ่ายค่าใช้จ่ายอื่นๆประจำวัน'],['income','สรุปรายได้ของพนักงานขับรถ (รายเดือน)'],['tripsrep','รายงานเที่ยวงานขนส่ง'],['repair','งานซ่อมบำรุง'],['insp','ผลตรวจสภาพรถ']]
 .map(([a,b])=>({id:'rp-'+a,t:b,i:'report'}))]},
  {k:'st',t:'สถิติ',i:'stat',items:[{id:'st-fin',t:'สถิติรายได้และต้นทุน',i:'stat'},{id:'st-truck',t:'สถิติรถและพนักงานขับรถ',i:'truck'},{id:'st-cust',t:'สถิติลูกค้าและเส้นทาง',i:'build'},{id:'st-fuel',t:'สถิติน้ำมัน',i:'fuel'}]},
  {k:'set',t:'ตั้งค่า',i:'cog',items:[{id:'set-trucks',t:'ตั้งค่าทะเบียนรถ',i:'truck'},{id:'set-drivers',t:'ตั้งค่าพนักงานขับรถ',i:'user'},{id:'set-customers',t:'ตั้งค่าลูกค้าขนส่ง',i:'build'},{id:'set-products',t:'ตั้งค่าสินค้า',i:'box'},{id:'set-routes',t:'ตั้งค่าต้นทาง-ปลายทาง',i:'pin'},{id:'set-stations',t:'ตั้งค่าสถานีบริการน้ำมัน',i:'fuel'},
