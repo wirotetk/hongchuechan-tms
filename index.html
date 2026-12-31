@@ -3119,7 +3119,7 @@ reg('mt-repair','งานซ่อมบำรุง','wrench',['dispatch','cle
           const un=(r.items||[]).filter(x=>x.status!=='แก้ไขเรียบร้อย');if(!un.length){toast('ไม่มีรายการค้าง ใช้ "บันทึกรายละเอียด / ซ่อมเสร็จ" แทน');return}
           if(await confirmBox('ปิดซ่อมใบ '+r.repairNo+' โดยมีรายการค้าง '+un.length+' รายการ? รายการที่ยังไม่เรียบร้อยจะเป็น "รายการค้างซ่อม" ของรถทะเบียน '+(r.plates||'')+' ยกไปรอบหน้า และ Safety ต้องตรวจซ้ำเพื่อยืนยันความพร้อมก่อนปล่อยรถ','ปิดซ่อมแบบมีรายการค้าง')){await put('repairs',{...r,status:REP_CLOSE_CARRY,closedAt:nowTs(),closedTs:Date.now(),closedBy:me(),doneDate:today()});toast('ปิดซ่อมแล้ว มีรายการค้าง '+un.length+' รายการ')}}},
         {l:'ยกเลิกใบซ่อม',i:'x',roles:['maint'],cls:'danger',fn:async ids=>{if(await confirmBox('ยกเลิกใบซ่อมที่เลือก?','ยกเลิกใบซ่อม',true)){for(const id of ids){const r=g('repairs',id);if(r)await put('repairs',{...r,status:'ยกเลิก'})}}}}]}));
-reg('mt-insp','ตรวจสภาพรถ (Safety)','shield',['safety','dispatch','clerk','maint','hr','track'],()=>listTable({key:'insp',col:'inspections',rows:()=>DB.inspections,cols:COLDEF.inspections(),dateF:r=>r.date,text:TEXT,
+reg('mt-insp','รายงานผลตรวจสภาพรถก่อนรับงาน','shield',['safety','dispatch','clerk','maint','hr','track'],()=>listTable({key:'insp',col:'inspections',rows:()=>DB.inspections,cols:COLDEF.inspections(),dateF:r=>r.date,text:TEXT,
   add:{roles:['safety'],label:'บันทึกผลตรวจสภาพรถ',fn:()=>formFor('inspections')},reqRoles:['safety'],note:'ผลตรวจ "พร้อม" ใช้ปล่อยรถได้ 1 Job ต่อ 1 ครั้งที่ตรวจ'}));
 /* ===== Safety: ตรวจสภาพรถก่อนรับงาน (ใช้งานบนมือถือ) — ยังไม่บังคับในการจัดงานปล่อยรถ (REQUIRE_INSPECTION=false) ===== */
 function inspState(q){
@@ -4266,7 +4266,7 @@ reg('hr-driveracct','ตั้งค่าบัญชีพนักงาน�
 const MENU=[
  {id:'dash',t:'แดชบอร์ด',i:'dash'},
  ...['gen','oil','npm'].map(groupMenu),
- {k:'sf',t:'Safety',i:'shield',items:[{id:'mt-iq',t:'ตรวจสภาพรถก่อนรับงาน',i:'shield'},{id:'mt-board',t:'ความพร้อมรถ',i:'shield'},{id:'mt-insp',t:'ตรวจสภาพรถ (Safety)',i:'shield'}]},
+ {k:'sf',t:'Safety',i:'shield',items:[{id:'mt-iq',t:'ตรวจสภาพรถก่อนรับงาน',i:'shield'},{id:'mt-board',t:'ความพร้อมรถ',i:'shield'},{id:'mt-insp',t:'รายงานผลตรวจสภาพรถก่อนรับงาน',i:'shield'}]},
  {k:'mt',t:'งานซ่อมบำรุง',i:'wrench',items:[{id:'mt-repair',t:'งานซ่อมบำรุง',i:'wrench'},{id:'rp-repair',t:'รายงานการซ่อมบำรุง',i:'report'}]},
  {k:'hr',t:'งานบุคคล',i:'users',items:[{id:'hr-block',t:'งาน Block การรับงานปล่อยรถ',i:'ban'},{id:'hr-feedback',t:'แนะนำติชมจากพนักงานขับรถ',i:'flag'},{id:'hr-assign',t:'ทะเบียนรถ-พนักงานขับรถ',i:'truck'},{id:'hr-train',t:'การฝึกอบรม',i:'report'},{id:'hr-misc',t:'การกระทำความผิด',i:'flag'},{id:'hr-claims',t:'การเคลมประกันภัยอุบัติเหตุ',i:'shield'},{id:'hr-trucks',t:'งานข้อมูลทะเบียนรถ',i:'truck'},{id:'hr-drivers',t:'งานข้อมูลพนักงานขับรถ',i:'user'}]},
  {k:'ac',t:'ฝ่ายบัญชี',i:'wallet',items:[{id:'acct-trips',t:'ข้อมูลเที่ยวงานขนส่งสินค้า',i:'truck'},{id:'acct-bills',t:'ใบวางบิลค่าขนส่ง',i:'receipt'},{id:'acct-tax',t:'ใบกำกับภาษี',i:'receipt'},{id:'acct-aging',t:'ลูกหนี้ตามอายุหนี้',i:'stat'}]},
