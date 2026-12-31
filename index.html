@@ -3714,7 +3714,7 @@ reg('rp-crs','รายงานการบันทึกเอกสาร CR
   const cs=[X('เลขที่เอกสาร CRS',r=>String(r.csNo||'').trim(),{mono:true}),X('เลข JOB',r=>r.jobNo,{mono:true}),C('#',r=>r.seq?'#'+r.seq:'—',{keep:true,x:r=>r.seq||''}),
     C('วันที่/เวลาจัดงาน',r=>fd(r.date)?esc(fd(r.date)+(r.time?' '+r.time:'')):'—',{keep:true,x:r=>fd(r.date)?fd(r.date)+(r.time?' '+r.time:''):''}),
     C('ประเภทงาน',r=>typePillG(r.type,r.group),{keep:true,x:r=>(JOBTYPE[r.type]||[r.type])[0]||''}),
-    C('ทะเบียนหัว/หาง',r=>r.headPlate||r.tailPlate?`<div class="mono">${esc(r.headPlate||'—')}</div><div class="mono sub">${esc(r.tailPlate||'—')}</div>`:'—',{keep:true,x:r=>[r.headPlate,r.tailPlate].filter(Boolean).join('/')}),X('พนักงานขับรถ',r=>r.driverName),
+    C('ทะเบียนหัว/หาง',r=>r.headPlate||r.tailPlate?`<div class="mono"><b>${esc(r.headPlate||'—')}</b></div><div class="mono sub">${esc(r.tailPlate||'—')}</div>`:'—',{keep:true,x:r=>[r.headPlate,r.tailPlate].filter(Boolean).join('/')}),X('พนักงานขับรถ',r=>r.driverName),
     X('สินค้า',r=>r.product,{sep:true}),X('ลูกค้าขนส่ง',r=>r.customerName,{sep:true}),X('ต้นทาง - ปลายทาง',r=>r.origin||r.dest?(r.origin||'—')+' → '+(r.dest||'—'):''),
     C('น้ำหนัก (ตัน)',r=>r.weight!==''&&r.weight!=null?nf(r.weight):'—',{keep:true,num:true,x:r=>r.weight==null?'':r.weight}),C('อัตราค่าขนส่ง',r=>r.rate!==''&&r.rate!=null?fm(r.rate):'—',{keep:true,num:true,x:r=>r.rate==null?'':r.rate}),X('หมายเหตุ',r=>r.note),
     C('ผู้บันทึกเลข CRS / วันเวลา',r=>r.csBy||r.csAt?`<div>${esc(r.csBy||'—')}</div><div class="sub" style="text-align:left">${r.csAt?esc(fdt(r.csAt)):'—'}</div>`:'—',{keep:true,x:r=>[r.csBy,r.csAt?fdt(r.csAt):''].filter(Boolean).join(' ')})];
