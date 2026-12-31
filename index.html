@@ -3029,7 +3029,7 @@ function dashPageOld(){
   <div class="two"><div class="card"><h2 style="margin-top:0;font-size:15px">ต้นทุนเดือนนี้แยกประเภท</h2><div class="bars">${costs.map(([c,v])=>`<div class="bar"><span>${esc(ENT[c].t)}</span><div class="tr"><i style="width:${v/maxC*100}%"></i></div><span class="num">${fm(v)}</span></div>`).join('')}</div></div>
   <div class="card"><h2 style="margin-top:0;font-size:15px">Job ที่เปิดอยู่แยกกลุ่มงาน</h2><div class="bars">${byG.map(([n,v])=>`<div class="bar"><span>${esc(n)}</span><div class="tr"><i style="width:${v/maxG*100}%"></i></div><span class="num">${v}</span></div>`).join('')}</div></div></div>`;
 }
-reg('dash','Dashboard','dash',null,dashPage);
+reg('dash','DashBoard','dash',null,dashPage);
 /* พนักงานขับรถล็อกอินดูงานของตนเอง (อ่านอย่างเดียว ไม่แสดงราคา/อัตราค่าขนส่ง) */
 reg('my-jobs','งานของฉัน','truck',['driver'],()=>{
   const dr=g('drivers',ME&&ME.driverId);
@@ -4264,7 +4264,7 @@ reg('hr-driveracct','ตั้งค่าบัญชีพนักงาน�
   note:'บัญชีผูกกับพนักงานขับรถ 1 คน · เมื่อสถานะพนักงานเปลี่ยนเป็นลาออกหรือไม่ได้ปฏิบัติงาน ระบบจะปิดบัญชี (Inactive) ให้ทันที เข้าสู่ระบบไม่ได้'}));
 
 const MENU=[
- {id:'dash',t:'Dashboard',i:'dash'},
+ {id:'dash',t:'DashBoard',i:'dash'},
  ...['gen','oil','npm'].map(groupMenu),
  {k:'sf',t:'งาน Safety',i:'shield',items:[{id:'mt-iq',t:'ตรวจสภาพรถก่อนรับงาน',i:'shield'},{id:'mt-board',t:'ความพร้อมรถ',i:'shield'},{id:'mt-insp',t:'รายงานผลตรวจสภาพรถก่อนรับงาน',i:'shield'}]},
  {k:'mt',t:'งานซ่อมบำรุง',i:'wrench',items:[{id:'mt-repair',t:'งานซ่อมบำรุง',i:'wrench'},{id:'rp-repair',t:'รายงานการซ่อมบำรุง',i:'report'}]},
