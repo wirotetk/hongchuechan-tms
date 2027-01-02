@@ -3854,9 +3854,14 @@ reg('rp-headdrv','รายงานทะเบียนรถ - พนัก�
     X('SCG-พนักงาน',r=>dr(r).scgStaff===true?'Yes':dr(r).scgStaff||''),X('กลุ่มพนักงาน',r=>dr(r).group?gLabel(dr(r).group):''),X('กรรมสิทธิ์รถ',r=>r.owner)];
   return listTable({key:'rp_headdrv',title:'รายงานทะเบียนรถ - พนักงานขับรถ',icon:'report',rows:()=>DB.heads.filter(r=>r.plate&&r.active!==false&&g('tails',r.tailId)&&g('drivers',r.driverId)),cols:cs,note:'แสดงเฉพาะรถที่พร้อมใช้งาน คือมีทะเบียนหัว ทะเบียนหาง และพนักงานขับรถครบ'+(hr?'':' · ข้อมูลบัตรประชาชน ใบขับขี่ หนังสือเดินทาง เห็นได้เฉพาะ Admin และฝ่ายบุคคล'),text:r=>[r.plate,tl(r),dr(r).name,dr(r).phone,dr(r).accNo,r.type,r.owner,r.operator].join(' '),
     sel:{label:'ประเภทรถ',all:'— ทุกประเภทรถ —',opts:[...TTYPES],get:r=>r.type},sort:(a,b)=>String(a.plate).localeCompare(String(b.plate),'th',{numeric:true}),noDel:true})});
+const rpFtCols=()=>{const all=COLDEF.fuelTransfer(true),f=h=>all.find(c=>c.h===h);
+  const base=all.filter(c=>!['วันที่แจ้งโอน','รอบ','เลขที่เอกสารโอน','ผู้แจ้งโอน','เที่ยว'].includes(c.h));
+  {const ti=base.findIndex(c=>c.h==='ประเภทงาน'),hi=base.findIndex(c=>c.h==='ทะเบียนหัว');if(ti>=0&&hi>=0){const [tc]=base.splice(ti,1);base.splice(base.findIndex(c=>c.h==='ทะเบียนหัว'),0,tc)}}
+  {const li=base.findIndex(c=>c.h==='ลิตร');if(li>=0)base[li]={...base[li],sum:r=>+r.liters||0}}
+  return [f('วันที่แจ้งโอน'),{...f('รอบ'),h:'รอบโอน'},f('เลขที่เอกสารโอน'),...base,f('ผู้แจ้งโอน')]};
 reg('rp-ftrans','รายงานการโอนค่าน้ำมัน','report',null,()=>{
   if(S._rpf!==today()){S._rpf=today();S.df.rp_ftrans=S.dt.rp_ftrans=today();S.fs.rp_ftrans='';S.pg.rp_ftrans=1}
-  return listTable({key:'rp_ftrans',title:'รายงานการโอนค่าน้ำมัน',icon:'report',rows:()=>DB.fuelTransfer,cols:COLDEF.fuelTransfer(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',selFirst:true,sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...FT_ROUNDS,...DB.fuelTransfer.filter(r=>r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการโอนค่าน้ำมัน'})});
+  return listTable({key:'rp_ftrans',title:'รายงานการโอนค่าน้ำมัน',icon:'report',rows:()=>DB.fuelTransfer,cols:rpFtCols(),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',selFirst:true,printTotals:(rs,head)=>{const L=rs.reduce((s,r)=>s+(+r.liters||0),0),A=rs.reduce((s,r)=>s+(+r.amount||0),0),li=head.indexOf('ลิตร'),ai=head.indexOf('จำนวนเงินโอน');const last=head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':i===li?fm(L):i===ai?fm(A):'');return {sub:'รวม '+rs.length+' รายการ · รวมจำนวนลิตร '+fm(L)+' ลิตร · รวมจำนวนเงิน '+fm(A)+' บาท',last}},sel:{label:'รอบโอน',all:'ทุกรอบ',opts:[...new Set([...FT_ROUNDS,...DB.fuelTransfer.filter(r=>r.round).map(r=>r.round)])],get:r=>r.round||''},text:TEXT,exportName:'รายงานการโอนค่าน้ำมัน'})});
 reg('rp-fpo','รายงานการสั่งเติมน้ำมัน VC','report',null,()=>{
   if(S._rpp!==today()){S._rpp=today();S.df.rp_fpo=S.dt.rp_fpo=today();S.pg.rp_fpo=1}
   const tm=r=>r.time||(r.at&&String(r.at).slice(0,10)===r.date?String(r.at).slice(11,16):'');
