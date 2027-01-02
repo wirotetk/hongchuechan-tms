@@ -4037,8 +4037,8 @@ const acTripCols=()=>[
   C('หมายเหตุ',r=>{const s=[r.note,r.acctNote?'[บัญชี] '+r.acctNote:''].filter(Boolean).join(' · ');return s?`<span class="trunc" title="${esc(s)}">${esc(s)}</span>`:''},{x:r=>[r.note,r.acctNote].filter(Boolean).join(' · ')}),
   C('เลขที่ CRS',r=>r.csNo?`<span class="mono">${esc(r.csNo)}</span>`:'<span class="pill warn">ยังไม่มี CRS</span>',{keep:true,x:r=>r.csNo||''}),
   C('กลุ่มงาน',r=>pill(acGL(r.group).replace('กลุ่ม',''),r.group==='gen'?'info':r.group==='npm'?'pur':'yel'),{keep:true,x:r=>acGL(r.group)}),
-  C('ลงสินค้า',r=>pill(r.delivered?'ลงแล้ว':'ยังไม่ลง',r.delivered?'ok':'warn'),{keep:true,x:r=>r.delivered?'ลงแล้ว':'ยังไม่ลง'}),
-  C('ใบวางบิล',r=>{const b=tripBill(r);return b?`<a class="lk" data-act="acbill" data-id="${esc(b.id)}">${esc(b.billNo)}</a><div class="sub" style="padding-left:14px">${esc(fd(b.billDate))}</div>`:'<span class="pill mute">ยังไม่วางบิล</span>'},{keep:true,x:r=>{const b=tripBill(r);return b?b.billNo:'ยังไม่วางบิล'}}),
+  C('ลงสินค้า',r=>`<span style="white-space:nowrap">${pill(r.delivered?'ลงแล้ว':'ยังไม่ลง',r.delivered?'ok':'warn')}</span>`,{keep:true,x:r=>r.delivered?'ลงแล้ว':'ยังไม่ลง'}),
+  C('ใบวางบิล',r=>{const b=tripBill(r);return b?`<span style="white-space:nowrap"><a class="lk" data-act="acbill" data-id="${esc(b.id)}">${esc(b.billNo)}</a> <span class="sub">${esc(fd(b.billDate))}</span></span>`:'<span class="pill mute" style="white-space:nowrap">ยังไม่วางบิล</span>'},{keep:true,x:r=>{const b=tripBill(r);return b?b.billNo:'ยังไม่วางบิล'}}),
   C('ประวัติการแก้ไข',r=>acLogLink('trips',r),{keep:true,x:acLogTxt})];
 function acTripEdit(id){
   const t=g('trips',id);if(!t)return;
