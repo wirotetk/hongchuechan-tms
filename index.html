@@ -2464,12 +2464,12 @@ function jobFuelBal(jobId){
   const j=g('jobs',jobId)||{};const sm=a=>a.reduce((s,x)=>s+(+x.liters||0),0);
   const has=j.fuelQuotaL!==undefined&&j.fuelQuotaL!==null&&j.fuelQuotaL!=='';
   const off=sm(DB.fuelOffice.filter(x=>x.jobId===jobId)),po=sm(DB.fuelPO.filter(x=>x.jobId===jobId&&!x.extra)),xt=sm(DB.fuelPO.filter(x=>x.jobId===jobId&&x.extra)),ft=sm(DB.fuelTransfer.filter(x=>x.jobId===jobId));
-  const dd=jobDedL(jobId);const q=+j.fuelQuotaL||0;return {has,q,off,po,xt,ft,dd,rem:q-off-po-xt-ft-dd};
+  const dd=jobDedL(jobId),dq=DB.fuelDebts.filter(x=>x.jobId===jobId&&x.status!=='ยกเลิก').reduce((t,x)=>t+(+x.excessLiters||0),0);const q=+j.fuelQuotaL||0;return {has,q,off,po,xt,ft,dd,dq,rem:q-off-po-xt-ft-dd+dq};
 }
 const nf=v=>(Math.round((+v||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const balCell=jobId=>{const b=jobFuelBal(jobId);if(!b.has)return '';const over=b.rem<-0.005,cls=Math.abs(b.rem)<0.005?'ok':b.rem<0?'bad':'warn';
-  const used=(+b.off||0)+(+b.po||0)+(+b.xt||0)+(+b.ft||0)+(+b.dd||0);
-  const l2=[['เบิก',b.off],['VC',b.po],['โอน',b.ft],['น้ำมันเพิ่ม',b.xt],['หักยอดค้าง',b.dd]].filter(([,v])=>Math.abs(+v||0)>=0.005).map(([l,v])=>l+' '+nf(v)).join(' · ');
+  const used=(+b.off||0)+(+b.po||0)+(+b.xt||0)+(+b.ft||0)+(+b.dd||0)-(+b.dq||0);
+  const l2=[['เบิก',b.off],['VC',b.po],['โอน',b.ft],['น้ำมันเพิ่ม',b.xt],['หักยอดค้าง',b.dd],['ตั้งรายการค้าง',-b.dq]].filter(([,v])=>Math.abs(+v||0)>=0.005).map(([l,v])=>l+' '+nf(v)).join(' · ');
   const inner=`<div><span class="pill ${cls}"${over?' style="background:#d32f2f;color:#fff;font-weight:700"':''}>${over?'เกิน '+nf(-b.rem)+' ลิตร':nf(b.rem)}</span></div><div class="sub" style="padding-left:14px;white-space:nowrap">${l2}</div>${over?`<div class="sub" style="padding-left:14px;white-space:nowrap;color:#d32f2f;font-weight:600">รวมใช้ ${nf(used)} / เลท ${nf(b.q)}</div>`:''}`;
   return over?`<div style="background:rgba(211,47,47,.14);border-left:4px solid #d32f2f;border-radius:4px;padding:4px 6px">${inner}</div>`:inner};
 const quotaBox=(jobId)=>{const b=jobFuelBal(jobId);if(!b.has)return '<span class="sub">ยังไม่กำหนดเลทอัตรา</span>'+quotaLogHtml(g('jobs',jobId));
@@ -2479,7 +2479,7 @@ const QB_COL=()=>C('เลทอัตราน้ำมัน / คงเหล
 const quotaBanner=j=>{const b=jobFuelBal(j.id);
   if(!b.has)return `<div class="card" style="margin-bottom:16px"><b>เลทอัตราน้ำมันของ JOB นี้:</b> <span class="sub">ยังไม่กำหนดเลทอัตรา</span></div>`;
   const over=b.rem<-0.005,ok=Math.abs(b.rem)<0.005,col=over?'var(--bad,#c0392b)':ok?'var(--ok,#2e7d32)':'var(--warn,#b9770e)';
-  const it=[['เบิกที่สำนักงาน',b.off],['สั่งเติม VC',b.po],['โอนค่าน้ำมัน',b.ft],['น้ำมันเพิ่ม',b.xt],['หักยอดค้าง',b.dd]].filter(([,v])=>Math.abs(+v||0)>=0.005);
+  const it=[['เบิกที่สำนักงาน',b.off],['สั่งเติม VC',b.po],['โอนค่าน้ำมัน',b.ft],['น้ำมันเพิ่ม',b.xt],['หักยอดค้าง',b.dd],['ตั้งรายการค้างน้ำมัน',-b.dq]].filter(([,v])=>Math.abs(+v||0)>=0.005);
   return `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:28px;flex-wrap:wrap"><div style="text-align:center;min-width:120px"><div class="sub" style="padding:0">เลทอัตราน้ำมันของ JOB</div><b style="font-size:3em;line-height:1.1;font-variant-numeric:tabular-nums">${nf(b.q)}</b> <span class="sub" style="padding:0">ลิตร</span></div>
   <div style="border-left:2px solid var(--line);padding-left:24px;text-align:center;min-width:140px"><div class="sub" style="padding:0">${over?'ใช้เกินเลท':'น้ำมันคงเหลือ'}</div><b style="font-size:3em;line-height:1.1;font-variant-numeric:tabular-nums;color:${col}">${nf(over?-b.rem:b.rem)}</b> <span class="sub" style="padding:0">ลิตร</span></div>
   <div style="flex:1;min-width:220px"><div class="sub" style="padding:0 0 4px">รายละเอียดการใช้น้ำมัน (รวม ${nf(b.q-b.rem)} ลิตร)</div>${it.length?it.map(([l,v])=>`<div style="display:flex;justify-content:space-between;gap:16px;max-width:300px"><span>${l}</span><b class="num">${nf(v)}</b></div>`).join(''):'<span class="sub">ยังไม่มีรายการน้ำมัน</span>'}</div></div>`};
@@ -2527,6 +2527,18 @@ function ftPage(grp,role){
   return `<div class="sect">${top}</div><div class="sect" style="margin-top:26px">${done}</div>`;
 }
 function poPage(grp,role){
+  const jobIdOfRow=id=>{const r=String(id).startsWith('pend_')?g('trips',String(id).slice(5)):g('fuelPO',id);return r?(r.jobId||(g('trips',r.tripId)||{}).jobId||''):''};
+  const overOf=jid=>{const j=g('jobs',jid);if(!j||j.group!=='gen')return 0;const b=jobFuelBal(jid);return b.has&&b.rem<-0.005?Math.round(-b.rem*100)/100:0};
+  const debtBulk={l:'ตั้งรายการค้างน้ำมัน',i:'wallet',cls:'danger',roles:[...DEBTROLES,role],hide:ids=>!ids.some(i=>overOf(jobIdOfRow(i))>0),fn:async ids=>{
+    const jids=[...new Set(ids.map(jobIdOfRow).filter(Boolean))].filter(j=>overOf(j)>0);
+    if(!jids.length){toast('รายการที่เลือกไม่เกินเลทอัตราน้ำมัน');return}
+    const lines=jids.map(j=>{const jb=g('jobs',j),b=jobFuelBal(j);return 'JOB '+jb.jobNo+' · '+(jb.driverName||'—')+' · ใช้รวม '+nf(b.q-b.rem+b.dq)+' / เลท '+nf(b.q)+' ลิตร → เกิน '+nf(overOf(j))+' ลิตร'}).join('\n');
+    if(!await confirmBox('ตั้งรายการค้างน้ำมัน (ไปอยู่ในเมนู "รายการค้างน้ำมันและเงิน")\nยอดค้างที่ตั้งจะนับรวมในน้ำมันที่ใช้ของ JOB ทำให้คงเหลือเป็น 0\n\n'+lines,'ตั้งรายการค้าง'))return;
+    const ts=nowTs();let n=0;
+    for(const jid of jids){const j=g('jobs',jid),L=overOf(jid);if(!(L>0))continue;
+      const src=ids.map(i=>String(i).startsWith('pend_')?null:g('fuelPO',i)).find(r=>r&&(r.jobId||(g('trips',r.tripId)||{}).jobId)===jid);
+      await put('fuelDebts',metaOf({id:uid(),jobId:j.id,jobNo:j.jobNo,group:j.group,driverId:j.driverId||'',driverName:j.driverName||'',headId:j.headId||'',headPlate:j.headPlate||'',tailId:j.tailId||'',tailPlate:j.tailPlate||'',excessLiters:L,excessAmount:0,status:'ค้างหัก',reporter:me(),reportedAt:ts,processor:'',processedAt:'',deductJobId:'',deductJobNo:'',srcType:'po',srcId:src?src.id:'',srcPoNo:src?src.poNo||'':'',note:'เกินเลทอัตราน้ำมัน '+nf(L)+' ลิตร · ตั้งจากหน้าบันทึกใบสั่งเติมน้ำมัน VC'+(src&&src.poNo?' (เลขที่ VC '+src.poNo+')':'')},null));n++}
+    toast('ตั้งรายการค้างน้ำมันแล้ว '+n+' JOB');renderMain()}};
   const canRec=can(role);const inl=(h,f)=>C(h,r=>canRec?f(r):'—',{keep:true,x:()=>''});
   const pg=r=>r.group||(g('trips',r.tripId)||{}).group||(g('jobs',r.jobId)||{}).group||'';
   const doneRows=()=>DB.fuelPO.filter(r=>GG(grp).includes(pg(r))&&(String(r.poNo||'').trim()||r.extra));
@@ -2547,7 +2559,7 @@ function poPage(grp,role){
   const po=[C('ผู้สั่งเติม / วันเวลาสั่ง',r=>r.pseudo?'—':`<div>${esc(r.orderer||'—')}</div><div class="sub" style="padding-left:14px">${esc(fd(r.date))} ${esc(r.time||'')}</div>`,{x:r=>(r.orderer||'')+' '+fd(r.date)+' '+(r.time||'')}),pn('จำนวนน้ำมันสั่งเติม (ลิตร)','liters',false),C('สถานีบริการ',r=>r.pseudo?'—':esc(r.station||'—'),{keep:true,x:r=>r.station||''}),pn('ราคาน้ำมันต่อลิตร','price',false),pn('ยอดจำนวนเงิน','amount',true)];
   const top=listTable({key:'po_top_'+grp,dateInline:true,col:'fuelPO',title:'รายการสั่งเติมน้ำมัน VC ที่ยังไม่มีเลขที่เอกสาร (เที่ยวที่ยังไม่ปิดงาน และมีเลข CRS แล้ว หรือกรอกลิตร/สถานี/รายละเอียดไว้แล้ว)',icon:'fuel',rows,sort:(x,y)=>((+y.liters>0)-(+x.liters>0))||String(y.at||y.id).localeCompare(String(x.at||x.id)),dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],noDel:true,
     add:{roles:COSTROLE.fuelPO,label:'เพิ่มการสั่งเติมน้ำมัน VC (ระบุ JOB) ประเภท : น้ำมันเพิ่ม',below:true,fn:()=>extraFuel(grp)},
-    bulk:[{l:'ตั้งค่าเลทอัตราน้ำมัน',i:'fuel',roles:ALLOWROLES,fn:ids=>{
+    bulk:[debtBulk,{l:'ตั้งค่าเลทอัตราน้ำมัน',i:'fuel',roles:ALLOWROLES,fn:ids=>{
       if(ids.length!==1){toast('เลือกได้ทีละ 1 รายการเท่านั้น');return}
       const id=ids[0],r=String(id).startsWith('pend_')?g('trips',String(id).slice(5)):g('fuelPO',id);
       const jid=r?(r.jobId||(g('trips',r.tripId)||{}).jobId||''):'',j=g('jobs',jid);
@@ -2561,7 +2573,7 @@ function poPage(grp,role){
       inl('เลขที่สั่งเติมน้ำมัน VC',r=>r.pseudo?'—':`<input type="text" class="poin" id="po_no_${esc(r.id)}" data-id="${esc(r.id)}" style="width:140px;font-family:monospace" aria-label="เลขที่สั่งเติมน้ำมัน VC">`),
       inl(' ',r=>r.pseudo?`<button class="btn sm" data-act="pomk" data-id="${esc(r.tripId)}">${ic('plus',14)}ระบุการสั่งเติม</button>`:`<button class="btn sm pri" data-act="posave" data-id="${esc(r.id)}">${ic('check',14)}บันทึก</button>`)],
     note:'แสดงรายการที่ยังไม่มีเลขที่เอกสารสั่งเติม VC (รวมรายการที่กรอกลิตร สถานีบริการ หรือรายละเอียดไว้แล้ว) เมื่อใส่เลขที่และกดบันทึก รายการจะย้ายไปประวัติ เที่ยวที่ยังไม่มีรายการ แสดงเมื่อมีเลข CRS แล้วและเที่ยว/JOB ยังไม่ปิด หรือกดปุ่ม ระบุการสั่งเติม เพื่อบันทึกรายการสั่งเติมของเที่ยวนั้น'});
-  const done=listTable({key:'po_done_'+grp,dateInline:true,col:'fuelPO',title:'ประวัติการสั่งเติมน้ำมัน VC',icon:'list',rows:doneRows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],
+  const done=listTable({key:'po_done_'+grp,dateInline:true,col:'fuelPO',title:'ประวัติการสั่งเติมน้ำมัน VC',icon:'list',rows:doneRows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],bulk:[debtBulk],
     cols:[docAtCol(),C('วันที่สั่งเติม',r=>esc(fd(r.date)||'—'),{x:r=>fd(r.date)}),T('เลขที่สั่งเติมน้ำมัน VC','poNo',{mono:true}),...tripInfoCols(),QB_COL(),DEBT_COL(DEBT_PD),...po,POD_COL,T('รายละเอียด','detail'),recBy('ผู้บันทึก','docBy','docAt')]});
   return `<div class="sect">${top}</div><div class="sect" style="margin-top:26px">${done}</div>`;
 }
@@ -4405,7 +4417,7 @@ const dvSec=(title,rows,tot)=>`<details class="dv-sec" ${rows.length?'open':''}>
 const dvRow=(l,sub,amt,st)=>`<div class="dv-row"><div><b>${l}</b>${sub?`<span>${sub}</span>`:''}</div><div class="r">${amt?`<b>${amt}</b>`:''}${st||''}</div></div>`;
 const dvTpNet=r=>{const k=r.kind||'เงินเดินทาง';if(k!=='เงินเดินทาง'&&k!=='เงินข้ามลาว')return null;const b=+(k==='เงินเดินทาง'?(r.reqAmount!=null?r.reqAmount:r.amount):(r.amount||r.reqAmount))||0;return b>0?r2c(b-r2c(b*TP_DED)):null};
 const dvFuelSum=b=>{const rem=b.rem,ok=Math.abs(rem)<0.005,over=rem<-0.005,cls=ok?'ok':over?'bad':'warn',lbl=ok?'ครบ':over?'เกิน':'ขาด';
-  const it=[['เบิกที่สำนักงาน',b.off],['รายการค้าง (หักยอดค้าง)',b.dd],['โอนค่าน้ำมัน',b.ft],['ใบสั่งเติม VC',b.po],['น้ำมันเพิ่ม',b.xt]],used=b.off+b.dd+b.ft+b.po+b.xt;
+  const it=[['เบิกที่สำนักงาน',b.off],['รายการค้าง (หักยอดค้าง)',b.dd],['โอนค่าน้ำมัน',b.ft],['ใบสั่งเติม VC',b.po],['น้ำมันเพิ่ม',b.xt],['ตั้งเป็นรายการค้าง',-b.dq]].filter(x=>x[1]||/VC|สำนักงาน|โอน/.test(x[0])),used=b.off+b.dd+b.ft+b.po+b.xt-b.dq;
   return `<div class="dv-rate"><div><span>เลทอัตราน้ำมัน</span><b>${nf(b.q)}</b><small>ลิตร</small></div><div><span>ได้รับแล้ว</span><b>${nf(used)}</b><small>ลิตร</small></div><div class="${cls}"><span>${lbl}</span><b>${ok?'0':nf(Math.abs(rem))}</b><small>ลิตร</small></div></div>
   <div class="dv-bk">${it.map(([l,v])=>`<div><span>${l}</span><b>${nf(v)} ลิตร</b></div>`).join('')}<div class="t"><span>รวมที่ได้รับ</span><b>${nf(used)} / ${nf(b.q)} ลิตร</b></div></div>
   <div class="dv-st ${cls}">${ok?'✔ น้ำมันครบตามเลท':over?'⚠ ได้รับเกินเลท '+nf(-rem)+' ลิตร':'ยังขาดอยู่ '+nf(rem)+' ลิตร (ต้องเติมเพิ่ม)'}</div>`};
