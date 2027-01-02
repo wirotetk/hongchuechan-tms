@@ -759,7 +759,7 @@ function listTable(c){
   const selH=c.sel?selOne(c.sel,key)+(c.sel2?selOne(c.sel2,key+'#2'):''):'';//`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
   const tools=(((dateH&&!dateIn)||addTop||c.tools)?`<div class="tools">${dateIn?'':dateH}<span class="grow"></span>${addTop}${c.tools||''}</div>`:'')+`
   <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${c.selFirst==='first'?selH:''}${dateOneH}${c.selFirst&&c.selFirst!=='first'?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
-    ${sel.size?bulk.map((b,i)=>`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
+    ${sel.size?bulk.map((b,i)=>b.hide&&b.hide([...sel])?'':`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
     ${c.col&&['heads','tails','drivers','products','routes'].includes(c.col)&&isAdmin()&&DB[c.col].length&&DB[c.col].every(r=>sel.has(r.id))?`<button class="btn sm danger" data-act="delall" data-k="${key}">${ic('trash',15)}ลบข้อมูลทั้งหมด</button>`:''}
     ${sel.size&&c.col&&!c.noDel&&canDelSel?`<button class="btn sm danger" data-act="bdel" data-k="${key}">${ic('trash',15)}ลบที่เลือก</button>`:''}
     <span class="grow"></span>
@@ -2704,16 +2704,32 @@ function tripDocSt(t){
     po:dn(DB.fuelPO.filter(r=>r.tripId===t.id),r=>String(r.poNo||'').trim(),r=>r.poNo),
     ft:dn(DB.fuelTransfer.filter(r=>r.tripId===t.id),r=>String(r.docNo||'').trim(),r=>r.docNo)}}
 const tdPill=s=>`<span class="pill ${s.k==='ok'?'ok':s.k==='wait'?'warn':'mute'}">${esc(s.t)}</span>`;
+/* งานนครพนม: เลือกเที่ยวที่ยังไม่มีเอกสารขนส่ง → ซ่อนปุ่มรับคืนและปิด JOB เหลือปุ่มบันทึกเอกสารขนส่ง */
+const npmNoTD=ids=>ids.some(i=>{const t=g('trips',i);return t&&!String(t.transDoc||'').trim()});
+async function npmReturnClose(ids){
+  const ts=ids.map(i=>g('trips',i)).filter(t=>t&&!t.closed&&!t.docReturned&&!t.cancelled);
+  const iss=t=>[...(t.delivered?[]:['ยังไม่ยืนยันลงสินค้า']),...tripDocIssues(t)];
+  if(!ts.length){toast('ไม่มีเที่ยวที่รอรับคืนเอกสาร');return}
+  const noTD=ts.filter(t=>t.delivered&&!String(t.transDoc||'').trim());
+  const doClose=async list=>{
+    const ok=list.filter(t=>t.delivered&&tripDocIssues(t).length===0),bad=list.filter(t=>!ok.includes(t));
+    if(!ok.length){infoBox('รับคืนเอกสารไม่ได้','<p>เที่ยวที่เลือกยังไม่ยืนยันลงสินค้า หรือมีเอกสารไม่ครบ:</p><p class="mono">'+bad.map(t=>esc(t.jobNo+' #'+t.seq+' — '+iss(t).join(' • '))).join('<br>')+'</p>');return}
+    if(bad.length&&!await confirmBox('ข้าม '+bad.length+' เที่ยวที่เอกสารไม่ครบ และรับคืน '+ok.length+' เที่ยว พร้อมปิด JOB อัตโนมัติ?','ยืนยันรับคืนเอกสาร'))return;
+    await toggleTrips(ok.map(t=>t.id),'docReturned',true,'รับเอกสารคืนแล้ว');renderMain()};
+  if(noTD.length){
+    const vals={},fields=noTD.map(t=>{vals['td_'+t.id]='';return {k:'td_'+t.id,l:'เลขที่เอกสารขนส่ง · JOB '+(t.jobNo||'')+' #'+t.seq+' · '+(t.headPlate||''),full:true}});
+    return openForm({title:'ยังไม่ได้ระบุเลขที่เอกสารขนส่ง',icon:'edit',okText:'ยืนยันรับคืนและปิด JOB',
+      intro:'เที่ยวงานต่อไปนี้ยังไม่มีเลขที่เอกสารขนส่ง กรุณาระบุก่อนรับคืนเอกสารและปิด JOB (ใส่หลายเลขคั่นด้วยจุลภาค)',vals,fields,
+      submit:async v=>{for(const t of noTD){if(!String(v['td_'+t.id]||'').trim())return 'กรุณาระบุเลขที่เอกสารขนส่งของ JOB '+(t.jobNo||'')+' #'+t.seq}
+        for(const t of noTD){const cur=g('trips',t.id),nv=String(v['td_'+t.id]).trim();await put('trips',{...cur,transDoc:nv,transDocBy:me(),transDocAt:nowTs(),transDocLog:[...(cur.transDocLog||[]),{by:me(),at:nowTs(),from:cur.transDoc||'',to:nv}]})}
+        await doClose(ts.map(t=>g('trips',t.id)))}})}
+  return doClose(ts)}
 function npmDocBits(){
   const sc=(h,k)=>C(h,r=>tdPill(tripDocSt(r)[k]),{keep:true,x:r=>tripDocSt(r)[k].t});
   const ready=r=>tripDocIssues(r).length===0;
   const cols=[sc('เอกสารขนส่ง','trans'),sc('เลข CRS (กลุ่มทั่วไปบันทึก)','crs'),sc('จ่ายเงินเดินทาง (กลุ่มทั่วไปบันทึก)','pay'),sc('สั่งเติม VC (กลุ่มทั่วไปบันทึก)','po'),sc('โอนค่าน้ำมัน (กลุ่มทั่วไปบันทึก)','ft'),
     C('รับคืนเอกสาร',r=>r.docReturned?pill('รับคืนแล้ว','ok'):!r.delivered?'<span class="sub">รอลงสินค้า</span>':ready(r)?pill('พร้อมรับคืน','ok'):`<span class="pill bad" title="${esc(tripDocIssues(r).join(' • '))}">ยังไม่ครบ</span><div class="sub">${esc(tripDocIssues(r)[0]||'')}</div>`,{keep:true,x:r=>r.docReturned?'รับคืนแล้ว':tripDocIssues(r).join(' | ')||'พร้อม'})];
-  const close={l:'รับคืนเอกสาร และปิด JOB',i:'check',cls:'pri',roles:['dispatch','docs','track'],fn:async ids=>{const ts=ids.map(i=>g('trips',i)).filter(t=>t&&!t.closed&&!t.docReturned&&!t.cancelled);const iss=t=>[...(t.delivered?[]:['ยังไม่ยืนยันลงสินค้า']),...tripDocIssues(t)];
-    const ok=ts.filter(t=>t.delivered&&ready(t)),bad=ts.filter(t=>!(t.delivered&&ready(t)));
-    if(!ok.length){infoBox('รับคืนเอกสารไม่ได้','<p>เที่ยวที่เลือกยังไม่ยืนยันลงสินค้า หรือมีเอกสารไม่ครบ:</p><p class="mono">'+(bad.length?bad.map(t=>esc(t.jobNo+' #'+t.seq+' — '+iss(t).join(' • '))).join('<br>'):'ไม่มีเที่ยวที่รอรับคืนเอกสาร')+'</p>');return}
-    if(!await confirmBox('ยืนยันรับคืนเอกสาร '+ok.length+' เที่ยว และปิด JOB อัตโนมัติ'+(bad.length?' (ข้าม '+bad.length+' เที่ยวที่เอกสารไม่ครบ)':'')+'?','ยืนยันรับคืนเอกสาร'))return;
-    await toggleTrips(ok.map(t=>t.id),'docReturned',true,'รับเอกสารคืนแล้ว');renderMain()}};
+  const close={l:'รับคืนเอกสาร และปิด JOB',i:'check',cls:'pri',roles:['dispatch','docs','track'],hide:npmNoTD,fn:npmReturnClose};
   return {cols,close}}
 function npmDocPanel(grp){
   const sc=(h,k)=>C(h,r=>tdPill(tripDocSt(r)[k]),{keep:true,x:r=>tripDocSt(r)[k].t});
@@ -2724,11 +2740,7 @@ function npmDocPanel(grp){
       sc('เอกสารขนส่ง','trans'),sc('เลข CRS (กลุ่มทั่วไปบันทึก)','crs'),sc('จ่ายเงินเดินทาง','pay'),sc('สั่งเติม VC','po'),sc('โอนค่าน้ำมัน','ft'),
       C('รับคืนเอกสาร',r=>ready(r)?pill('พร้อมรับคืน','ok'):`<span class="pill bad" title="${esc(tripDocIssues(r).join(' • '))}">ยังไม่ครบ</span><div class="sub">${esc(tripDocIssues(r)[0]||'')}</div>`,{keep:true,x:r=>tripDocIssues(r).join(' | ')||'พร้อม'})],
     bulk:[{l:'บันทึกเอกสารขนส่ง',i:'edit',roles:TD_ROLES,fn:ids=>transDocEdit(ids)},
-      {l:'รับคืนเอกสาร และปิด JOB',i:'check',cls:'pri',roles:['dispatch','docs','track'],fn:async ids=>{const ts=ids.map(i=>g('trips',i)).filter(t=>t&&t.delivered&&!t.closed);
-        const ok=ts.filter(ready),bad=ts.filter(t=>!ready(t));
-        if(!ok.length){infoBox('รับคืนเอกสารไม่ได้','<p>เที่ยวที่เลือกยังมีเอกสารไม่ครบ:</p><p class="mono">'+bad.map(t=>esc(t.jobNo+' — '+tripDocIssues(t).join(' • '))).join('<br>')+'</p>');return}
-        if(!await confirmBox('ยืนยันรับคืนเอกสาร '+ok.length+' เที่ยว และปิด JOB อัตโนมัติ'+(bad.length?' (ข้าม '+bad.length+' เที่ยวที่เอกสารไม่ครบ)':'')+'?','ยืนยันรับคืนเอกสาร'))return;
-        await toggleTrips(ok.map(t=>t.id),'docReturned',true,'รับเอกสารคืนแล้ว');renderMain()}}],
+      {l:'รับคืนเอกสาร และปิด JOB',i:'check',cls:'pri',roles:['dispatch','docs','track'],hide:npmNoTD,fn:npmReturnClose}],
     note:'เอกสารเลข CRS / จ่ายเงินเดินทาง / สั่งเติม VC / โอนค่าน้ำมัน เจ้าหน้าที่กลุ่มงานขนส่งทั่วไปเป็นผู้บันทึก รับคืนเอกสารได้เมื่อมีเอกสารขนส่ง และเอกสารตามรายการที่แจ้งไว้ครบ (จ่ายเงิน มีข้อมูลจ่าย · VC มีจำนวนสั่งเติม · โอน มีการแจ้งโอน)'})}
 /* ===== ติดตามสถานะการขนส่ง (กลุ่มงานขนส่งทั่วไป) ===== */
 S.trkPick=S.trkPick||new Set();S.trkOnly=false;
