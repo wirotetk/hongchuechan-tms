@@ -1306,7 +1306,7 @@ const hideOilTT=f=>{if(!['gen','npm'].includes(f.get('group')))return;const cur=
 const ordTypes=o=>o.truckTypes&&o.truckTypes.length?o.truckTypes:(o.truckType?String(o.truckType).split(', '):[]);
 /* เลือกอ้างอิงใบเสนอราคาแล้ว: ลูกค้าขนส่งแก้ไม่ได้ · เลือกรายการราคาแล้ว: สินค้าแก้ไม่ได้ (ค่ามาจากใบเสนอราคา) */
 const oilProd=f=>{if(f.get('group')!=='oil'||f.get('quoteId')||f.get('lineId'))return;const cur=f.get('product');const l=O.products('oil',f.get('custId'),cur||'').slice();if(!l.some(x=>x.v==='น้ำมัน'))l.unshift({v:'น้ำมัน',l:'น้ำมัน'});f.fill('product',l,cur||'น้ำมัน')};
-const orderLock=f=>{f.lock('custId',!!f.get('quoteId'));f.lock('product',!!f.get('lineId'))};
+const orderLock=f=>{const ln=!!f.get('lineId');f.lock('custId',!!f.get('quoteId'));['product','routeId','origin','dest'].forEach(k=>f.lock(k,ln));f.lock('rate',ln||(!!f.get('quoteId')&&!isAdmin()))};
 ENT.orders={t:'Order งานขนส่ง',fields:[
   {k:'orderNo',l:'เลขที่ Order',t:'r',help:'สร้างอัตโนมัติเมื่อบันทึก'},req({k:'group',l:'กลุ่มงาน',t:'s',opts:GOPT,on:f=>{f.fill('custId',O.cust(f),f.get('custId'));f.fill('product',O.products(f.get('group'),f.get('custId'),f.get('product')),f.get('product'));f.fill('routeId',O.routes(f.get('group'),f.get('custId'),f.get('product')),f.get('routeId'))}}),
   {k:'jobKind',l:'ประเภทงาน',t:'s',opts:JOBKINDS,ph:'— ไม่ระบุ (ใช้ได้ทั้งงานปล่อยรถ งานต่อ และงานกลับ) —',help:'กลุ่มงานทั่วไป: ไม่ระบุ = Order นี้ใช้จัดงานปล่อยรถ งานต่อ และงานกลับได้ · งานปล่อยรถ = ใช้จัดงานปล่อยรถเท่านั้น · งานต่อ-งานกลับสำนักงาน = ใช้จัดงานต่อและงานกลับเท่านั้น · กลุ่มนครพนมและรถน้ำมัน: กำหนดให้อัตโนมัติตามกลุ่มงาน'},
@@ -1316,8 +1316,8 @@ ENT.orders={t:'Order งานขนส่ง',fields:[
   {k:'lineId',l:'รายการราคาในใบเสนอราคา',t:'s',full:true,opts:f=>quoteLineOpts(f.get('quoteId')),
     on:f=>{const l=g('quoteLines',f.get('lineId'));if(l){f.set('product',l.product);f.set('origin',l.origin);f.set('dest',l.dest);const tt=l.truckTypes&&l.truckTypes.length?l.truckTypes:(l.truckType?[l.truckType]:[]);f.set('truckTypes',tt);hideOilTT(f);f.set('rate',l.rate);const rm=routeMatch(f.get('group'),f.get('custId'),l.product,l.origin,l.dest);f.fill('routeId',O.routes(f.get('group'),f.get('custId'),l.product),rm?rm.id:'')}orderLock(f)}},
   req({k:'custId',l:'ลูกค้าขนส่ง',t:'s',opts:O.cust,on:f=>{f.fill('product',O.products(f.get('group'),f.get('custId'),''),'');oilProd(f);f.fill('routeId',O.routes(f.get('group'),f.get('custId'),f.get('product')),'')}}),req({k:'product',l:'สินค้า (ตามลูกค้าที่เลือก)',t:'s',opts:f=>O.products(f.get('group'),f.get('custId'),f.get('product')),on:f=>f.fill('routeId',O.routes(f.get('group'),f.get('custId'),f.get('product')),'')}),
-  req({k:'pickDate',l:'วันที่รับสินค้า',t:'d'}),req({k:'dropDate',l:'วันที่ลงสินค้า',t:'d'}),
-  {k:'routeId',l:'เลือกต้นทาง-ปลายทางที่ตั้งไว้',t:'s',opts:f=>O.routes(f.get('group'),f.get('custId'),f.get('product')),full:true,on:f=>{const r=g('routes',f.get('routeId'));if(r){f.set('origin',r.origin);f.set('dest',r.dest)}}},
+  req({k:'pickDate',l:'วันที่รับสินค้า',t:'d',third:true}),req({k:'dropDate',l:'วันที่ลงสินค้า',t:'d',third:true}),
+  {k:'routeId',l:'เลือกต้นทาง-ปลายทางที่ตั้งไว้',t:'s',opts:f=>O.routes(f.get('group'),f.get('custId'),f.get('product')),third:true,on:f=>{const r=g('routes',f.get('routeId'));if(r){f.set('origin',r.origin);f.set('dest',r.dest)}}},
   req({k:'origin',l:'ต้นทาง',skipHidden:true,list:v=>'origins_'+(v.group||'gen')}),req({k:'dest',l:'ปลายทาง',skipHidden:true,list:v=>'dests_'+(v.group||'gen')}),
   req({k:'truckTypes',l:'ประเภทรถ (เลือกได้มากกว่า 1)',skipHidden:true,t:'m',full:true,opts:TTYPES}),{k:'truckFix',l:'ประเภทรถ',t:'r',full:true},req({k:'rate',l:'อัตราค่าขนส่ง (บาท/เที่ยว)',t:'n'}),
   req({k:'count',l:'จำนวนคัน (เที่ยว)',t:'n'}),{k:'note',l:'หมายเหตุ',t:'a'}],
