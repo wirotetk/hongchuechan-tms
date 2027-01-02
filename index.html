@@ -1609,7 +1609,7 @@ function backPay(group){
   const backTrips=()=>{const paid=new Set(DB.travelPay.filter(x=>x.kind==='เงินข้ามลาว'&&x.tripId).map(x=>x.tripId));return DB.trips.filter(t=>!paid.has(t.id)&&(t.type==='กลับ'||t.type==='ต่อ')&&(!t.closed||isAdmin())&&(!CTX.group||t.group===CTX.group)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,400).map(t=>({v:t.id,l:tripLabel(t)}))};
   const fields=e.fields.map(x=>x.k==='tripId'?{...x,l:'เที่ยวงานขนส่ง (งานต่อ / งานกลับ)',opts:backTrips,on:f=>{tpShow(f);note(f)}}:x.k==='amount'?{...x,l:'เงินข้ามลาว (บาท)'}:x.k==='docNo'?req({...x,l:'เลขที่จ่ายเงิน'}):x);
   {const di=fields.findIndex(x=>x.k==='docNo'),d=fields.splice(di,1)[0];fields.splice(fields.findIndex(x=>x.k==='date'),0,{...d,third:true})}
-  const vals={...(e.defaults?e.defaults():{}),amount:BACK_AMT};
+  const vals={...(e.defaults?e.defaults():{}),amount:BACK_AMT,round:'เย็น'};
   return openForm({title:'เพิ่มการจ่ายเงินข้ามลาว (ระบุ JOB)',icon:'plus',fields,vals,wide:true,submit:v=>saveEnt('travelPay',{kind:'เงินข้ามลาว',...v},null)});
 }
 const addCost=(col,group,jobId,preset)=>{CTX.group=group||null;CTX.jobId=jobId||null;return formFor(col,null,preset)};
