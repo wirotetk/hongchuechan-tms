@@ -4468,8 +4468,9 @@ reg('drv-income','รายได้เงินพนักงานขับ�
   const s=k=>r2c(rs.reduce((x,o)=>x+o[k],0));
   return `<label class="dv-sel">เดือน<select data-in="dvm">${mths.map(m=>`<option ${m===ym?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
   <div class="dv-card"><div class="dv-big">รายได้สุทธิ ${fm(s('gn'))} <small>บาท</small></div><div class="dv-kv">${dvKv('รายได้ก่อนหัก',fm(s('gb'))+' บาท')}${dvKv('หัก 5% (รายได้พึงประเมิน)',fm(s('gd'))+' บาท')}${dvKv('เงินเดินทาง (สุทธิ)',fm(s('tn'))+' บาท')}${dvKv('เงินข้ามลาว (สุทธิ)',fm(s('ln'))+' บาท')}</div></div>
+  ${(()=>{const pr=DB.travelPay.filter(r=>!String(r.docNo||'').trim()&&r.status==='รอโอน'&&['เงินเดินทาง','เงินข้ามลาว'].includes(r.kind||'เงินเดินทาง')&&(+r.reqAmount||0)>0&&incDrv(r)===dr.name&&incYm(r.date||String(r.reqAt||'').slice(0,10))===ym);return pr.length?`<h2 class="dv-h">รอโอน (${pr.length}) <small style="font-weight:400;color:var(--mute)">ยังไม่รวมในยอดด้านบน</small></h2>${pr.map(r=>{const b=+r.reqAmount,d=r2c(b*TP_DED);return dvRow(esc(r.kind||'เงินเดินทาง')+' · '+esc(fd(r.date||String(r.reqAt||'').slice(0,10))),(r.jobNo?'JOB '+esc(r.jobNo)+'<br>':'')+'ก่อนหัก '+fm(b)+' · หัก 5% '+fm(d),fm(r2c(b-d))+' บาท',pill('รอโอน','warn'))}).join('')}`:''})()}
   <h2 class="dv-h">รายการ (${rs.length})</h2>${rs.map(o=>dvRow(esc(o.kind)+' · '+esc(fd(o.date)),'เอกสาร '+esc(o.docNo)+(o.jobNo?' · JOB '+esc(o.jobNo):'')+'<br>ก่อนหัก '+fm(o.gb)+' · หัก 5% '+fm(o.gd),fm(o.gn)+' บาท')).join('')||'<div class="empty">ไม่มีรายการในเดือนนี้</div>'}
-  <p class="dv-sub">นับเฉพาะรายการที่ออกเอกสารจ่ายแล้ว</p>`}));
+  <p class="dv-sub">ยอดรายได้นับเฉพาะรายการที่ออกเอกสารจ่ายแล้ว รายการที่รอโอนแสดงแยกไว้ให้ดู</p>`}));
 reg('drv-exp','ค่าใช้จ่ายอื่นๆ หลังรับคืนเอกสาร','receipt',['driver'],()=>drvWrap('drv-exp',dr=>{
   const ts=drvTrips(dr).filter(t=>t.group==='gen'),ids=new Set(ts.map(t=>t.id));
   const rs=DB.otherExp.filter(r=>ids.has(r.tripId)||(r.jobId&&ts.some(t=>t.jobId===r.jobId))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
