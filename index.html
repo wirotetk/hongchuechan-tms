@@ -815,10 +815,11 @@ function listTable(c){
   const sums=vcols.some(x=>x.sum)?`<tfoot><tr><td></td>${vcols.map(x=>`<td class="${x.num?'num':''}">${x.sum?(x.int?String:fm)(rows.reduce((s,r)=>s+(+x.sum(r)||0),0)):''}</td>`).join('')}${hasAct?'<td></td>':''}</tr></tfoot>`:'';
   return `${c.title?`<h2>${c.icon?ic(c.icon):''}${esc(c.title)}</h2>`:''}${c.note&&!c.noteBelow?`<p class="hint" style="margin:-4px 0 10px">${c.note}</p>`:''}${tools}${banner}<div class="twrap"><table><thead>${head}</thead><tbody>${body||''}</tbody>${sums}</table>${rows.length?'':`<div class="empty">${esc(c.empty||'ยังไม่มีรายการ')}</div>`}</div>${pager(key,pg,pages,rows.length,PS,canAdd&&c.add.below?`<button class="btn pri" data-act="add" data-k="${key}">${ic('plus')}${esc(c.add.label||'เพิ่ม')}</button>${(c.add.also||[]).map((x,i)=>`<button class="btn pri" data-act="add" data-k="${key}" data-i="${i}">${ic('plus')}${esc(x.label)}</button>`).join('')}`:'',c.noteBelow?c.note:'')}`;
 }
-function exportRows(key,onlySel){
+function exportRows(key,onlySel,forPrint){
   const t=TB[key];if(!t)return null;const sel=S.sel[key];
   const rows=(onlySel&&sel&&sel.size?t.rows.filter(r=>sel.has(r.id)):t.rows);
-  return {head:(t.vcols||t.c.cols).map(x=>x.h),rows:rows.map(r=>(t.vcols||t.c.cols).map(x=>x.x?x.x(r):stripTags(x.f(r)))),title:t.c.exportName||t.c.title||key,tot:t.c.printTotals?t.c.printTotals(rows,(t.vcols||t.c.cols).map(x=>x.h)):null};
+  const cs=(t.vcols||t.c.cols).filter(x=>!(forPrint&&t.c.printHide&&t.c.printHide.includes(x.h)));
+  return {head:cs.map(x=>x.h),rows:rows.map(r=>cs.map(x=>x.x?x.x(r):stripTags(x.f(r)))),title:t.c.exportName||t.c.title||key,tot:t.c.printTotals?t.c.printTotals(rows,cs.map(x=>x.h)):null};
 }
 
 /* ===== searchable dropdown (shown for lists of 10+ options) ===== */
@@ -3898,7 +3899,7 @@ const rpDocCols=()=>{const all=COLDEF.trips(true),f=h=>all.find(c=>c.h===h);
   return [f('ผู้รับคืน / วันเวลารับคืน'),...base]};
 reg('rp-docs','รายงานการรับคืนเอกสาร','report',null,()=>{
   if(S._rpd!==today()){S._rpd=today();S.df.rp_docs=S.dt.rp_docs=today();S.pg.rp_docs=1}
-  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips,cols:rpDocCols(),dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสาร',printTotals:(rs,head)=>({sub:'รวม '+rs.length+' รายการ',last:head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':'')})})});
+  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips,cols:rpDocCols(),printHide:['รับเอกสารคืน','ค่าใช้จ่าย','สถานะเที่ยว'],dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสาร',printTotals:(rs,head)=>({sub:'รวม '+rs.length+' รายการ',last:head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':'')})})});
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
   if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
   return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:()=>DB.otherExp,cols:COLDEF.otherExp(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ'})});
@@ -4824,8 +4825,8 @@ const ACT={
     if(e.target.closest('[data-r="p"]')){read();await saveFile('รายงานการเบิกใช้น้ำมันที่สำนักงานประจำวัน.html',fdRptHtml(key,from,to,true));return}
     if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)},
  rptopen(b){const R=tripReport(b.dataset.k);if(!R)return;const el=document.createElement('div');el.className='ov';el.innerHTML=`<div class="md wide" role="dialog"><h3>รายงาน${esc(R.title)}</h3><div class="bd">${tripReportHtml(R)}</div><div class="ft"><button class="btn" data-r="p">${ic('printer',15)}พิมพ์ / บันทึกไฟล์</button><button class="btn" data-r="pdf">${ic('down',15)}สร้างไฟล์ PDF</button><button class="btn" data-r="1">ปิด</button></div></div>`;el.addEventListener('click',async e=>{if(e.target.closest('[data-r="pdf"]')){await savePdf(R.title+' รายงาน',tripReportHtml(R,true),true);return}if(e.target.closest('[data-r="p"]')){await saveFile((R.title+' รายงาน').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',tripReportHtml(R,true));return}if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)},
- async pdf(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await savePdf(f.title,f.html,true);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await savePdf(x.title||'report',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k]),x.tot),true)},
- async prn(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await saveFile(f.title+'.html',f.html);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await saveFile((x.title||'report').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k]),x.tot))},
+ async pdf(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await savePdf(f.title,f.html,true);return}}const x=exportRows(b.dataset.k,true,true);if(!x)return;await savePdf(x.title||'report',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k]),x.tot),true)},
+ async prn(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await saveFile(f.title+'.html',f.html);return}}const x=exportRows(b.dataset.k,true,true);if(!x)return;await saveFile((x.title||'report').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k]),x.tot))},
  async row(b){const t=TB[b.dataset.k];await t.acts[+b.dataset.i].fn((t.c.col?g(t.c.col,b.dataset.id):null)||t.rows.find(r=>r.id===b.dataset.id))},
  async trkpick(){const all=trkTrips();if(!all.length){toast('ไม่มีเที่ยวงานที่ต้องติดตาม');return}
    reasonForm('สุ่มงานให้ติดตาม',[{k:'n',l:'จำนวนเที่ยวที่สุ่ม',t:'n',req:true}],v=>{const n=Math.max(1,Math.round(+v.n||0)),td=today();
