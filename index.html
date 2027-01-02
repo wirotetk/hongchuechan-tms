@@ -335,6 +335,7 @@ const ROLE_GROUPS=[
  {h:'กลุ่มงานรถน้ำมัน',s:'รถน้ำมัน',i:[['oil_quote','ใบเสนอราคา'],['oil_order','Order งานขนส่ง'],['oil_queue','ลงคิวรองานที่สำนักงานห้วยบง'],['oil_dispatch','จัดงานรถน้ำมัน']]},
  {h:'กลุ่มงานนครพนม',s:'นครพนม',i:[['npm_quote','ใบเสนอราคา'],['npm_order','Order งานขนส่ง'],['npm_queue','ลงคิวที่สำนักงานนครพนม'],['npm_dispatch','การจัดงานนครพนม'],['npm_close','การรับคืนเอกสารพร้อมปิด']]},
  {h:'ฝ่ายบุคคล',s:'ฝ่ายบุคคล',i:[['hr_block','งาน Block การรับงานปล่อยรถ'],['hr_trucks','งานข้อมูลทะเบียนรถ'],['hr_drivers','งานข้อมูลพนักงานขับรถ'],['hr_train','ข้อมูลการฝึกอบรม'],['hr_misc','ข้อมูลการกระทำความผิด'],['hr_claims','ข้อมูลการเคลมประกันภัย']]},
+ {h:'รปภ.',s:'',i:[['sec_set','ข้อมูลตั้งค่า รปภ. (พิกัด รัศมี เวลา)'],['sec_acct','ตั้งค่าบัญชี รปภ. (สร้าง/แก้ไขบัญชี)'],['guard','รปภ. (ใช้เมนู รปภ. ของตนเอง)']]},
  {h:'อื่นๆ',s:'',i:[['acct','เจ้าหน้าที่บัญชี'],['safety','เจ้าหน้าที่ Safety'],['stat_view','ดูเมนูสถิติ (ปกติ Admin เท่านั้น)'],['drv_acct','ตั้งค่าบัญชีพนักงานขับรถ (สร้าง/แก้ไขบัญชี ผูกกับข้อมูลพนักงาน)'],['driver','พนักงานขับรถ (ดูงานของตนเอง)'],['admin','ผู้ดูแลระบบ (Admin)']]}];
 ROLE_GROUPS.forEach(g=>g.i.forEach(([k,l])=>{if(!ROLES[k])ROLES[k]=(g.s?g.s+' · ':'')+l}));
 const ROLE_FORM=ROLE_GROUPS.flatMap(g=>[{h:g.h},...g.i.map(([v,l])=>({v,l}))]);
@@ -394,8 +395,8 @@ function parseT(s){const m=String(s||'').trim().match(/^(\d{1,2}):(\d{2})$/);if(
 const dateInput=(id,iso,attrs='')=>`<div class="dt"><input type="text" ${id?`id="${id}"`:''} data-dt="d" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป (พ.ศ.)" autocomplete="off" value="${esc(iso?fd(iso):'')}" ${attrs}><button type="button" class="dtb" data-pick="1" aria-label="เลือกจากปฏิทิน" tabindex="-1">${ic('cal',16)}</button><input type="date" class="dtn" tabindex="-1" aria-hidden="true"></div>`;
 const timeInput=(id,v)=>`<input type="text" id="${id}" data-dt="t" inputmode="numeric" maxlength="5" placeholder="ชช:นน (24 ชม.)" autocomplete="off" value="${esc(v)}">`;
 /* ===== store ===== */
-const COLS=['prnLog','users','heads','tails','drivers','customers','products','routes','stations','blockLog','trackLog','orders','quotes','quoteLines','queue','queueHist','jobs','trips','fuelOffice','travelPay','fuelTransfer','fuelPO','otherExp','fuelDebts','fuelPrices','billings','taxInvs','acctSet','trainings','misconducts','claims','claimItems','claimLogs','repairs','inspections','assignLog','loginLog','delReq','feedback','auditLog'];
-const COLNAME={auditLog:'ประวัติการแก้ไข/ลบข้อมูล',prnLog:'บันทึกจำนวนครั้งที่พิมพ์รายงาน',feedback:'แนะนำติชมจากพนักงานขับรถ',loginLog:'ประวัติการเข้าสู่ระบบ',users:'ผู้ใช้งาน',heads:'ทะเบียนรถส่วนหัว',tails:'ทะเบียนรถส่วนหาง',drivers:'พนักงานขับรถ',customers:'ลูกค้าขนส่ง',products:'สินค้า',routes:'ต้นทาง-ปลายทาง',stations:'สถานีบริการน้ำมัน',blockLog:'ประวัติการบล็อกพนักงานขับรถ',trackLog:'บันทึกการติดตามสถานะขนส่ง',fuelDebts:'รายการค้างน้ำมันและเงิน',trainings:'การฝึกอบรมพนักงานขับรถ',misconducts:'การกระทำความผิดของพนักงานขับรถ',claims:'การเคลมประกันภัยอุบัติเหตุ',claimItems:'รายการเคลมในแต่ละเคส',claimLogs:'บันทึกการติดตามเคลม',orders:'Order งานขนส่ง',quotes:'ใบเสนอราคา',quoteLines:'รายการราคาในใบเสนอราคา',queue:'คิวที่สำนักงาน',queueHist:'ประวัติการลงคิว',jobs:'Job งาน',trips:'เที่ยวงานขนส่ง',fuelOffice:'เบิกน้ำมันที่สำนักงาน',travelPay:'จ่ายเงินเดินทาง',fuelTransfer:'โอนค่าน้ำมัน',fuelPO:'สั่งเติมน้ำมัน',otherExp:'ค่าใช้จ่ายอื่นๆ',repairs:'งานซ่อมบำรุง',inspections:'ตรวจสภาพรถ (Safety)',delReq:'คำขอแจ้งลบ'};
+const COLS=['prnLog','users','heads','tails','drivers','customers','products','routes','stations','blockLog','trackLog','orders','quotes','quoteLines','queue','queueHist','jobs','trips','fuelOffice','travelPay','fuelTransfer','fuelPO','otherExp','fuelDebts','fuelPrices','billings','taxInvs','acctSet','trainings','misconducts','claims','claimItems','claimLogs','repairs','inspections','assignLog','loginLog','delReq','feedback','secPosts','secLogs','secReports','auditLog'];
+const COLNAME={secPosts:'ข้อมูลตั้งค่า รปภ.',secLogs:'บันทึกปฏิบัติงาน รปภ. (GPS)',secReports:'แจ้งความผิดปกติ รปภ.',auditLog:'ประวัติการแก้ไข/ลบข้อมูล',prnLog:'บันทึกจำนวนครั้งที่พิมพ์รายงาน',feedback:'แนะนำติชมจากพนักงานขับรถ',loginLog:'ประวัติการเข้าสู่ระบบ',users:'ผู้ใช้งาน',heads:'ทะเบียนรถส่วนหัว',tails:'ทะเบียนรถส่วนหาง',drivers:'พนักงานขับรถ',customers:'ลูกค้าขนส่ง',products:'สินค้า',routes:'ต้นทาง-ปลายทาง',stations:'สถานีบริการน้ำมัน',blockLog:'ประวัติการบล็อกพนักงานขับรถ',trackLog:'บันทึกการติดตามสถานะขนส่ง',fuelDebts:'รายการค้างน้ำมันและเงิน',trainings:'การฝึกอบรมพนักงานขับรถ',misconducts:'การกระทำความผิดของพนักงานขับรถ',claims:'การเคลมประกันภัยอุบัติเหตุ',claimItems:'รายการเคลมในแต่ละเคส',claimLogs:'บันทึกการติดตามเคลม',orders:'Order งานขนส่ง',quotes:'ใบเสนอราคา',quoteLines:'รายการราคาในใบเสนอราคา',queue:'คิวที่สำนักงาน',queueHist:'ประวัติการลงคิว',jobs:'Job งาน',trips:'เที่ยวงานขนส่ง',fuelOffice:'เบิกน้ำมันที่สำนักงาน',travelPay:'จ่ายเงินเดินทาง',fuelTransfer:'โอนค่าน้ำมัน',fuelPO:'สั่งเติมน้ำมัน',otherExp:'ค่าใช้จ่ายอื่นๆ',repairs:'งานซ่อมบำรุง',inspections:'ตรวจสภาพรถ (Safety)',delReq:'คำขอแจ้งลบ'};
 const DATEF={feedback:'date',trainings:'date',misconducts:'date',claims:'date',orders:'pickDate',quotes:'date',queue:'date',queueHist:'date',jobs:'openedDate',trips:'date',fuelOffice:'date',travelPay:'date',fuelTransfer:'date',fuelPO:'date',otherExp:'date',repairs:'date',inspections:'date',delReq:'date'};
 const DB={},IDX={};COLS.forEach(c=>{DB[c]=[];IDX[c]=new Map()});
 const AGG={trip:{},job:{},jobInc:{},orderUsed:{},jobL:{}};
@@ -2399,7 +2400,7 @@ const GEN_ALL=ROLE_GROUPS[0].i.map(x=>x[0]),OIL_ALL=ROLE_GROUPS[1].i.map(x=>x[0]
 const PAGEPERM={'qt-gen':['gen_quote'],'gen-order':['gen_order'],'gen-release':['gen_release'],'gen-queue':['gen_release'],'gen-cont':['gen_cont','gen_offsite'],'gen-track':['gen_track'],'gen-docret':['gen_docret'],'gen-other':['gen_other'],'gen-travelcs':['gen_crs'],'gen-travel':['gen_travel'],'gen-ftrans':['gen_ftrans'],'gen-fpo':['gen_fpo'],'gen-debts':['gen_debts'],'gen-fprice':['gen_fprice'],'gen-jobs':GEN_ALL,
  'qt-oil':['oil_quote'],'oil-order':['oil_order'],'oil-dispatch':['oil_queue','oil_dispatch'],'oil-jobs':OIL_ALL,
  'qt-npm':['npm_quote'],'npm-order':['npm_order'],'npm-dispatch':['npm_queue','npm_dispatch','npm_close'],'npm-jobs':NPM_ALL,
- 'qt-list':['gen_quote','oil_quote','npm_quote'],'set-useract':[],'st-fin':['stat_view'],'st-truck':['stat_view'],'st-cust':['stat_view'],'st-fuel':['stat_view'],'hr-block':['hr_block'],'hr-feedback':['hr_drivers','hr_block'],'hr-driveracct':['drv_acct'],'hr-drvchg':[],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':['hr_train'],'hr-misc':['hr_misc'],'hr-claims':['hr_claims'],'mt-iq':['safety','maint'],'mt-board':['safety','maint'],'mt-repair':['safety','maint'],'mt-insp':['safety','maint'],'set-trucks':[],'set-drivers':[],'set-customers':[],'set-products':[],'set-routes':[],'set-stations':[],'set-users':[],'set-edit':[],'set-data':[]};
+ 'qt-list':['gen_quote','oil_quote','npm_quote'],'set-useract':[],'set-secacct':['sec_acct'],'set-secset':['sec_set'],'sec-dash':['guard','sec_set'],'sec-out':['guard','sec_set'],'sec-report':['guard','sec_set'],'sec-hist':['guard','sec_set'],'st-fin':['stat_view'],'st-truck':['stat_view'],'st-cust':['stat_view'],'st-fuel':['stat_view'],'hr-block':['hr_block'],'hr-feedback':['hr_drivers','hr_block'],'hr-driveracct':['drv_acct'],'hr-drvchg':[],'hr-trucks':['hr_trucks'],'hr-drivers':['hr_drivers'],'hr-assign':[],'hr-drvchg':[],'hr-train':['hr_train'],'hr-misc':['hr_misc'],'hr-claims':['hr_claims'],'mt-iq':['safety','maint'],'mt-board':['safety','maint'],'mt-repair':['safety','maint'],'mt-insp':['safety','maint'],'set-trucks':[],'set-drivers':[],'set-customers':[],'set-products':[],'set-routes':[],'set-stations':[],'set-users':[],'set-edit':[],'set-data':[]};
 const pageOk=id=>{const p=PAGES[id];if(!p)return false;if(!p.roles)return true;const pp=PAGEPERM[id];
   if(pp)return isAdmin()||pp.some(k=>ME.roles.includes(k))||(/^(hr|set|mt|st)-/.test(id)?false:p.roles.some(k=>ME.roles.includes(k)));
   return can(...p.roles)};
@@ -4508,6 +4509,141 @@ reg('hr-driveracct','ตั้งค่าบัญชีพนักงาน�
   acts:[{l:'แก้ไขบัญชี / รีเซ็ตรหัสผ่าน',i:'edit',roles:['drv_acct'],fn:r=>drvAcctForm(r.id)}],
   note:'บัญชีผูกกับพนักงานขับรถ 1 คน · เมื่อสถานะพนักงานเปลี่ยนเป็นลาออกหรือไม่ได้ปฏิบัติงาน ระบบจะปิดบัญชี (Inactive) ให้ทันที เข้าสู่ระบบไม่ได้'}));
 
+/* ===== เมนู รปภ. (ใช้บนมือถือ ยืนยันตำแหน่งด้วย GPS) ===== */
+const SEC_PAGES=[['sec-dash','Dashboard','dash'],['sec-out','บันทึกการออกงาน','check'],['sec-report','แจ้งความผิดปกติ','flag'],['sec-hist','ประวัติการปฏิบัติงาน','list']];
+const SEC_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const isGuard=()=>!!ME&&ME.roles.includes('guard');
+const isGuardOnly=()=>!!ME&&!ME.roles.includes('admin')&&ME.roles.length>0&&ME.roles.every(x=>x==='guard');
+const secMin=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?+m[1]*60+ +m[2]:null};
+const secInWin=(f,e,t)=>{const a=secMin(f),b=secMin(e),x=secMin(t);if(a==null||b==null||x==null)return false;return a<=b?(x>=a&&x<=b):(x>=a||x<=b)};
+const secAddDay=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+/* วันทำงานของกะข้ามคืน: เวลาก่อนเวลาเลิกงานนับเป็นวันก่อนหน้า */
+const secDay=(post,dateIso,hm)=>{const a=secMin(post.shiftStart),b=secMin(post.shiftEnd),x=secMin(hm);return a!=null&&b!=null&&b<=a&&x!=null&&x<b?secAddDay(dateIso,-1):dateIso};
+const secNowDay=post=>secDay(post,today(),hhmm());
+const secOrd=(post,t)=>{const o=secMin(post.shiftStart)||0,x=secMin(t);return x==null?null:(x-o+1440)%1440};
+const secDist=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+const secLL=(la,ln)=>{let a=String(la==null?'':la).trim(),b=String(ln==null?'':ln).trim();if(a&&!b){const m=a.match(/-?\d+(?:\.\d+)?/g);if(m&&m.length>=2){a=m[0];b=m[1]}}const x=parseFloat(a),y=parseFloat(b);return (isFinite(x)&&isFinite(y)&&x>=-90&&x<=90&&y>=-180&&y<=180)?{lat:x,lng:y}:null};
+const mySec=()=>isGuard()?ME:(ME&&(isAdmin()||can('sec_set'))?g('users',S.secAs):null);
+function secDayInfo(uidv,day){
+  const L=DB.secLogs.filter(l=>l.userId===uidv&&l.day===day).sort((a,b)=>String(a.at).localeCompare(String(b.at))),ok=L.filter(l=>l.ok);
+  const inn=ok.find(l=>l.kind==='in'),out=[...ok].reverse().find(l=>l.kind==='out');
+  const cps=[1,2,3,4].map(n=>ok.find(l=>l.kind==='cp'&&l.n===n));
+  const reps=DB.secReports.filter(r=>r.userId===uidv&&r.day===day);
+  return {L,inn,out,cps,reps,worked:!!inn,full:!!inn&&!!out&&cps.every(Boolean)}}
+const secTabs=cur=>`<nav class="dv-tabs" aria-label="เมนู รปภ.">${SEC_PAGES.map(p=>`<a href="#${p[0]}" class="${p[0]===cur?'on':''}">${esc(p[1])}</a>`).join('')}</nav>`;
+const secPick=()=>!isGuard()?`<label class="dv-sel" style="display:block;background:var(--warn-bg);padding:10px;border-radius:10px;margin-bottom:10px">Admin: ดูในมุมมองของ รปภ.<select data-in="secas"><option value="">— เลือก รปภ. —</option>${DB.users.filter(u=>(u.roles||[]).includes('guard')).map(u=>`<option value="${esc(u.id)}" ${u.id===S.secAs?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>`:'';
+const secWrap=(cur,fn)=>{const u=mySec(),mine=isGuard();
+  if(!u)return `<div class="dv">${secPick()}${mine?'<div class="empty">บัญชีนี้ยังไม่พร้อมใช้งาน</div>':'<div class="empty">เลือก รปภ. ด้านบนเพื่อดูหน้าจอของ รปภ. คนนั้น</div>'}</div>`;
+  const post=g('secPosts',u.id);
+  return `<div class="dv">${secPick()}${secTabs(cur)}<div class="dv-who"><b>${esc(u.name)}</b><span>${post?esc(post.postName||''):''}</span></div>${mine?'':'<div class="dv-alert" style="background:var(--warn-bg);color:var(--ink)">โหมดดูเท่านั้น บันทึกแทน รปภ. ไม่ได้</div>'}${post?fn(u,post,mine):'<div class="dv-card bad"><div class="dv-big">ยังไม่ได้ตั้งค่าจุดปฏิบัติงาน</div><p style="margin:0">กรุณาแจ้งผู้ดูแลระบบให้ตั้งค่าที่เมนู ตั้งค่า &gt; ข้อมูลตั้งค่า รปภ.</p></div>'}</div>`};
+function secGps(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('เครื่องนี้ไม่รองรับการระบุตำแหน่ง'));
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),e=>rej(new Error(e.code===1?'ไม่ได้อนุญาตให้ใช้ตำแหน่ง กรุณาเปิดสิทธิ์ตำแหน่ง (Location) ให้เว็บนี้ในการตั้งค่าเบราว์เซอร์':e.code===3?'หาตำแหน่งไม่ทัน ลองใหม่อีกครั้งในที่โล่ง':'หาตำแหน่งไม่ได้ ตรวจสอบว่าเปิด GPS แล้ว')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
+async function secRecord(kind,n){
+  if(!isGuard()){toast('โหมดดูเท่านั้น');return}
+  if(S.secBusy)return;
+  const u=ME,post=g('secPosts',u.id);if(!post){toast('ยังไม่ได้ตั้งค่าจุดปฏิบัติงาน');return}
+  const day=secNowDay(post),hm=hhmm(),I=secDayInfo(u.id,day);let tg,label;
+  if(kind==='cp'){const c=(post.cps||[])[n-1];if(!c){toast('ไม่พบการตั้งค่าจุดที่ '+n);return}
+    if(I.cps[n-1]){toast('ตรวจจุดที่ '+n+' แล้ว');return}
+    if(!secInWin(c.from,c.to,hm)){toast('ยังไม่อยู่ในช่วงเวลาตรวจจุดที่ '+n+' ('+c.from+'–'+c.to+' น.)');return}
+    tg=c;label='ตรวจจุดที่ '+n}
+  else{if(kind==='in'&&I.inn){toast('บันทึกเริ่มงานของวันนี้แล้ว');return}
+    if(kind==='out'){if(!I.inn){toast('ยังไม่ได้บันทึกเริ่มงาน');return}if(I.out){toast('บันทึกออกงานแล้ว');return}}
+    tg=post;label=kind==='in'?'เริ่มงาน':'ออกงาน'}
+  S.secBusy=kind+(n||'');renderMain();
+  let pos;try{pos=await secGps()}catch(e){S.secBusy=null;renderMain();toast(e.message);return}
+  const dist=secDist(pos.lat,pos.lng,tg.lat,tg.lng),ok=dist<=tg.radius;
+  await put('secLogs',{id:uid(),userId:u.id,name:u.name,day,date:today(),at:nowTs(),kind,n:n||null,label,lat:pos.lat,lng:pos.lng,acc:pos.acc,dist,radius:tg.radius,ok,post:post.postName||''});
+  S.secBusy=null;renderMain();
+  toast(ok?label+' บันทึกแล้ว (ห่างจุด '+dist+' ม.)':label+' ไม่ผ่าน: อยู่นอกพื้นที่ ห่าง '+dist+' ม. (กำหนดไม่เกิน '+tg.radius+' ม.)')}
+const secBtn=(act,txt,dis,n)=>`<button class="btn pri" style="width:100%;justify-content:center;padding:14px;font-size:16px;margin-top:8px" data-act="${act}"${n?` data-n="${n}"`:''} ${dis?'disabled':''}>${ic('pin',18)}${S.secBusy&&dis&&S.secBusy===act.slice(4)+(n||'')?'กำลังหาตำแหน่ง…':txt}</button>`;
+const secPass=l=>`${pill('ผ่าน','ok')} <b>${esc(l.at.slice(11,16))} น.</b> · ห่างจุด ${l.dist} ม.`;
+reg('sec-dash','Dashboard','dash',['guard'],()=>secWrap('sec-dash',(u,post,mine)=>{
+  const day=secNowDay(post),I=secDayInfo(u.id,day),hm=hhmm(),busy=!!S.secBusy;
+  const fails=I.L.filter(l=>!l.ok).reverse();
+  const top=`<div class="dv-card"><div class="dv-kv"><div><span>วันที่ปฏิบัติงาน</span><b>${esc(fd(day))}</b></div><div><span>เวลาเริ่มงานวันนี้</span><b>${I.inn?esc(I.inn.at.slice(11,16))+' น.':'ยังไม่เริ่มงาน'}</b></div><div><span>กะงาน</span><b>${esc(post.shiftStart||'-')} – ${esc(post.shiftEnd||'-')} น.</b></div><div><span>ตรวจจุดผ่านแล้ว</span><b>${I.cps.filter(Boolean).length} / 4</b></div></div></div>`;
+  const inCard=`<div class="dv-card"><div class="dv-jh"><b>เริ่มงาน</b><span class="dv-sub">ตรวจตำแหน่งที่ ${esc(post.postName||'จุดปฏิบัติงาน')} ไม่เกิน ${post.radius} ม.</span></div>${I.inn?`<div style="margin-top:6px">${secPass(I.inn)}</div>`:secBtn('sec-in','บันทึกเริ่มงาน',busy||!mine)}</div>`;
+  const cpH=(post.cps||[]).map((c,i)=>{const n=i+1,l=I.cps[i],inw=secInWin(c.from,c.to,hm),oe=secOrd(post,c.to),on=secOrd(post,hm);
+    const late=!l&&!inw&&I.inn&&oe!=null&&on!=null&&on>oe;
+    const st=l?pill('ผ่าน','ok'):inw?pill('ถึงเวลาตรวจ','warn'):late?pill('พ้นเวลา','bad'):pill('รอถึงเวลา','mute');
+    return `<div class="dv-card${late?' bad':''}"><div class="dv-jh"><b>จุดที่ ${n}${c.name?' · '+esc(c.name):''}</b>${st}</div><div class="dv-sub">ช่วงเวลา ${esc(c.from)}–${esc(c.to)} น. · ไม่เกิน ${c.radius} ม.</div>${l?`<div style="margin-top:6px">${secPass(l)}</div>`:inw?secBtn('sec-cp','ยืนยันตำแหน่งจุดที่ '+n,busy||!mine||!I.inn,n)+(I.inn?'':'<div class="dv-sub">ต้องบันทึกเริ่มงานก่อน</div>'):''}</div>`}).join('');
+  const fh=fails.length?`<h2 class="dv-h">ที่พยายามบันทึกแต่ไม่ผ่านวันนี้ (${fails.length})</h2>${fails.map(l=>`<div class="dv-card bad"><div class="dv-jh"><b>${esc(l.label)}</b><span>${esc(l.at.slice(11,16))} น.</span></div><div class="dv-sub">อยู่ห่าง ${l.dist} ม. (กำหนดไม่เกิน ${l.radius} ม.) · ความแม่นยำ GPS ±${l.acc} ม.</div></div>`).join('')}`:'';
+  return top+inCard+'<h2 class="dv-h">จุดตรวจ</h2>'+cpH+fh}));
+reg('sec-out','บันทึกการออกงาน','check',['guard'],()=>secWrap('sec-out',(u,post,mine)=>{
+  const day=secNowDay(post),I=secDayInfo(u.id,day),busy=!!S.secBusy,nc=I.cps.filter(Boolean).length;
+  const fails=I.L.filter(l=>!l.ok&&l.kind==='out').reverse();
+  return `<div class="dv-card"><div class="dv-kv"><div><span>วันที่ปฏิบัติงาน</span><b>${esc(fd(day))}</b></div><div><span>เริ่มงาน</span><b>${I.inn?esc(I.inn.at.slice(11,16))+' น.':'ยังไม่เริ่มงาน'}</b></div><div><span>ตรวจจุดผ่านแล้ว</span><b>${nc} / 4</b></div><div><span>เวลาออกงานที่กำหนด</span><b>${esc(post.shiftEnd||'-')} น.</b></div></div>
+  ${nc<4&&I.inn&&!I.out?`<div class="dv-sub" style="color:var(--bad)">ตรวจจุดยังไม่ครบ 4 จุด (ยังออกงานได้ แต่วันนี้จะนับว่าไม่ครบเงื่อนไข)</div>`:''}</div>
+  <div class="dv-card"><div class="dv-jh"><b>ออกงาน</b><span class="dv-sub">ตรวจตำแหน่งที่ ${esc(post.postName||'จุดปฏิบัติงาน')} ไม่เกิน ${post.radius} ม.</span></div>${I.out?`<div style="margin-top:6px">${secPass(I.out)}</div>`:!I.inn?'<div class="dv-sub">ต้องบันทึกเริ่มงานก่อนจึงจะออกงานได้</div>':secBtn('sec-out','บันทึกออกงาน',busy||!mine)}</div>
+  ${fails.length?fails.map(l=>`<div class="dv-card bad"><div class="dv-jh"><b>ออกงานไม่ผ่าน</b><span>${esc(l.at.slice(11,16))} น.</span></div><div class="dv-sub">อยู่ห่าง ${l.dist} ม. (กำหนดไม่เกิน ${l.radius} ม.)</div></div>`).join(''):''}`}));
+function secReportForm(){if(!isGuard()){toast('Admin ดูตัวอย่างเท่านั้น แจ้งแทน รปภ. ไม่ได้');return}const u=ME,post=g('secPosts',u.id);if(!post)return;
+  openForm({title:'แจ้งความผิดปกติ',icon:'flag',okText:'ส่งเรื่อง',vals:{point:'1',by:u.name,at:fdt(nowTs())},
+  fields:[req({k:'point',l:'จุดที่',t:'s',full:true,opts:[...(post.cps||[]).map((c,i)=>({v:String(i+1),l:'จุดที่ '+(i+1)+(c.name?' · '+c.name:'')})),{v:'0',l:'อื่นๆ / นอกจุดตรวจ'}]}),req({k:'title',l:'เรื่อง',full:true}),req({k:'detail',l:'รายละเอียด',t:'a',rows:4,full:true}),{k:'by',l:'ผู้บันทึก',t:'r',full:true},{k:'at',l:'วันเวลา (ระบบบันทึกตอนกดส่งเรื่อง)',t:'r',full:true}],
+  submit:async v=>{if(!String(v.title||'').trim()||!String(v.detail||'').trim())return 'กรุณากรอกเรื่องและรายละเอียด';
+    const c=(post.cps||[])[(+v.point||0)-1];
+    await put('secReports',{id:uid(),userId:u.id,name:u.name,day:secNowDay(post),date:today(),at:nowTs(),point:v.point,pointName:+v.point?('จุดที่ '+v.point+(c&&c.name?' · '+c.name:'')):'อื่นๆ / นอกจุดตรวจ',title:String(v.title).trim(),detail:String(v.detail).trim(),by:u.name});toast('บันทึกการแจ้งแล้ว')}})}
+reg('sec-report','แจ้งความผิดปกติ','flag',['guard'],()=>secWrap('sec-report',(u,post,mine)=>{
+  const mineR=DB.secReports.filter(r=>r.userId===u.id).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,50);
+  return `<button class="btn pri" style="width:100%;justify-content:center;padding:14px;font-size:16px" data-act="sec-rep" ${mine?'':'disabled'}>${ic('plus',18)}แจ้งความผิดปกติ</button><h2 class="dv-h">เรื่องที่เคยแจ้ง (${mineR.length})</h2>
+  ${mineR.map(r=>`<div class="dv-card"><div class="dv-jh"><b>${esc(r.title)}</b><span class="dv-sub">${esc(r.pointName||'')}</span></div><div class="dv-sub">บันทึกโดย ${esc(r.by||r.name||'')} · ${esc(fdt(r.at))}</div><p style="white-space:pre-wrap;margin:6px 0 0">${esc(r.detail)}</p></div>`).join('')||'<div class="empty">ยังไม่เคยแจ้ง</div>'}`}));
+reg('sec-hist','ประวัติการปฏิบัติงาน','list',['guard'],()=>secWrap('sec-hist',(u,post)=>{
+  const td=secNowDay(post),mons=[];{let [y,m]=td.slice(0,7).split('-').map(Number);for(let i=0;i<12;i++){mons.push(y+'-'+p2(m));m--;if(m<1){m=12;y--}}}
+  let ym=S.secMo||mons[0];if(!mons.includes(ym))ym=mons[0];
+  const first=ym+'-01',lastD=secAddDay(secAddDay(first,32).slice(0,7)+'-01',-1),from=post.from&&post.from>first?post.from:first,yest=secAddDay(td,-1),to=lastD<yest?lastD:yest;
+  const days=[];for(let d=from,k=0;d<=to&&k<40;d=secAddDay(d,1),k++)days.push(d);
+  const rows=days.map(d=>({d,I:secDayInfo(u.id,d)}));
+  const W=rows.filter(r=>r.I.worked).length,F=rows.filter(r=>r.I.full).length,R=rows.filter(r=>r.I.reps.length).length,N=rows.length;
+  const box=(l,v,c)=>`<div class="${c||''}"><span>${l}</span><b>${v}</b><small>วัน</small></div>`;
+  const blk=(t,a,b)=>`<h2 class="dv-h">${t}</h2><div class="dv-rate" style="grid-template-columns:repeat(2,1fr)">${a}${b}</div>`;
+  const line=r=>{const I=r.I,c=I.cps.filter(Boolean).length;return dvRow(esc(fd(r.d)),I.worked?`เริ่ม ${esc(I.inn.at.slice(11,16))} น. · ตรวจจุด ${c}/4 · ${I.out?'ออก '+esc(I.out.at.slice(11,16))+' น.':'ไม่ได้บันทึกออกงาน'}`:'ไม่ได้บันทึกเริ่มงาน','',(I.worked?pill('ทำงาน','ok'):pill('ไม่ทำงาน','bad'))+' '+(I.full?pill('ครบเงื่อนไข','ok'):pill('ไม่ครบ','warn'))+(I.reps.length?' '+pill('แจ้งปัญหา '+I.reps.length,'info'):''))};
+  const tI=secDayInfo(u.id,td);
+  return `<label class="dv-sel" style="display:block;margin-bottom:8px">เดือน<select data-in="secmo">${mons.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}" ${m===ym?'selected':''}>${SEC_MON[+mm-1]} ${+y+543}</option>`}).join('')}</select></label>
+  <div class="dv-card"><div class="dv-jh"><b>วันนี้ (${esc(fd(td))})</b><span class="dv-sub">ยังไม่นับในสรุป</span></div>${line({d:td,I:tI})}</div>
+  ${blk('การปฏิบัติงาน',box('ทำงาน',W,'ok'),box('ไม่ได้ทำงาน',N-W,N-W?'bad':'ok'))}
+  ${blk('ครบตามเงื่อนไข',box('ครบเงื่อนไข',F,'ok'),box('ไม่ครบเงื่อนไข',N-F,N-F?'bad':'ok'))}
+  ${blk('การแจ้งความผิดปกติ',box('แจ้งปัญหา',R),box('ไม่ได้แจ้ง',N-R))}
+  <p class="dv-sub">สรุปนับเฉพาะวันที่ผ่านพ้นแล้ว ตั้งแต่ ${esc(fd(from))} ถึง ${esc(fd(to))} (${N} วัน) · ครบเงื่อนไข = เริ่มงานผ่าน + ตรวจครบ 4 จุดตามเวลาและรัศมี + ออกงานผ่าน</p>
+  <h2 class="dv-h">รายวัน</h2>${rows.slice().reverse().map(line).join('')||'<div class="empty">ยังไม่มีวันที่ครบกำหนดนับในเดือนนี้</div>'}`}));
+/* ตั้งค่า รปภ.: บัญชี + ข้อมูลจุดปฏิบัติงาน */
+function secAcctForm(id){const old=id?g('users',id):null;
+  openForm({title:old?'แก้ไขบัญชี รปภ.':'สร้างบัญชี รปภ.',icon:'users',okText:'บันทึก',vals:old?{name:old.name,username:old.username,active:old.active!==false}:{active:true},
+  fields:[req({k:'name',l:'ชื่อ-สกุล รปภ.',full:true}),...(old?[{k:'username',l:'ชื่อผู้ใช้ (แก้ไม่ได้)',t:'r'}]:[req({k:'username',l:'ชื่อผู้ใช้ (a-z 0-9 . _ -)'})]),
+    {k:'password',l:old?'รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)':'รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)',t:'p',...(old?{}:{req:true})},{k:'active',l:'เปิดใช้งานบัญชี',t:'c'}],
+  submit:async v=>{const un=String(old?old.username:v.username).trim().toLowerCase();
+    if(!/^[a-z0-9._-]+$/.test(un))return 'Username ใช้ได้เฉพาะ a-z 0-9 . _ -';
+    if(!String(v.name||'').trim())return 'กรุณากรอกชื่อ';
+    if(!old&&DB.users.some(u=>u.username===un))return 'มี Username นี้อยู่แล้ว';
+    if((!old||v.password)&&String(v.password||'').length<4)return 'รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร';
+    const doc={...(old||{}),id:old?old.id:uid(),username:un,name:String(v.name).trim(),roles:['guard'],active:!!v.active};
+    if(v.password&&typeof cloudSetPw!=='function')doc.passHash=await pwHash(un,v.password);
+    await put('users',metaOf(doc,old));
+    if(v.password&&typeof cloudSetPw==='function'){const er=await cloudSetPw(un,v.password);if(er)return er}
+    toast(old?'แก้ไขบัญชีแล้ว':'สร้างบัญชีแล้ว')}})}
+function secSetForm(userId){const u=g('users',userId);if(!u)return;const old=g('secPosts',userId),cp=old&&old.cps||[];
+  const vals={name:u.name,postName:old?old.postName:'',from:old?old.from:today(),shiftStart:old?old.shiftStart:'',shiftEnd:old?old.shiftEnd:'',lat:old?old.lat:'',lng:old?old.lng:'',radius:old?old.radius:100};
+  [1,2,3,4].forEach(n=>{const c=cp[n-1]||{};vals['c'+n+'n']=c.name||'';vals['c'+n+'la']=c.lat??'';vals['c'+n+'ln']=c.lng??'';vals['c'+n+'r']=c.radius??50;vals['c'+n+'f']=c.from||'';vals['c'+n+'t']=c.to||''});
+  const cf=n=>[{k:'c'+n+'n',l:'จุดที่ '+n+' · ชื่อจุด',full:true},req({k:'c'+n+'la',l:'จุดที่ '+n+' · ละติจูด'}),{k:'c'+n+'ln',l:'จุดที่ '+n+' · ลองจิจูด (เว้นได้ถ้าวางคู่พิกัดในช่องละติจูด)'},req({k:'c'+n+'r',l:'จุดที่ '+n+' · รัศมี (เมตร)',t:'n'}),req({k:'c'+n+'f',l:'จุดที่ '+n+' · ตรวจได้ตั้งแต่เวลา',t:'tm'}),req({k:'c'+n+'t',l:'จุดที่ '+n+' · ถึงเวลา',t:'tm'})];
+  openForm({title:'ข้อมูลตั้งค่า รปภ. · '+u.name,icon:'pin',okText:'บันทึก',wide:true,vals,intro:'พิกัดดูได้จาก Google Maps: กดค้างที่จุด แล้วคัดลอกเลข 2 ค่า (เช่น 17.41380, 102.78750) วางในช่องละติจูดได้เลย ระบบแยกให้',
+  fields:[{k:'name',l:'รปภ.',t:'r'},req({k:'postName',l:'ชื่อจุดปฏิบัติงาน'}),{k:'from',l:'เริ่มนับการปฏิบัติงานตั้งแต่วันที่',t:'d'},req({k:'shiftStart',l:'เวลาเริ่มงาน',t:'tm'}),req({k:'shiftEnd',l:'เวลาเลิกงาน',t:'tm'}),req({k:'lat',l:'ละติจูดจุดปฏิบัติงาน'}),{k:'lng',l:'ลองจิจูดจุดปฏิบัติงาน (เว้นได้ถ้าวางคู่พิกัดในช่องละติจูด)'},req({k:'radius',l:'รัศมีที่ยอมรับ (เมตร)',t:'n'}),...[1,2,3,4].flatMap(cf)],
+  submit:async v=>{
+    const P=secLL(v.lat,v.lng);if(!P)return 'พิกัดจุดปฏิบัติงานไม่ถูกต้อง (ละติจูด -90 ถึง 90, ลองจิจูด -180 ถึง 180)';
+    if(!(v.radius>=5&&v.radius<=5000))return 'รัศมีจุดปฏิบัติงานต้องอยู่ระหว่าง 5–5000 เมตร';
+    const cps=[];for(const n of [1,2,3,4]){const L=secLL(v['c'+n+'la'],v['c'+n+'ln']);if(!L)return 'พิกัดจุดที่ '+n+' ไม่ถูกต้อง';
+      const r=v['c'+n+'r'];if(!(r>=5&&r<=5000))return 'รัศมีจุดที่ '+n+' ต้องอยู่ระหว่าง 5–5000 เมตร';
+      if(!v['c'+n+'f']||!v['c'+n+'t'])return 'กรุณากรอกช่วงเวลาตรวจจุดที่ '+n;
+      cps.push({n,name:String(v['c'+n+'n']||'').trim(),lat:L.lat,lng:L.lng,radius:r,from:v['c'+n+'f'],to:v['c'+n+'t']})}
+    const doc={...(old||{}),id:userId,userId,name:u.name,postName:String(v.postName).trim(),from:v.from||today(),shiftStart:v.shiftStart,shiftEnd:v.shiftEnd,lat:P.lat,lng:P.lng,radius:v.radius,cps};
+    await put('secPosts',metaOf(doc,old));toast('บันทึกการตั้งค่าแล้ว')}})}
+reg('set-secacct','ตั้งค่าบัญชี รปภ.','users',['sec_acct'],()=>listTable({key:'secacct',col:'users',title:'บัญชีผู้ใช้ของ รปภ.',icon:'users',rows:()=>DB.users.filter(u=>(u.roles||[]).includes('guard')),text:r=>[r.username,r.name],noDel:true,noExp:true,reqRoles:['sec_acct'],sort:(a,b)=>String(a.name).localeCompare(String(b.name),'th'),
+  add:{roles:['sec_acct'],label:'สร้างบัญชี รปภ.',fn:()=>secAcctForm()},
+  cols:[T('ชื่อ-สกุล','name'),T('ชื่อผู้ใช้','username'),ST('สถานะบัญชี',r=>r.active===false?['ปิดใช้งาน','bad']:['ใช้งานได้','ok']),ST('จุดปฏิบัติงาน',r=>g('secPosts',r.id)?['ตั้งค่าแล้ว','ok']:['ยังไม่ตั้งค่า','warn'])],
+  acts:[{l:'แก้ไขบัญชี / รีเซ็ตรหัสผ่าน',i:'edit',roles:['sec_acct'],fn:r=>secAcctForm(r.id)}],
+  note:'บัญชี รปภ. เข้าใช้ได้เฉพาะเมนู รปภ. บนมือถือ · หลังสร้างบัญชี ให้ไปตั้งจุดปฏิบัติงานที่เมนู ข้อมูลตั้งค่า รปภ.'}));
+reg('set-secset','ข้อมูลตั้งค่า รปภ.','pin',['sec_set'],()=>listTable({key:'secset',col:'users',title:'ข้อมูลตั้งค่าจุดปฏิบัติงานและจุดตรวจของ รปภ. แต่ละคน',icon:'pin',rows:()=>DB.users.filter(u=>(u.roles||[]).includes('guard')),text:r=>[r.username,r.name],noDel:true,noExp:true,reqRoles:['sec_set'],sort:(a,b)=>String(a.name).localeCompare(String(b.name),'th'),
+  cols:[T('รปภ.','name'),C('จุดปฏิบัติงาน',r=>{const p=g('secPosts',r.id);return p?esc(p.postName||''):'<span class="hint">ยังไม่ตั้งค่า</span>'},{x:r=>(g('secPosts',r.id)||{}).postName||''}),C('รัศมี (ม.)',r=>{const p=g('secPosts',r.id);return p?String(p.radius):''},{x:r=>(g('secPosts',r.id)||{}).radius||''}),C('กะงาน',r=>{const p=g('secPosts',r.id);return p?esc(p.shiftStart+' – '+p.shiftEnd):''},{x:r=>{const p=g('secPosts',r.id);return p?p.shiftStart+'-'+p.shiftEnd:''}}),C('ช่วงเวลาตรวจจุด 1 / 2 / 3 / 4',r=>{const p=g('secPosts',r.id);return p?(p.cps||[]).map(c=>esc(c.from+'–'+c.to)).join(' · '):''},{x:r=>{const p=g('secPosts',r.id);return p?(p.cps||[]).map(c=>c.from+'-'+c.to).join(' / '):''}}),ST('สถานะ',r=>g('secPosts',r.id)?['ตั้งค่าแล้ว','ok']:['ยังไม่ตั้งค่า','warn'])],
+  acts:[{l:'ตั้งค่าจุดปฏิบัติงาน',i:'pin',roles:['sec_set'],fn:r=>secSetForm(r.id)}],
+  note:'ตั้งค่าแยกรายคน: พิกัดและรัศมีจุดปฏิบัติงาน (ใช้ยืนยันเริ่มงาน/ออกงาน) กับจุดตรวจ 4 จุด พร้อมช่วงเวลาที่ตรวจได้ · รปภ. ต้องอยู่ในรัศมีและกดในช่วงเวลาจึงผ่าน'}));
+
 const MENU=[
  {id:'dash',t:'DashBoard',i:'dash'},
  ...['gen','oil','npm'].map(groupMenu),
@@ -4518,11 +4654,12 @@ const MENU=[
  {k:'rp',t:'รายงาน',i:'report',items:[{id:'rp-quote',t:'รายงานใบเสนอราคา',i:'report'},{id:'rp-orders',t:'รายงานการจัด Order งานขนส่ง',i:'report'},{id:'rp-queue',t:'รายงานการลงคิวที่สำนักงานอุดรธานี',i:'report'},{id:'rp-dailyrel',t:'รายงานการจัดงานปล่อยรถที่สำนักงาน',i:'report'},{id:'rp-contret',t:'รายงานการจัดงานต่อและงานกลับ',i:'report'},{id:'rp-fuel',t:'รายงานการเบิกใช้น้ำมันที่สำนักงาน',i:'report'},{id:'rp-crs',t:'รายงานการบันทึกเอกสาร CRS',i:'report'},{id:'rp-travel',t:'รายงานการจ่ายเงินเดินทาง',i:'report'},{id:'rp-ftrans',t:'รายงานการโอนค่าน้ำมัน',i:'report'},{id:'rp-fpo',t:'รายงานการสั่งเติมน้ำมัน VC',i:'report'},{id:'rp-docs',t:'รายงานการรับคืนเอกสาร',i:'report'},{id:'rp-other',t:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',i:'report'},{id:'gen-jobs',t:'รายงาน JOB งานขนส่ง',i:'job'},{id:'rp-headdrv',t:'รายงานทะเบียนรถ - พนักงานขับรถ',i:'report'},...[['jobs','รายงานการจัดงานขนส่งประจำวัน'],['fueldaily','สรุปการเบิกน้ำมันที่สำนักงานประจำวัน'],['otherdaily','สรุปการจ่ายค่าใช้จ่ายอื่นๆประจำวัน'],['income','สรุปรายได้ของพนักงานขับรถ (รายเดือน)']]
 .map(([a,b])=>({id:'rp-'+a,t:b,i:'report'}))]},
  {k:'st',t:'สถิติ',i:'stat',items:[{id:'st-fin',t:'สถิติรายได้และต้นทุน',i:'stat'},{id:'st-truck',t:'สถิติรถและพนักงานขับรถ',i:'truck'},{id:'st-cust',t:'สถิติลูกค้าและเส้นทาง',i:'build'},{id:'st-fuel',t:'สถิติน้ำมัน',i:'fuel'}]},
+ {k:'sec',t:'รปภ.',i:'shield',items:SEC_PAGES.map(x=>({id:x[0],t:x[1],i:x[2]==='dash'?'dash':x[2]}))},
  {k:'drv',t:'พนักงานขับรถ',i:'truck',items:DRV_PAGES.map(x=>({id:x[0],t:{'drv-queue':'คิวที่สำนักงาน / นอกสถานที่','drv-block':'Block งานปล่อยรถ','drv-history':'ประวัติเที่ยวงานขนส่ง','drv-income':'รายได้เงินพนักงานขับรถ','drv-exp':'ค่าใช้จ่ายอื่นๆ','drv-latest':'เที่ยวงานขนส่งล่าสุด','drv-dash':'Dashboard'}[x[0]]||x[1],i:x[2]}))},
  {k:'set',t:'ตั้งค่า',i:'cog',items:[{id:'set-trucks',t:'ตั้งค่าทะเบียนรถ',i:'truck'},{id:'set-drivers',t:'ตั้งค่าพนักงานขับรถ',i:'user'},{id:'set-customers',t:'ตั้งค่าลูกค้าขนส่ง',i:'build'},{id:'set-products',t:'ตั้งค่าสินค้า',i:'box'},{id:'set-routes',t:'ตั้งค่าต้นทาง-ปลายทาง',i:'pin'},{id:'set-stations',t:'ตั้งค่าสถานีบริการน้ำมัน',i:'fuel'},
-   {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'hr-driveracct',t:'ตั้งค่าบัญชีพนักงานขับรถ',i:'users'},{id:'hr-drvchg',t:'เปลี่ยนพนักงานขับรถของ JOB',i:'user'},{id:'set-useract',t:'ประวัติการเข้าสู่ระบบ บันทึก-แก้ไขของผู้ใช้งาน',i:'edit'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'},{id:'set-audit',t:'ประวัติการแก้ไข/ลบข้อมูล',i:'list'}]}
+   {id:'set-users',t:'ตั้งค่าผู้ใช้งานและสิทธิ์',i:'users'},{id:'hr-driveracct',t:'ตั้งค่าบัญชีพนักงานขับรถ',i:'users'},{id:'set-secacct',t:'ตั้งค่าบัญชี รปภ.',i:'users'},{id:'set-secset',t:'ข้อมูลตั้งค่า รปภ.',i:'pin'},{id:'hr-drvchg',t:'เปลี่ยนพนักงานขับรถของ JOB',i:'user'},{id:'set-useract',t:'ประวัติการเข้าสู่ระบบ บันทึก-แก้ไขของผู้ใช้งาน',i:'edit'},{id:'set-edit',t:'แก้ไขข้อมูลงาน (Admin)',i:'edit'},{id:'set-data',t:'นำเข้า ส่งออก สำรอง ลบข้อมูล',i:'db'},{id:'set-audit',t:'ประวัติการแก้ไข/ลบข้อมูล',i:'list'}]}
 ];
-function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(/^drv-/.test(it.id)){const dr=myDrv();if(ME&&isAdmin()&&!ME.driverId)return it.id!=='drv-block'||!!(dr&&dr.blocked);return !!(ME&&ME.roles.includes('driver')&&dr&&(it.id!=='drv-block'||dr.blocked))}if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));return pageOk(it.id)}
+function itemVisible(it){const p=PAGES[it.id];if(!p)return false;if(/^drv-/.test(it.id)){const dr=myDrv();if(ME&&isAdmin()&&!ME.driverId)return it.id!=='drv-block'||!!(dr&&dr.blocked);return !!(ME&&ME.roles.includes('driver')&&dr&&(it.id!=='drv-block'||dr.blocked))}if(isDriverOnly())return !!(p.roles&&p.roles.includes('driver'));if(isGuardOnly())return /^sec-/.test(it.id)&&pageOk(it.id);return pageOk(it.id)}
 function pruneMenu(items){return items.map(m=>m.items?{...m,items:pruneMenu(m.items)}:m).filter(m=>m.items?m.items.length:itemVisible(m))}
 const DESK=()=>matchMedia('(min-width:901px)').matches;
 function navHtml(){
@@ -4718,8 +4855,9 @@ function renderMain(){
   if(ME&&ME.roles.includes('driver')&&!isAdmin()){const dd=myDrv();if(!dd||dd.status!=='ปฏิบัติงาน'){ME=null;sset('tms_uid',null);$('#root').dataset.mode='';toast('บัญชีนี้ถูกปิดใช้งาน');paint();return}}
   let p=pageDef(S.page)||PAGES.dash;
   if(isDriverOnly()&&!(p.roles&&p.roles.includes('driver'))){S.page='drv-dash';p=PAGES['drv-dash']}
+  if(isGuardOnly()&&!/^sec-/.test(S.page)){S.page='sec-dash';p=PAGES['sec-dash']}
   if(S.page!=='gen-track')S.trkPopDone=false;
-  zoomLock(String(S.page).startsWith('drv-')||S.page==='mt-iq'||S.page==='mt-repair');
+  zoomLock(String(S.page).startsWith('drv-')||String(S.page).startsWith('sec-')||S.page==='mt-iq'||S.page==='mt-repair');
   const st=m.scrollTop,ae=document.activeElement;
   const aid=ae&&ae.id&&m.contains(ae)?ae.id:null,ss=aid&&ae.selectionStart!=null?ae.selectionStart:null;
   let html;
@@ -4955,6 +5093,7 @@ const ACT={
  tab(b){S.tab[b.dataset.t]=b.dataset.v},
  side(){$('#side').classList.toggle('show');return 'skip'},
  'ri-open'(b){repItemsOv(b.dataset.id);return 'skip'},'ri-new'(b){repItemsOv(b.dataset.id,true);return 'skip'},'ri-save'(b){repItemAdd(b.dataset.id);return 'skip'},
+ 'sec-in'(){secRecord('in');return 'skip'},'sec-out'(){secRecord('out');return 'skip'},'sec-cp'(b){secRecord('cp',+b.dataset.n);return 'skip'},'sec-rep'(){secReportForm();return 'skip'},
  'drv-more'(){S.dvN=(S.dvN||20)+20},'fb-new'(){fbNew();return 'skip'},
  logout(){logAccess('ออกจากระบบ').finally(cloudSignOut);ME=null;sset('tms_uid',null);$('#root').dataset.mode='';location.hash='';S.page='dash';},
  async chpw(){await openForm({title:'เปลี่ยนรหัสผ่าน',icon:'key',fields:[{k:'o',l:'รหัสผ่านเดิม',t:'p',req:true},{k:'n',l:'รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)',t:'p',req:true},{k:'c',l:'ยืนยันรหัสผ่านใหม่',t:'p',req:true}],
@@ -5036,6 +5175,8 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
   if(t.dataset.in==='ri'){repItemSet(t.dataset.id,+t.dataset.i,t.dataset.f,t.value);return}
   if(t.dataset.in==='dvm'){S.dvM=t.value;renderMain()}
   if(t.dataset.in==='dvas'){S.dvAs=t.value;renderMain()}
+  if(t.dataset.in==='secas'){S.secAs=t.value;renderMain()}
+  if(t.dataset.in==='secmo'){S.secMo=t.value;renderMain()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){S.q[t.dataset.k]=t.value;S.pg[t.dataset.k]=1;renderMain()}});
 document.addEventListener('submit',async e=>{
