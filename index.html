@@ -3104,13 +3104,31 @@ function dashPage(){
   const hs=DB.heads.filter(h=>h.active!==false);
   const carN=k=>hs.filter(h=>grpOk(h,k)&&(h.groups&&h.groups.length?h.groups.includes(k):h.group===k)).filter(h=>tailOk(h)&&driverOk(h)).length;
   const tg=k=>ts.filter(t=>t.group===k);
+  const qN=(grp,type)=>DB.queue.filter(q=>(q.group||'gen')===grp&&q.status==='รอ'&&(!type||(g('heads',q.headId)||{}).type===type)).length;
+  const offBy={};let offNo=0;DB.jobs.filter(j=>j.group==='gen'&&j.status==='เปิด').forEach(j=>{const x=jobTrips(j.id);if(!x.length||x.some(t=>t.type==='กลับ'))return;const l=x[x.length-1];if(!l.delivered)return;if(j.waitSeq===l.seq&&j.waitPlace)offBy[j.waitPlace]=(offBy[j.waitPlace]||0)+1;else offNo++});
+  const oilNo=DB.heads.filter(h=>h.active!==false&&grpOk(h,'oil')&&h.type==='รถขนส่งน้ำมัน'&&tailOk(h)&&driverOk(h)&&!DB.queue.some(q=>q.headId===h.id)&&!DB.jobs.some(j=>jobBusy(j)&&j.headId===h.id)).length;
+  const docWait=DB.trips.filter(t=>!t.cancelled&&t.delivered&&!t.docReturned).length,docToday=DB.trips.filter(t=>t.docReturned&&String(t.docReturnedAt||'').slice(0,10)===td).length;
+  const oxWait=DB.otherExp.filter(r=>!String(r.docNo||'').trim()).length,oxToday=DB.otherExp.filter(r=>r.date===td).length;
+  const xpToday=DB.travelPay.filter(r=>r.extra&&r.kind!=='เงินข้ามลาว'&&r.date===td).length,xoToday=DB.fuelPO.filter(r=>r.extra&&r.date===td).length;
+  const foT=DB.fuelOffice.filter(r=>r.other&&r.date===td),foRes=foT.filter(r=>r.kind===FO_KINDS[0]).length,foOth=foT.length-foRes;
+  const laoToday=DB.travelPay.filter(r=>r.kind==='เงินข้ามลาว'&&r.date===td).length;
   const cards=[
    card('report','ใบเสนอราคา','แยกตามกลุ่มงานขนส่ง',G.map(([k,l])=>[l,quotes.filter(q=>q.group===k).length]),'ใบ'),
    card('check','จัด Order งานขนส่ง','แยกตามกลุ่มงานขนส่ง',G.map(([k,l])=>[l,orders.filter(o=>o.group===k).length]),'Order'),
    card('truck','จัดงานกลุ่มงานขนส่งทั่วไป','วันนี้ '+fd(td),[['งานปล่อยรถ',tg('gen').filter(t=>t.type==='ปล่อยรถ').length],['งานต่อ',tg('gen').filter(t=>t.type==='ต่อ').length],['งานกลับสำนักงาน',tg('gen').filter(t=>t.type==='กลับ').length]],'เที่ยว'),
    card('truck','จัดงานกลุ่มงานรถน้ำมัน','วันนี้ '+fd(td),[['จัดงาน',tg('oil').length]],'เที่ยว'),
    card('truck','จัดงานกลุ่มงานนครพนม','วันนี้ '+fd(td),[['จัดงาน',tg('npm').length]],'เที่ยว'),
-   card('user','จำนวนรถที่พร้อมใช้งาน','มีทะเบียนหางและพนักงานขับรถ · แยกตามกลุ่มงาน',G.map(([k,l])=>[l,carN(k)]),'คัน')];
+   card('user','จำนวนรถที่พร้อมใช้งาน','มีทะเบียนหางและพนักงานขับรถ · แยกตามกลุ่มงาน',G.map(([k,l])=>[l,carN(k)]),'คัน'),
+   card('clock','คิวที่สำนักงานอุดรธานี','รถที่รอรับงาน แยกตามประเภทรถ',['รถเทเลอร์พื้นเรียบ','รถพ่วงคอก'].map(t=>[t,qN('gen',t)]),'คัน'),
+   card('clock','คิวนอกสถานที่','งานต่อ/งานกลับสำนักงาน · ยังไม่ลงคิว และลงคิวตามสถานที่',[['ยังไม่ลงคิว',offNo],...WAIT_PLACES.filter(p=>offBy[p]).map(p=>[p,offBy[p]])],'คัน'),
+   card('clock','คิวรถน้ำมันที่สำนักงานห้วยลง','แยกตามการลงคิว',[['ยังไม่ลงคิว',oilNo],['ลงคิวแล้ว',qN('oil')]],'คัน'),
+   card('clock','คิวที่สำนักงานนครพนม','รถที่รอรับงาน แยกตามประเภทรถ',['รถเทเลอร์พื้นเรียบ','รถปูนเต้า'].map(t=>[t,qN('npm',t)]),'คัน'),
+   card('list','เอกสารรับคืน','เที่ยวงานที่ลงสินค้าแล้ว',[['รอรับคืน',docWait],['รับคืนวันนี้',docToday]],'เที่ยว'),
+   card('list','เอกสารค่าใช้จ่ายอื่นๆ','รายการค่าใช้จ่ายอื่นๆ',[['รอลงเลขที่เอกสาร',oxWait],['บันทึกวันนี้',oxToday]],'รายการ'),
+   card('plus','บันทึกประเภทค่าใช้จ่ายเพิ่ม','วันนี้ '+fd(td),[['ค่าใช้จ่ายเพิ่ม',xpToday]],'รายการ'),
+   card('fuel','บันทึกประเภทน้ำมันเพิ่ม','วันนี้ '+fd(td),[['น้ำมันเพิ่ม',xoToday]],'รายการ'),
+   card('fuel','เบิกใช้น้ำมันอื่นๆ ที่สำนักงาน','วันนี้ '+fd(td),[['สำรองน้ำมัน',foRes],['เบิกใช้อื่นๆ',foOth]],'รายการ'),
+   card('wallet','บันทึกเงินข้ามลาว','วันนี้ '+fd(td),[['เงินข้ามลาว',laoToday]],'รายการ')];
   return `<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cards.join('')}</div>`}
 function dashPageOld(){
   const m=today().slice(0,7);
