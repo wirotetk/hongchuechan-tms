@@ -3919,7 +3919,7 @@ reg('rp-docs','รายงานการรับคืนเอกสาร',
   if(S._rpd!==today()){S._rpd=today();S.df.rp_docs=S.dt.rp_docs=today();S.pg.rp_docs=1}
   return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips.filter(t=>!t.cancelled&&t.docReturned&&t.docReturnedAt&&t.docReturnedBy),cols:rpDocCols(),printHide:['สถานะเที่ยว'],dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสาร',printTotals:(rs,head)=>({sub:'รวม '+rs.length+' รายการ',last:head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':'')})})});
 /* รายงานค่าใช้จ่ายอื่นๆ: 1 แถวต่อ 1 เที่ยวงาน รวมยอดทุกรายการของเที่ยวนั้น */
-const rpOtherRows=()=>{const m={};DB.otherExp.forEach(x=>{(m[x.tripId||x.id]=m[x.tripId||x.id]||[]).push(x)});
+const rpOtherRows=()=>{const m={};DB.otherExp.filter(x=>!x.noExpense).forEach(x=>{(m[x.tripId||x.id]=m[x.tripId||x.id]||[]).push(x)});
   const U=(a,k)=>[...new Set(a.map(x=>String(x[k]||'').trim()).filter(Boolean))];
   return Object.entries(m).map(([tid,rs])=>{const o=[...rs].sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))),l=o[o.length-1],r0=o[0],real=o.filter(x=>!x.noExpense);
     return {...r0,...l,id:tid,tripId:r0.tripId,n:real.length,amount:real.reduce((s,x)=>s+(+x.amount||0),0),item:real.length?real.map(x=>x.item).filter(Boolean).join(', '):'ไม่มีค่าใช้จ่ายอื่นๆ',detail:U(real,'detail').join(' · '),docNo:U(o,'docNo').join(', '),round:U(o,'round').join(', '),payer:U(o,'payer').join(', ')||l.by||'',by:r0.by,at:r0.at}})};
