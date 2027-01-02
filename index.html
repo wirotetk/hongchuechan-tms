@@ -2904,13 +2904,13 @@ const trkJob=t=>g('jobs',t.jobId)||{};
 /* งานรถน้ำมัน: บันทึกผลการติดตามสถานะการขนส่ง + คอลัมน์จำนวนครั้ง/สถานะล่าสุด ในตารางเที่ยวงานหน้าจัดงาน */
 const trkColsOil=()=>[C('สถานะการขนส่ง',t=>{const l=lastTrack(t);return t.delivered?'<span class="pill ok">ลงสินค้าแล้ว</span>'+(l?`<div class="sub">${esc(l.result||'')}</div>`:''):l?`<div>${esc(l.result||'')}</div><div class="sub">${esc(l.by||'')} · ${esc(fdt(l.contactAt))}</div>`:'<span class="pill warn">ยังไม่เคยติดตาม</span>'},{keep:true,x:t=>{const l=lastTrack(t);return (t.delivered?'ลงสินค้าแล้ว ':'')+(l?l.result:'')}}),
   C('ติดตามแล้ว (ครั้ง)',t=>String(DB.trackLog.filter(x=>x.tripId===t.id).length),{keep:true,num:true,x:t=>DB.trackLog.filter(x=>x.tripId===t.id).length})];
-function trkRecord(ids){const dinfo=t=>{const j=trkJob(t),d=g('drivers',j.driverId||t.driverId)||{};return {name:j.driverName||t.driverName||d.name||'',phone:d.phone||''}};
+function trkRecord(ids,ttl){const dinfo=t=>{const j=trkJob(t),d=g('drivers',j.driverId||t.driverId)||{};return {name:j.driverName||t.driverName||d.name||'',phone:d.phone||''}};
   const one=ids.length===1&&g('trips',ids[0])?dinfo(g('trips',ids[0])):null;
-  return reasonForm('ติดตามสถานะการขนส่งน้ำมัน ('+ids.length+' เที่ยว)',[
+  return reasonForm((ttl||'ติดตามสถานะการขนส่งน้ำมัน')+' ('+ids.length+' เที่ยว)',[
     {k:'who',l:'ผู้ที่ติดต่อ',t:'s',req:true,opts:TRK_WHO},{k:'dname',l:'พนักงานขับรถ',t:'r'},{k:'dphone',l:'โทรศัพท์มือถือ',t:'r'},{k:'result',l:'ผลการติดต่อ / สถานะการขนส่ง',t:'s',req:true,opts:TRK_RES},{k:'eta',l:'คาดว่าจะถึง / ลงสินค้าวันที่ (ไม่บังคับ)',t:'d'},{k:'note',l:'หมายเหตุ',t:'a'}],
     async v=>{for(const id of ids){const t=g('trips',id);if(!t)continue;const j=trkJob(t);
       await put('trackLog',metaOf({id:uid(),tripId:t.id,jobId:t.jobId,jobNo:t.jobNo,seq:t.seq,tripType:t.type,plate:j.headPlate||t.headPlate||'',driverName:j.driverName||t.driverName||'',driverPhone:dinfo(t).phone,contactAt:nowTs(),by:me(),who:v.who,result:v.result,eta:v.eta||'',note:v.note||''},null))}
-      toast('บันทึกผลการติดตาม '+ids.length+' เที่ยวแล้ว');renderMain()},{vals:{who:'พนักงานขับรถ',result:TRK_RES[0]},after:f=>{f.set('dname',one?one.name||'-':'ตามแต่ละเที่ยวที่เลือก');f.set('dphone',one?one.phone||'-':'ตามแต่ละเที่ยวที่เลือก')}})}
+      toast('บันทึกผลการติดตาม '+ids.length+' เที่ยวแล้ว');renderMain();if(window.trkReopen){const f=window.trkReopen;window.trkReopen=null;f()}},{vals:{who:'พนักงานขับรถ',result:TRK_RES[0]},after:f=>{f.set('dname',one?one.name||'-':'ตามแต่ละเที่ยวที่เลือก');f.set('dphone',one?one.phone||'-':'ตามแต่ละเที่ยวที่เลือก')}})}
 const trkCols=()=>[C('JOB / วันที่จัดงาน',t=>`<div>${t.jobNo?jobLink(t):'—'}</div><div class="sub" style="padding-left:14px">${esc(fd(t.date||''))} ${esc(t.time||'')}</div>`,{x:t=>(t.jobNo||'')+' '+fd(t.date||'')+' '+(t.time||'')}),C('เที่ยว',t=>'#'+t.seq,{x:t=>'#'+t.seq}),C('ประเภทงาน',t=>typePill(t.type,t.group),{x:t=>(JOBTYPE[t.type]||[t.type])[0]}),
   C('ทะเบียนหัว / หาง',t=>{const j=trkJob(t);return `<div class="mono">${esc(j.headPlate||t.headPlate||'')}</div><div class="sub mono">${esc(j.tailPlate||'—')}</div>`},{x:t=>(trkJob(t).headPlate||'')+' / '+(trkJob(t).tailPlate||'')}),
   C('พนักงานขับรถ / โทรศัพท์',t=>{const j=trkJob(t),d=g('drivers',j.driverId)||{};return `<div>${esc(j.driverName||t.driverName||'')}</div><div class="sub">${esc(d.phone||'—')}</div>`},{x:t=>{const j=trkJob(t),d=g('drivers',j.driverId)||{};return (j.driverName||'')+' '+(d.phone||'')}}),
@@ -2929,8 +2929,17 @@ function trkTiles(rows){const td=today();
     return {title:TT[k]+' ('+a.length+' เที่ยว)',html:a.length?`<div class="twrap"><table><thead><tr><th>JOB</th><th>เที่ยว</th><th>ประเภทงาน</th><th>ทะเบียนหัว / หาง</th><th>พนักงานขับรถ / โทรศัพท์</th><th>สินค้า / ลูกค้าขนส่ง</th><th>ต้นทาง → ปลายทาง</th><th>กำหนดส่ง</th><th>สถานะตามกำหนด</th><th>ติดตามล่าสุด</th></tr></thead><tbody>${a.map(t=>{const j=trkJob(t),d=g('drivers',j.driverId)||{},l=lastTrack(t),st=trkState(t);return `<tr><td><b>${esc(t.jobNo||'')}</b></td><td>#${t.seq}</td><td>${typePill(t.type,t.group)}</td><td class="mono">${esc(j.headPlate||t.headPlate||'')}${(j.tailPlate)?' / '+esc(j.tailPlate):''}</td><td>${esc(j.driverName||t.driverName||'')}<div class="sub">${esc(d.phone||'—')}</div></td><td><b>${esc(t.product||'—')}</b><div class="sub" style="padding-left:14px">${esc(t.customerName||'—')}</div></td><td>${esc((t.origin||'')+' → '+(t.dest||''))}</td><td>${esc(fd(t.unloadDate||''))||'—'} ${esc(t.unloadTime||'')}</td><td>${pill(st[0],st[1])}</td><td>${l?esc(l.result||'')+'<div class="sub">'+esc(l.by||'')+' · '+esc(fdt(l.contactAt))+'</div>':'<span class="pill warn">ยังไม่เคยติดตาม</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">ไม่มีเที่ยวงานในรายการนี้</p>'}};
   const tile=(k,l,v,n,bad)=>`<div class="tile clk" role="button" tabindex="0" data-act="trktile" data-t="${k}"><div class="k">${l}</div><div class="v" style="${bad&&v?'color:var(--bad,#c0392b)':''}">${v}</div><div class="n">${n}</div></div>`;
   return `<div class="tiles">${tile('over','เกินกำหนดส่ง',sets.over.length,'ควรติดตามก่อน',true)}${tile('due','ถึงกำหนดส่งวันนี้',sets.due.length,'กดดูรายการ')}${tile('notrk','ยังไม่ได้ติดตามวันนี้',sets.notrk.length,'จากทั้งหมด '+rows.length+' เที่ยว · กดดูรายการ')}${tile('d1','พรุ่งนี้ถึงกำหนดส่ง',sets.d1.length,esc(fd(isoPlus(1)))+' · กดดูรายการ')}${tile('d2','ถึงกำหนดส่งอีก 2 วัน',sets.d2.length,esc(fd(isoPlus(2)))+' · กดดูรายการ')}</div>`}
+/* ติดตามสถานะการขนส่ง: เปิดหน้าแล้วแจ้ง Pop up เที่ยวที่ถึงกำหนดหรือเลยกำหนดส่งสินค้า กดดูรายการ แล้วบันทึกผลติดตาม / ยืนยันลงสินค้าได้รายเที่ยว */
+const trkDueList=()=>trkTrips().filter(t=>trkState(t)[2]<=1).sort((x,y)=>String(x.unloadDate||'9').localeCompare(String(y.unloadDate||'9'))||(x.jobNo||'').localeCompare(y.jobNo||'')||x.seq-y.seq);
+function trkDueNotice(){const a=trkDueList();if(!a.length)return;const over=a.filter(t=>trkState(t)[2]===0).length,now=a.length-over;
+  infoBox('แจ้งเตือน: ถึงกำหนดหรือเลยกำหนดส่งสินค้า',`<p style="font-size:1.05em">มี <b>${a.length}</b> รายการที่ถึงกำหนดหรือเลยกำหนดส่งสินค้า</p><p class="sub">เกินกำหนดส่ง ${over} รายการ · ถึงกำหนดส่งวันนี้ ${now} รายการ</p><p><button class="btn pri" data-act="trkdlist">${ic('eye',15)}กดเพื่อดูรายการ</button></p>`)}
+function trkDueBox(){const a=trkDueList();const can2=can('track','dispatch');
+  if(!a.length){toast('ไม่มีรายการที่ถึงกำหนดหรือเลยกำหนดส่งสินค้าแล้ว');return}
+  infoBox('รายการถึงกำหนดหรือเลยกำหนดส่งสินค้า ('+a.length+' รายการ)',`<div class="twrap"><table><thead><tr><th>JOB</th><th>เที่ยว</th><th>ทะเบียนหัว / หาง</th><th>พนักงานขับรถ / โทรศัพท์</th><th>สินค้า / ลูกค้าขนส่ง</th><th>ต้นทาง → ปลายทาง</th><th>กำหนดส่ง</th><th>สถานะตามกำหนด</th><th>ติดตามล่าสุด</th><th>ดำเนินการ</th></tr></thead><tbody>${a.map(t=>{const j=trkJob(t),d=g('drivers',j.driverId)||{},l=lastTrack(t),st=trkState(t);
+    return `<tr><td><b>${esc(t.jobNo||'')}</b></td><td>#${t.seq}</td><td class="mono">${esc(j.headPlate||t.headPlate||'')}${j.tailPlate?' / '+esc(j.tailPlate):''}</td><td>${esc(j.driverName||t.driverName||'')}<div class="sub">${esc(d.phone||'—')}</div></td><td><b>${esc(t.product||'—')}</b><div class="sub">${esc(t.customerName||'—')}</div></td><td>${esc((t.origin||'')+' → '+(t.dest||''))}</td><td>${esc(fd(t.unloadDate||''))||'—'} ${esc(t.unloadTime||'')}</td><td>${pill(st[0],st[1])}</td><td>${l?esc(l.result||'')+'<div class="sub">'+esc(l.by||'')+' · '+esc(fdt(l.contactAt))+'</div>':'<span class="pill warn">ยังไม่เคยติดตาม</span>'}</td><td style="white-space:nowrap">${can2?`<button class="btn sm" data-act="trkdrec" data-id="${esc(t.id)}">${ic('check',14)}บันทึกผลติดตาม</button> <button class="btn sm pri" data-act="trkdunl" data-id="${esc(t.id)}">${ic('truck',14)}ยืนยันลงสินค้า</button>`:'—'}</td></tr>`}).join('')}</tbody></table></div>`,true)}
 reg('gen-track','ติดตามสถานะการขนส่ง — '+GROUPS.gen,'eye',['track','dispatch'],()=>{
   const all=trkTrips();
+  if(!S.trkPopDone&&can('track','dispatch')){S.trkPopDone=true;if(trkDueList().length)setTimeout(trkDueNotice,80)}
   const tools=`<div class="tools">${can('track','dispatch')?`<button class="btn pri" data-act="trkpick">${ic('search')} สุ่มงานให้ติดตาม</button>`:''}${S.trkPick.size?`<button class="btn" data-act="trkonly">${S.trkOnly?'แสดงทุกเที่ยว':'แสดงเฉพาะที่สุ่มได้ ('+S.trkPick.size+')'}</button><button class="btn" data-act="trkclear">ล้างการสุ่ม</button>`:''}</div>`;
   return trkTiles(all)+listTable({key:'trk',col:'trips',title:'เที่ยวงานที่ต้องติดตาม',icon:'eye',rows:()=>{let r=trkTrips();if(S.trkOnly)r=r.filter(t=>S.trkPick.has(t.id));return r},cols:trkCols(),text:TEXT,
     sort:(a,b)=>trkState(a)[2]-trkState(b)[2]||String(a.unloadDate||'9').localeCompare(String(b.unloadDate||'9')),tools,
@@ -4570,6 +4579,7 @@ function renderMain(){
   if(ME&&ME.roles.includes('driver')&&!isAdmin()){const dd=myDrv();if(!dd||dd.status!=='ปฏิบัติงาน'){ME=null;sset('tms_uid',null);$('#root').dataset.mode='';toast('บัญชีนี้ถูกปิดใช้งาน');paint();return}}
   let p=pageDef(S.page)||PAGES.dash;
   if(isDriverOnly()&&!(p.roles&&p.roles.includes('driver'))){S.page='drv-dash';p=PAGES['drv-dash']}
+  if(S.page!=='gen-track')S.trkPopDone=false;
   zoomLock(String(S.page).startsWith('drv-')||S.page==='mt-iq'||S.page==='mt-repair');
   const st=m.scrollTop,ae=document.activeElement;
   const aid=ae&&ae.id&&m.contains(ae)?ae.id:null,ss=aid&&ae.selectionStart!=null?ae.selectionStart:null;
@@ -4746,6 +4756,9 @@ const ACT={
  async qpdf(b){const q=g('quotes',b.dataset.id);if(q)await savePdf('ใบเสนอราคา '+q.quoteNo,quoteSheetHtml(q),false);return 'skip'},
 
  claim(b){go('claim-'+b.dataset.id)},
+ trkdlist(b){const o=b.closest('.ov');if(o)o.remove();trkDueBox();return 'skip'},
+ trkdrec(b){const o=b.closest('.ov');if(o)o.remove();window.trkReopen=trkDueBox;trkRecord([b.dataset.id],'บันทึกผลการติดตามสถานะขนส่ง');return 'skip'},
+ trkdunl(b){const o=b.closest('.ov');if(o)o.remove();confirmUnload([b.dataset.id]).then(()=>{renderMain();trkDueBox()});return 'skip'},
  trktile(b){const d=window.TRKT?window.TRKT(b.dataset.t):null;if(d&&d.title)infoBox(d.title,d.html,true);return 'skip'},
  cwtile(b){const d=window.CWT?window.CWT(b.dataset.t):null;if(d&&d.title)infoBox(d.title,d.html,true);return 'skip'},
  dtile(b){const d=dashDetail(b.dataset.t);if(d.title)infoBox(d.title,d.html,true);return 'skip'},
