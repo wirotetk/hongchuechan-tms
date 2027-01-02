@@ -4146,7 +4146,7 @@ reg('acct-trips','ข้อมูลเที่ยวงานขนส่ง�
     sort:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.jobNo||'').localeCompare(String(a.jobNo||'')),
     pageSize:S.ps[key]||10,
     sel:{label:'กลุ่มงานขนส่ง',all:'ทุกกลุ่มงาน',opts:AC_GRP.map(acGL),get:r=>acGL(r.group)},
-    preSel:acDates(key),tools:bsSel+psSel(key,S.ps[key]||10),
+    preSel:acDates(key),tools:bsSel,
     bulk:[{l:'ออกใบวางบิลค่าขนส่ง',i:'receipt',roles:ACCT,cls:'pri',fn:ids=>billForm(ids)},{l:'บันทึกเอกสารขนส่ง',i:'edit',roles:ACCT,fn:ids=>transDocEdit(ids)}],
     acts:[{l:'แก้ไขข้อมูลเที่ยวงาน',i:'edit',roles:ACCT,fn:r=>acTripEdit(r.id)}],
     note:'ติ๊กหน้าแถวเพื่อเลือกหลายเที่ยวงาน แล้วกด "ออกใบวางบิลค่าขนส่ง" (ครั้งละ 1 ลูกค้า · ต้องยืนยันลงสินค้าแล้วและมีเลข CRS) · ค้นหาได้จากชื่อลูกค้า ทะเบียนรถ เลขที่ JOB เลขที่ใบวางบิล หรือเลข CRS'})});
