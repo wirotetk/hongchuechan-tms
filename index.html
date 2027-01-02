@@ -4237,8 +4237,7 @@ reg('acct-tax','ใบกำกับภาษี — งานบัญชี',
   const key='acct_tax',a=DB.taxInvs.filter(taxActive),mo=today().slice(0,7),m=a.filter(t=>String(t.taxDate).slice(0,7)===mo);
   const pend=DB.billings.filter(b=>billActive(b)&&b.vat&&!billTax(b));
   const coBtn=`<button class="btn sm" data-act="acco">ข้อมูลบริษัท / เลขผู้เสียภาษี${d13(AC_CO().taxId).length===13?'':' (ยังไม่ได้ตั้งค่า)'}</button>`;
-  return `<div class="tiles"><div class="tile"><div class="k">ใบกำกับภาษีที่ใช้งาน</div><div class="v">${a.length}</div><div class="n">ใบ · รวมทั้งสิ้น ${fm(a.reduce((s,t)=>s+t.total,0))} บาท</div></div><div class="tile"><div class="k">ภาษีขายเดือนนี้</div><div class="v">${fm(m.reduce((s,t)=>s+t.vatAmt,0))}</div><div class="n">บาท · ${m.length} ใบ (มูลค่าก่อนภาษี ${fm(m.reduce((s,t)=>s+t.subtotal,0))})</div></div><div class="tile ${pend.length?'neg':''}"><div class="k">ใบวางบิลที่คิด VAT รอออกใบกำกับภาษี</div><div class="v">${pend.length}</div><div class="n">ใบ${pend.length?' · '+esc(pend.slice(0,3).map(b=>b.billNo).join(', '))+(pend.length>3?' …':''):''} (ออกจากเมนูใบวางบิลค่าขนส่ง)</div></div></div>`+
-  listTable({key,title:'ใบกำกับภาษี',icon:'receipt',exportName:'ใบกำกับภาษี (รายงานภาษีขาย)',
+  return listTable({key,title:'ใบกำกับภาษี',icon:'receipt',exportName:'ใบกำกับภาษี (รายงานภาษีขาย)',
     rows:()=>DB.taxInvs.slice(),dateF:r=>r.taxDate,text:r=>[r.taxNo,r.billNo,r.custName,r.buyerTaxId,r.status].join(' '),reqRoles:ACCT,noDel:true,pageSize:S.ps[key]||10,
     sort:(a,b)=>String(b.taxDate||'').localeCompare(String(a.taxDate||''))||String(b.taxNo).localeCompare(String(a.taxNo)),
     sel:{label:'สถานะ',all:'ทุกสถานะ',opts:['ใช้งาน','ยกเลิก'],get:r=>r.status},
