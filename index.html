@@ -782,7 +782,7 @@ function listTable(c){
   const dateIn=c.dateInline&&dateH;
   const dateOneH=c.dateOne&&c.dateF&&!c.bare?`<span class="lbl">${esc(c.dateOne)}</span>${dateInput('',S.df[key],`data-in="df" data-one="1" data-k="${key}" aria-label="${esc(c.dateOne)}"`)}`:'';
   const selOne=(o,k)=>`<span class="lbl">${esc(o.label)}</span><select data-in="fs" data-k="${k}" aria-label="${esc(o.label)}" style="width:220px;flex:none"><option value="">${esc(o.all||'ทั้งหมด')}</option>${o.opts.map(x=>`<option value="${esc(x)}" ${S.fs[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
-  const selH=c.sel?selOne(c.sel,key)+(c.sel2?selOne(c.sel2,key+'#2'):''):'';//`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
+  const selH=(c.preSel||'')+(c.sel?selOne(c.sel,key)+(c.sel2?selOne(c.sel2,key+'#2'):''):'');//`<span class="lbl">${esc(c.sel.label)}</span><select data-in="fs" data-k="${key}" aria-label="${esc(c.sel.label)}" style="width:220px;flex:none"><option value="">${esc(c.sel.all||'ทั้งหมด')}</option>${c.sel.opts.map(o=>`<option value="${esc(o)}" ${S.fs[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:'';
   const tools=(((dateH&&!dateIn)||addTop||c.tools)?`<div class="tools">${dateIn?'':dateH}<span class="grow"></span>${addTop}${c.tools||''}</div>`:'')+`
   <div class="tools">${c.bare?'':`<span style="position:relative"><input type="text" id="q_${key}" data-in="q" data-k="${key}" placeholder="ค้นหา…" value="${esc(S.q[key]||'')}" aria-label="ค้นหา"></span>`}${c.selFirst==='first'?selH:''}${dateOneH}${c.selFirst&&c.selFirst!=='first'?selH:''}<span class="selbar">เลือก <b>${sel.size}</b> / ${rows.length} รายการ</span>${dateIn?dateH:''}${c.selFirst?'':selH}
     ${sel.size?bulk.map((b,i)=>b.hide&&b.hide([...sel])?'':`<button class="btn sm ${b.cls||''}" data-act="bulk" data-k="${key}" data-i="${i}">${b.i?ic(b.i,15):''}${esc(b.l)}</button>`).join(''):''}
@@ -4137,13 +4137,13 @@ reg('acct-trips','ข้อมูลเที่ยวงานขนส่ง�
   const key='acct_trips',bs=S.fs.acct_bs||'';
   const bsSel=`<span class="lbl">สถานะวางบิล</span><select data-in="fs" data-k="acct_bs" aria-label="สถานะวางบิล" style="width:170px;flex:none"><option value="">ทั้งหมด</option>${['ยังไม่วางบิล','วางบิลแล้ว'].map(o=>`<option ${bs===o?'selected':''}>${o}</option>`).join('')}</select>`;
   const tiles=(()=>{const a=acTrips(),nb=a.filter(t=>t.delivered&&t.csNo&&!tripBill(t));return `<div class="tiles"><div class="tile"><div class="k">เที่ยวงานทั้งหมด</div><div class="v">${a.length}</div><div class="n">เที่ยว (ทั่วไป · นครพนม · รถน้ำมัน)</div></div><div class="tile ${nb.length?'neg':''}"><div class="k">พร้อมวางบิล (ลงสินค้าแล้ว + มี CRS)</div><div class="v">${nb.length}</div><div class="n">เที่ยว · ${fm(nb.reduce((s,t)=>s+(+t.amount||0),0))} บาท</div></div><div class="tile"><div class="k">วางบิลแล้ว</div><div class="v">${a.filter(t=>tripBill(t)).length}</div><div class="n">เที่ยว · ใบวางบิล ${DB.billings.filter(billActive).length} ใบ</div></div></div>`})();
-  return tiles+listTable({key,title:'ข้อมูลเที่ยวงานขนส่งสินค้า',icon:'truck',exportName:'ข้อมูลเที่ยวงานขนส่ง ฝ่ายบัญชี',
+  return listTable({key,title:'ข้อมูลเที่ยวงานขนส่งสินค้า',icon:'truck',exportName:'ข้อมูลเที่ยวงานขนส่ง ฝ่ายบัญชี',
     rows:()=>acTrips().filter(t=>!bs||(bs==='วางบิลแล้ว')===!!tripBill(t)),
     cols:acTripCols(),dateF:r=>r.date,text:r=>[r.customerName,r.headPlate,r.tailPlate,r.jobNo,r.billNo,r.product,r.csNo,r.transDoc].join(' '),reqRoles:ACCT,noDel:true,
     sort:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.jobNo||'').localeCompare(String(a.jobNo||'')),
     pageSize:S.ps[key]||10,
     sel:{label:'กลุ่มงานขนส่ง',all:'ทุกกลุ่มงาน',opts:AC_GRP.map(acGL),get:r=>acGL(r.group)},
-    tools:acDates(key)+bsSel+psSel(key,S.ps[key]||10),
+    preSel:acDates(key),tools:bsSel+psSel(key,S.ps[key]||10),
     bulk:[{l:'ออกใบวางบิลค่าขนส่ง',i:'receipt',roles:ACCT,cls:'pri',fn:ids=>billForm(ids)},{l:'บันทึกเอกสารขนส่ง',i:'edit',roles:ACCT,fn:ids=>transDocEdit(ids)}],
     acts:[{l:'แก้ไขข้อมูลเที่ยวงาน',i:'edit',roles:ACCT,fn:r=>acTripEdit(r.id)}],
     note:'ติ๊กหน้าแถวเพื่อเลือกหลายเที่ยวงาน แล้วกด "ออกใบวางบิลค่าขนส่ง" (ครั้งละ 1 ลูกค้า · ต้องยืนยันลงสินค้าแล้วและมีเลข CRS) · ค้นหาได้จากชื่อลูกค้า ทะเบียนรถ เลขที่ JOB เลขที่ใบวางบิล หรือเลข CRS'})});
