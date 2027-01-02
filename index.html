@@ -293,6 +293,9 @@ td.plh2>div:not(:first-child){font-weight:400}
   .ov>.md.wide{max-width:96vw}
   .ov .twrap{overflow-x:hidden}
 }
+
+.brand .tms{display:none}
+@media (min-width:901px){.brand br.bm{display:none}.brand b{white-space:nowrap;font-size:12.5px}.brand .tms{display:block;font-size:10.5px;line-height:1.2;color:var(--side-mute);white-space:nowrap}}
 </style>
 <div id="root"></div>
 <div id="layer"></div>
@@ -4650,7 +4653,7 @@ function renderMain(){
 }
 function buildShell(){
   const r=$('#root');r.dataset.mode='app';
-  r.innerHTML=`<div class="app"><aside class="side" id="side"><div class="brand"><div class="logo">${ic('truck',20)}</div><div><b>HongChueChan<br>Logistics Co.,Ltd.</b></div></div>
+  r.innerHTML=`<div class="app"><aside class="side" id="side"><div class="brand"><div class="logo">${ic('truck',20)}</div><div><b>HongChueChan <br class="bm">Logistics Co.,Ltd.</b><span class="tms">TMS Web Application</span></div></div>
    <nav class="nav" id="nav" aria-label="เมนูหลัก"></nav>
    <div class="userbox"><div class="avatar" id="av"></div><div class="who"><b id="un"></b><span id="ur"></span></div>
    <button class="ib" data-act="chpw" title="เปลี่ยนรหัสผ่าน" aria-label="เปลี่ยนรหัสผ่าน">${ic('key')}</button><button class="ib" data-act="logout" title="ออกจากระบบ" aria-label="ออกจากระบบ">${ic('out')}</button></div></aside>
