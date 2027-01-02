@@ -3441,7 +3441,7 @@ function driversDash(){
   <div class="two" style="margin-top:12px">${card('แบ่งตามขนาดกางเกง',pants,hint(pants))}<div></div></div>
   <div class="sub" style="margin:16px 0 6px">การฝึกอบรมและตรวจสุขภาพ (จากพนักงานที่ปฏิบัติงาน ${N} คน)</div>
   <div class="two">${trCard}${hcCard}</div></div>`}
-const driversPage=()=>driversDash()+listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers,pageSize:5,cols:COLDEF.drivers(),text:TEXT,add:{roles:['hr','clerk'],label:'เพิ่มพนักงานขับรถ',below:true,fn:()=>formFor('drivers')},reqRoles:['hr','clerk'],sort:(a,b)=>a.name.localeCompare(b.name,'th'),
+const driversPage=()=>listTable({key:'drivers',col:'drivers',rows:()=>DB.drivers,pageSize:5,cols:COLDEF.drivers(),text:TEXT,add:{roles:['hr','clerk'],label:'เพิ่มพนักงานขับรถ',below:true,fn:()=>formFor('drivers')},reqRoles:['hr','clerk'],sort:(a,b)=>a.name.localeCompare(b.name,'th'),
   tools:isAdmin()?'<button class="btn sm" data-act="drvx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',bulk:[{l:'ดูข้อมูลเพิ่มเติม',i:'report',roles:['hr'],fn:ids=>{if(ids.length!==1){toast('กรุณาเลือกพนักงาน 1 คน');return}drvxView(ids[0])}}],
   note:'พนักงานขับรถ 1 คนผูกกับทะเบียนรถได้ 1 คัน และต้องมีสถานะปฏิบัติงาน',noteBelow:true});
 const plateOf=id=>(DB.heads.find(h=>h.driverId===id)||{}).plate||'';
