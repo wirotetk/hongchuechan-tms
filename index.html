@@ -4265,8 +4265,7 @@ window.AGB=(id,bk)=>{const r=agRows().find(x=>x.id===id);if(!r)return;const L=r.
 reg('acct-aging','ลูกหนี้ค้างชำระตามอายุหนี้ — งานบัญชี','stat',ACCT,()=>{
   const key='acct_aging',asOf=agAsOf(),rows=agRows(),tot=AG_BK.map((_,i)=>r2c(rows.reduce((s,r)=>s+r.amt[i],0))),all=r2c(tot.reduce((a,b)=>a+b,0)),od=r2c(all-tot[0]),od60=r2c(tot[3]+tot[4]);
   const pc=(v)=>all?Math.round(v/all*100)+'%':'0%';
-  return `<div class="tiles"><div class="tile"><div class="k">ลูกหนี้คงค้างรวม ณ ${esc(fd(asOf))}</div><div class="v">${fm(all)}</div><div class="n">บาท · ${rows.length} ราย · ${rows.reduce((s,r)=>s+r.bills.length,0)} ใบ</div></div><div class="tile ${od?'neg':''}"><div class="k">เลยกำหนดชำระ</div><div class="v">${fm(od)}</div><div class="n">บาท · ${pc(od)} ของลูกหนี้ทั้งหมด</div></div><div class="tile ${od60?'neg':''}"><div class="k">เกิน 60 วัน (ควรติดตามด่วน)</div><div class="v">${fm(od60)}</div><div class="n">บาท · ${pc(od60)}</div></div></div>`+
-  listTable({key,title:'รายงานลูกหนี้ค้างชำระตามอายุหนี้',icon:'stat',exportName:'ลูกหนี้ตามอายุหนี้ '+asOf,
+  return listTable({key,title:'รายงานลูกหนี้ค้างชำระตามอายุหนี้',icon:'stat',exportName:'ลูกหนี้ตามอายุหนี้ '+asOf,
     rows:()=>rows,text:r=>r.custName,reqRoles:ACCT,noDel:true,pageSize:S.ps[key]||10,sort:(a,b)=>b.total-a.total,
     tools:`<span class="lbl">ณ วันที่</span>${dateInput('',S.df.ag_asof,'data-in="df" data-k="ag_asof" aria-label="ณ วันที่"')}${psSel(key,S.ps[key]||10)}`,
     cols:[T('ลูกค้า','custName'),C('จำนวนใบ',r=>r.bills.length,{num:true,x:r=>r.bills.length}),
