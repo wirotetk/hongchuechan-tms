@@ -3320,7 +3320,7 @@ function trucksDash(){
   <div class="tiles tiles4" style="margin-bottom:0">${TTYPES.map(t=>tile('t:'+t,t)).join('')}</div></div>`}
 function trucksPage(){
   const add=(col)=>({roles:['hr','clerk'],label:'เพิ่ม'+ENT[col].t,below:true,fn:()=>formFor(col)});
-  return trucksDash()+`<div class="sect">${listTable({key:'heads',col:'heads',title:'ทะเบียนรถส่วนหัว',icon:'truck',rows:()=>DB.heads,pageSize:5,cols:COLDEF.heads(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="hdx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button> <button class="btn sm" data-act="scgc-import">นำเข้า SCG-รถ (CSV)</button>':'',add:add('heads'),bulk:[...headBulk,headBulkEdit],reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>
+  return `<div class="sect">${listTable({key:'heads',col:'heads',title:'ทะเบียนรถส่วนหัว',icon:'truck',rows:()=>DB.heads,pageSize:5,cols:COLDEF.heads(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="hdx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button> <button class="btn sm" data-act="scgc-import">นำเข้า SCG-รถ (CSV)</button>':'',add:add('heads'),bulk:[...headBulk,headBulkEdit],reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>
   <div class="sect">${listTable({key:'tails',col:'tails',title:'ทะเบียนรถส่วนหาง',icon:'truck',rows:()=>DB.tails,pageSize:5,bulk:tailBulk,cols:COLDEF.tails(),text:TEXT,tools:isAdmin()?'<button class="btn sm" data-act="tlx-import">นำเข้าข้อมูลเพิ่มเติม (CSV)</button>':'',add:add('tails'),reqRoles:['hr','clerk'],sort:(a,b)=>a.plate.localeCompare(b.plate)})}</div>`;
 }
 /* Dashboard พนักงานขับรถ: กลุ่มพนักงาน (แถวเดียว) · คลิกแล้วขึ้นรายการพนักงาน */
