@@ -4025,19 +4025,19 @@ window.ACLOG=(col,id)=>{const r=g(col,id);const lg=r&&(r.acctLog||r.editLog)||[]
 /* --- ตารางเที่ยวงาน --- */
 const acTripCols=()=>[
   D('วันที่จัดงาน','date'),
-  C('กลุ่มงาน',r=>pill(acGL(r.group).replace('กลุ่ม',''),r.group==='gen'?'info':r.group==='npm'?'pur':'yel'),{keep:true,x:r=>acGL(r.group)}),
   C('เลขที่ JOB',r=>r.jobNo?jobLink(r):'—',{x:r=>r.jobNo||''}),
-  C('เที่ยว',r=>'#'+r.seq,{x:r=>'#'+r.seq}),
+  TD_COL(),
   T('ทะเบียนหัว','headPlate',{mono:true}),T('ทะเบียนหาง','tailPlate',{mono:true}),
   T('สินค้า','product'),T('ลูกค้าขนส่ง','customerName'),
   C('ต้นทาง → ปลายทาง',r=>esc((r.origin||'')+' → '+(r.dest||'')),{x:r=>(r.origin||'')+' → '+(r.dest||'')}),
   C('น้ำหนัก (ตัน)',r=>fm(r.weight),{num:true,sum:r=>r.weight,x:r=>r.weight??''}),
   C('อัตรา (บาท/ตัน)',r=>fm(r.rate),{num:true,x:r=>r.rate??''}),
   C('จำนวนเงิน (บาท)',r=>fm(r.amount),{num:true,sum:r=>r.amount,x:r=>r.amount??''}),
-  C('หมายเหตุ',r=>{const s=[r.note,r.acctNote?'[บัญชี] '+r.acctNote:''].filter(Boolean).join(' · ');return s?`<span class="trunc" title="${esc(s)}">${esc(s)}</span>`:''},{x:r=>[r.note,r.acctNote].filter(Boolean).join(' · ')}),
   DTm('กำหนดขึ้นสินค้า','loadDate','loadTime'),DTm('กำหนดลงสินค้า','unloadDate','unloadTime'),
-  C('เลขที่เอกสาร CRS',r=>r.csNo?`<span class="mono">${esc(r.csNo)}</span>`:'<span class="pill warn">ยังไม่มี CRS</span>',{keep:true,x:r=>r.csNo||''}),
-  TD_COL(),C('ลงสินค้า',r=>pill(r.delivered?'ลงแล้ว':'ยังไม่ลง',r.delivered?'ok':'warn'),{keep:true,x:r=>r.delivered?'ลงแล้ว':'ยังไม่ลง'}),
+  C('หมายเหตุ',r=>{const s=[r.note,r.acctNote?'[บัญชี] '+r.acctNote:''].filter(Boolean).join(' · ');return s?`<span class="trunc" title="${esc(s)}">${esc(s)}</span>`:''},{x:r=>[r.note,r.acctNote].filter(Boolean).join(' · ')}),
+  C('เลขที่ CRS',r=>r.csNo?`<span class="mono">${esc(r.csNo)}</span>`:'<span class="pill warn">ยังไม่มี CRS</span>',{keep:true,x:r=>r.csNo||''}),
+  C('กลุ่มงาน',r=>pill(acGL(r.group).replace('กลุ่ม',''),r.group==='gen'?'info':r.group==='npm'?'pur':'yel'),{keep:true,x:r=>acGL(r.group)}),
+  C('ลงสินค้า',r=>pill(r.delivered?'ลงแล้ว':'ยังไม่ลง',r.delivered?'ok':'warn'),{keep:true,x:r=>r.delivered?'ลงแล้ว':'ยังไม่ลง'}),
   C('ใบวางบิล',r=>{const b=tripBill(r);return b?`<a class="lk" data-act="acbill" data-id="${esc(b.id)}">${esc(b.billNo)}</a><div class="sub" style="padding-left:14px">${esc(fd(b.billDate))}</div>`:'<span class="pill mute">ยังไม่วางบิล</span>'},{keep:true,x:r=>{const b=tripBill(r);return b?b.billNo:'ยังไม่วางบิล'}}),
   C('ประวัติการแก้ไข',r=>acLogLink('trips',r),{keep:true,x:acLogTxt})];
 function acTripEdit(id){
