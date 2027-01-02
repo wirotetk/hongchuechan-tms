@@ -2337,7 +2337,7 @@ function relSheetHtml(t){
 function tripTable(key,rows,withJob,extra={}){
   if(/^rel_/.test(key)){const fo=r=>DB.fuelOffice.filter(x=>x.tripId===r.id);
     const FC=[C('หัวจ่าย',r=>esc([...new Set(fo(r).map(x=>x.payBay).filter(Boolean))].join(', ')),{num:true,x:r=>[...new Set(fo(r).map(x=>x.payBay).filter(Boolean))].join(', ')}),C('เบิกใช้(ลิตร)',r=>{const l=fo(r).reduce((s,x)=>s+(+x.liters||0),0);return l?fm(l):''},{num:true,x:r=>fo(r).reduce((s,x)=>s+(+x.liters||0),0)||''})];
-    const cs=COLDEF.trips(withJob).map(c=>c===REC?{...REC,h:'ผู้บันทึก'}:c).filter(c=>!['#','ประเภทงาน','จำนวนเงิน','รับเอกสารคืน','ค่าใช้จ่าย','ต้นทุนเที่ยวนี้'].includes(c.h));
+    const cs=COLDEF.trips(withJob).map(c=>c===REC?{...REC,h:'ผู้บันทึก'}:c).filter(c=>!['#','ประเภทงาน','จำนวนเงิน','รับเอกสารคืน','ผู้รับคืน / วันเวลารับคืน','เอกสารขนส่ง','ค่าใช้จ่าย','ต้นทุนเที่ยวนี้'].includes(c.h));
     const i=cs.findIndex(c=>c.h==='อัตรา');cs.splice(i<0?cs.length:i+1,0,...FC);extra={...extra,cols:cs}}
   if(key==='dsp_oil')extra={...extra,cols:[...COLDEF.trips(withJob).filter(c=>!['จำนวนเงิน','ต้นทุนเที่ยวนี้'].includes(c.h)),...trkColsOil()],bulk:[...tripBulk.filter(b=>!['รับคืนเอกสาร','ทำค่าใช้จ่าย','ทำค่าใช้จ่ายครบแล้ว'].includes(b.l)),{l:'ติดตามสถานะการขนส่งน้ำมัน',i:'eye',cls:'pri',roles:['track','dispatch'],fn:ids=>trkRecord(ids)}]};
   if(key==='dsp_npm'){const nb=npmDocBits();const base=COLDEF.trips(withJob).filter(c=>!['เอกสารขนส่ง','รับเอกสารคืน','ค่าใช้จ่าย','ต้นทุนเที่ยวนี้','จำนวนเงิน'].includes(c.h));const i=base.findIndex(c=>c.h==='ลงสินค้า');base.splice(i<0?base.length:i+1,0,...nb.cols);
