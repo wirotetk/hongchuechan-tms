@@ -2519,19 +2519,24 @@ const drBlock=t=>drIssues(t).filter(x=>x!=='ยังไม่มีเอกส
 async function docRetDo(ids){
   const ts=[].concat(ids).map(i=>g('trips',i)).filter(t=>t&&t.delivered&&!t.docReturned&&!t.closed);
   if(!ts.length){infoBox('เลือกรายการไม่ได้','ไม่มีเที่ยวงานที่รับคืนเอกสารได้ในรายการที่เลือก');return}
-  const okT=ts.filter(t=>!drBlock(t).length),bad=ts.filter(t=>drBlock(t).length);
-  if(!okT.length){infoBox('รับคืนเอกสารไม่ได้','<p>เที่ยวที่เลือกยังไม่ถึงกำหนดลงสินค้า หรือมีเลขที่เอกสารอ้างอิงไม่ครบ:</p><p class="mono">'+bad.map(t=>esc(t.jobNo+' #'+t.seq+' — '+drBlock(t).join(' • '))).join('<br>')+'</p>');return}
+  const blk=t=>drBlock(t.id?g('trips',t.id):t);
+  const showBad=(title,lead,list)=>infoBox(title,'<p>'+lead+'</p><p class="mono">'+list.map(t=>esc(t.jobNo+' #'+t.seq+' — '+blk(t).join(' • '))).join('<br>')+'</p>');
   const fin=async list=>{await toggleTrips(list.map(t=>t.id),'docReturned',true,'รับเอกสารคืนแล้ว');renderMain()};
-  const noTD=okT.filter(t=>!String(t.transDoc||'').trim());
+  const noTD=ts.filter(t=>!String(t.transDoc||'').trim());
   if(noTD.length){
-    const vals={},fields=noTD.map(t=>{vals['td_'+t.id]='';return {k:'td_'+t.id,l:'เลขที่เอกสารขนส่ง · JOB '+(t.jobNo||'')+' #'+t.seq+' · '+(t.headPlate||''),full:true}});
+    const vals={},fields=noTD.map(t=>{vals['td_'+t.id]='';return {k:'td_'+t.id,l:'เลขที่เอกสารขนส่ง · JOB '+(t.jobNo||'')+' #'+t.seq+' · '+(t.headPlate||'')+(drBlock(t).length?' (ติด: '+drBlock(t).join(' • ')+')':''),full:true}});
+    const preBad=ts.filter(t=>drBlock(t).length);
     return openForm({title:'ยังไม่ได้ระบุเลขที่เอกสารขนส่ง',icon:'edit',okText:'ยืนยันรับคืน',
-      intro:'เที่ยวงานต่อไปนี้ยังไม่มีเลขที่เอกสารขนส่ง กรุณาระบุก่อนรับคืนเอกสาร (ใส่หลายเลขคั่นด้วยจุลภาค)'+(bad.length?'<br>ข้าม '+bad.length+' เที่ยวที่ยังรับคืนไม่ได้':''),vals,fields,
+      intro:'เที่ยวงานต่อไปนี้ยังไม่มีเลขที่เอกสารขนส่ง กรุณาระบุก่อนรับคืนเอกสาร (ใส่หลายเลขคั่นด้วยจุลภาค)'+(preBad.length?'<br><b>เที่ยวที่ติดเงื่อนไขอื่น จะบันทึกเลขเอกสารขนส่งให้ แต่ยังรับคืนไม่ได้ จนกว่าจะแก้ตามที่แจ้ง</b>':''),vals,fields,
       submit:async v=>{for(const t of noTD){if(!String(v['td_'+t.id]||'').trim())return 'กรุณาระบุเลขที่เอกสารขนส่งของ JOB '+(t.jobNo||'')+' #'+t.seq}
         for(const t of noTD){const cur=g('trips',t.id),nv=String(v['td_'+t.id]).trim();await put('trips',{...cur,transDoc:nv,transDocBy:me(),transDocAt:nowTs(),transDocLog:[...(cur.transDocLog||[]),{by:me(),at:nowTs(),from:cur.transDoc||'',to:nv}]})}
-        await fin(okT.map(t=>g('trips',t.id)))}})}
+        const fresh=ts.map(t=>g('trips',t.id)),ok=fresh.filter(t=>!drBlock(t).length),bad=fresh.filter(t=>drBlock(t).length);
+        if(ok.length)await fin(ok);else renderMain();
+        if(bad.length)showBad('บันทึกเอกสารขนส่งแล้ว แต่ยังรับคืนเอกสารไม่ได้','เที่ยวต่อไปนี้ติดเงื่อนไขอื่น:',bad)}})}
+  const okT=ts.filter(t=>!drBlock(t).length),bad=ts.filter(t=>drBlock(t).length);
+  if(!okT.length){showBad('รับคืนเอกสารไม่ได้','เที่ยวที่เลือกติดเงื่อนไขดังนี้:',bad);return}
   if(!await confirmBox('ยืนยันรับคืนเอกสาร '+okT.length+' เที่ยว'+(bad.length?' (ข้าม '+bad.length+' เที่ยวที่ยังรับคืนไม่ได้)':'')+'?','ยืนยันรับคืนเอกสาร'))return;
-  await fin(okT)}
+  await fin(okT);if(bad.length)showBad('ข้ามบางเที่ยว: ยังรับคืนไม่ได้','เที่ยวต่อไปนี้ติดเงื่อนไข:',bad)}
 function docRetPage(grp){
   const rows=()=>DB.trips.filter(t=>GG2(grp).includes(t.group)&&t.delivered&&!t.docReturned&&!t.closed).map(t=>({...t,issues:drIssues(t)}));
   const can2=can('docs','track');
@@ -2544,7 +2549,7 @@ function docRetPage(grp){
       C('สินค้า / ลูกค้าขนส่ง',r=>`<div class="c-b">${esc(r.product||'')||'—'}</div>${PLATE_SUB}${esc(r.customerName||'')||'—'}</div>`,{x:r=>(r.product||'')+' / '+(r.customerName||'')}),
       C('ต้นทาง → ปลายทาง',r=>esc((r.origin||'')+' → '+(r.dest||'')),{x:r=>(r.origin||'')+' → '+(r.dest||'')}),
       C('เลขที่เอกสารอ้างอิง',r=>r.issues.length?r.issues.map(x=>`<div><span class="pill bad">${esc(x)}</span></div>`).join(''):'<span class="pill ok">ครบ</span>',{keep:true,x:r=>r.issues.join(', ')}),
-      C('รับคืนเอกสาร',r=>can2?`<button class="btn sm ${drBlock(r).length?'':'pri'}" data-act="dret" data-id="${esc(r.id)}" ${drBlock(r).length?'disabled title="'+esc(drBlock(r).join(' • '))+'"':''}>${ic('check',14)}ยืนยันรับคืนเอกสาร</button>`:'—',{keep:true,x:()=>''})],
+      C('รับคืนเอกสาร',r=>can2?`<button class="btn sm ${drBlock(r).length&&String(r.transDoc||'').trim()?'':'pri'}" data-act="dret" data-id="${esc(r.id)}" ${drBlock(r).length&&String(r.transDoc||'').trim()?'disabled title="'+esc(drBlock(r).join(' • '))+'"':''}>${ic('check',14)}ยืนยันรับคืนเอกสาร</button>`:'—',{keep:true,x:()=>''})],
     note:'แสดงเที่ยวงานขนส่งที่ยืนยันลงสินค้าแล้วแต่ยังไม่รับคืนเอกสาร ปุ่มยืนยันจะกดได้เมื่อเลขที่เอกสาร CRS · สั่งเติมน้ำมัน VC · โอนค่าน้ำมัน · จ่ายเงินเดินทาง/เงินจ่ายเพิ่ม ของเที่ยวนั้นมีเลขที่อ้างอิงครบทุกรายการ เมื่อยืนยันระบบบันทึกผู้รับคืนและวันเวลาให้อัตโนมัติ'});
   const refs=t=>{const L=[];const add=(lbl,arr,f)=>{const v=[...new Set(arr.map(f).filter(x=>String(x||'').trim()))];if(v.length)L.push(`<div><span class="sub">${lbl}</span> <span class="mono">${esc(v.join(', '))}</span></div>`)};
     add('VC',DB.fuelPO.filter(x=>x.tripId===t.id||(x.jobId&&x.jobId===t.jobId&&String(x.poNo||'').trim())),x=>x.poNo);
@@ -4674,7 +4679,7 @@ const ACT={
   agb:b=>{window.AGB&&AGB(b.dataset.id,+b.dataset.bk);return 'skip'},
   acco:()=>{coForm();return 'skip'},
   cwlog:b=>{if(window.CWLOG)window.CWLOG(b.dataset.id);return 'skip'},
-  dret:async b=>{const t=g('trips',b.dataset.id);if(!t||!can('docs','track'))return 'skip';const is=drBlock(t);if(is.length){toast('รับคืนเอกสารไม่ได้: '+is.join(' • '));return 'skip'}await docRetDo([t.id]);return 'skip'},
+  dret:async b=>{const t=g('trips',b.dataset.id);if(!t||!can('docs','track'))return 'skip';await docRetDo([t.id]);return 'skip'},
   cwend:b=>{if(can('dispatch')&&window.CWEND)window.CWEND(b.dataset.id);return 'skip'},
   cwgo:b=>{if(window.CWGO)window.CWGO(b.dataset.id,b.dataset.t);return 'skip'},
   cwq:b=>{if(window.CWQ)window.CWQ(b.dataset.id);return 'skip'},
