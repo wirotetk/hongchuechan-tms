@@ -3934,7 +3934,7 @@ const rpOtherCols=()=>{const all=COLDEF.otherExp(true),rest=all.filter(c=>!['ว
   return [dcol,...rest]};
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
   if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
-  return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:rpOtherRows,cols:rpOtherCols(),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ'})});
+  return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:rpOtherRows,cols:rpOtherCols(),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',printTotals:(rs,head)=>{const A=rs.reduce((s,r)=>s+(+r.amount||0),0),ai=head.indexOf('ยอดค่าใช้จ่ายรวม (บาท)');const last=head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':i===ai?fm(A):'');return {sub:'รวม '+rs.length+' รายการ · รวมเป็นเงิน '+fm(A)+' บาท',last}}})});
 /* รายงานการลงคิว (ประวัติ): หลังต้นทาง-ปลายทาง ตัดค่าธรรมเนียม ค่าขึ้น-ลง หักน้ำมันค้าง หักเงินค้าง แล้วใส่ กำหนดขึ้น กำหนดลง ผู้จัดงาน แทน */
 const rpQhCols=()=>{const DROP=['ค่าธรรมเนียม (บาท)','ค่าขึ้น-ลง (บาท)','หักรายการน้ำมันค้าง (ลิตร)','หักรายการเงินค้าง (บาท)'];
   const dt=(d,t)=>d?fd(d)+(t?' '+t:''):'';
