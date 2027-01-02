@@ -2664,6 +2664,24 @@ function otherMulti(tripId,edit){
       await markExpDone(t.id);
       toast('บันทึกค่าใช้จ่ายอื่นๆ '+items.length+' รายการ รวม '+fm(items.reduce((s,r)=>s+r.amount,0))+' บาท');renderMain()}});
 }
+/* ใบสรุปค่าใช้จ่ายอื่นๆ (A4 แนวตั้ง): อ้างอิง JOB/รถ/คนขับ/เที่ยวงาน · วันที่รับคืนเอกสาร/วันที่ทำค่าใช้จ่าย · รายการ+ยอดเงิน+รายละเอียด · ยอดรวมตัวเลข/ตัวอักษร · ลงชื่อ ผู้ออกเอกสาร/ผู้ตรวจสอบ/ผู้อนุมัติ */
+const oxRecs=t=>DB.otherExp.filter(x=>x.tripId===t.id).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+const oxPrintOk=t=>{const rs=oxRecs(t);if(!rs.length)return false;const last=rs.map(x=>String(x.at||x.date||'').slice(0,10)).sort().pop();if(!last)return false;const d=new Date(last+'T00:00:00');d.setDate(d.getDate()+1);const nx=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return today()===last||today()===nx};
+function oxSheetHtml(t){
+  const rs=oxRecs(t),tot=rs.reduce((s,x)=>s+(+x.amount||0),0),dr=g('drivers',t.driverId)||{};
+  const dts=[...new Set(rs.map(x=>x.date).filter(Boolean))].sort().map(fd).join(', ');
+  const rows=rs.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(x.item||'')}</td><td class="r">${fm(x.amount)}</td><td>${esc(x.detail||'')}</td></tr>`).join('');
+  const sg=(t2,n)=>`<td style="width:33%;text-align:center;vertical-align:top;padding:0 8px;border:0;background:none"><div style="height:14mm;padding-top:10mm">ลงชื่อ ..........................................</div><div>( ${esc(n||'..................................')} )</div><div style="font-weight:600;margin-top:2px">${t2}</div></td>`;
+  const body=`<div class="pg">${DOC.head('ใบสรุปค่าใช้จ่ายอื่นๆ',t.jobNo?'JOB '+t.jobNo:'')}
+  <div style="height:3mm"></div>${DOC.h2('อ้างอิงเที่ยวงานขนส่ง')}
+  ${DOC.kv([['เลขที่ JOB',esc(t.jobNo||'')],['เที่ยว / ประเภทงาน','#'+esc(t.seq||'')+' · '+esc((JOBTYPE[t.type]||[t.type])[0]||'')],['ทะเบียนหัว',esc(t.headPlate||'')],['ทะเบียนหาง',esc(t.tailPlate||'')],['พนักงานขับรถ',esc(t.driverName||dr.name||'')],['ลูกค้าขนส่ง',esc(t.customerName||'')],['สินค้า',esc(t.product||'')],['ต้นทาง → ปลายทาง',esc((t.origin||'-')+' → '+(t.dest||'-'))],['กำหนดขึ้นสินค้า',esc(fdT(t.loadDate,t.loadTime))],['กำหนดลงสินค้า',esc(fdT(t.unloadDate,t.unloadTime))]])}
+  ${DOC.h2('วันที่')}
+  ${DOC.kv([['วันที่รับคืนเอกสาร',esc(t.docReturnedAt?fd(String(t.docReturnedAt).slice(0,10)):'')],['วันที่ทำค่าใช้จ่าย',esc(dts)]])}
+  ${DOC.h2('รายการค่าใช้จ่ายอื่นๆ')}
+  <table><thead><tr><th style="width:12mm">ลำดับ</th><th>รายการค่าใช้จ่าย</th><th class="r" style="width:32mm">ยอดเงิน (บาท)</th><th>รายละเอียด</th></tr></thead><tbody>${rows}<tr class="tot"><td></td><td class="r">รวมทั้งสิ้น</td><td class="r">${fm(tot)}</td><td></td></tr></tbody></table>
+  <div style="margin-top:3mm"><b>จำนวนเงินตัวอักษร</b> ( ${esc(thaiBaht(tot))} )</div>
+  <div style="margin-top:10mm"><table style="border:0;border-collapse:separate"><tbody><tr>${sg('ผู้ออกเอกสาร',me())}${sg('ผู้ตรวจสอบ','')}${sg('ผู้อนุมัติ','')}</tr></tbody></table></div></div>`;
+  return DOC.wrap('ใบสรุปค่าใช้จ่ายอื่นๆ '+(t.jobNo||''),body,false)}
 function otherPage(grp){
   const base=()=>[C('JOB / วันที่จัดงาน',r=>`<div>${r.jobNo?jobLink(r):'—'}</div><div class="sub" style="padding-left:14px">${esc(fd(r.date||''))} ${esc(r.time||'')}</div>`,{x:r=>(r.jobNo||'')+' '+fd(r.date||'')+' '+(r.time||'')}),T('ทะเบียนหัว','headPlate',{mono:true}),T('ทะเบียนหาง','tailPlate',{mono:true}),T('พนักงานขับรถ','driverName'),
     C('สินค้า / ลูกค้าขนส่ง',r=>`<div class="c-b">${esc(r.product||'')||'—'}</div>${PLATE_SUB}${esc(r.customerName||'')||'—'}</div>`,{x:r=>(r.product||'')+' / '+(r.customerName||'')}),
@@ -2676,7 +2694,7 @@ function otherPage(grp){
     return Object.entries(m).map(([tid,rs])=>{const t=g('trips',tid);if(!t)return null;const lr=[...rs].sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0]||{},fr=[...rs].sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')))[0]||{};return {...t,id:t.id,rBy:fr.by||'',rAt:fr.at||'',rDate:lr.date||'',rTime:lr.time||'',rPayer:lr.payer||lr.by||'',total:rs.reduce((s,x)=>s+(+x.amount||0),0),n:rs.length,note:[...new Set(rs.map(x=>String(x.detail||'').trim()).filter(Boolean))].join(' · ')}}).filter(Boolean)};
   const done=listTable({key:'ox_done_'+grp,title:'ประวัติการจ่ายค่าใช้จ่ายอื่นๆ',icon:'list',rows:hist,dateF:r=>r.date,text:TEXT,reqRoles:['docs','track'],noDel:true,
     cols:[C('วันที่แจ้งโอน / ผู้แจ้งโอน',r=>`<div>${esc(fd(r.rDate)||'—')} ${esc(r.rTime||'')}</div><div class="sub" style="padding-left:14px">${esc(r.rPayer||'—')}</div>`,{keep:true,x:r=>fd(r.rDate)+' '+(r.rTime||'')+' '+(r.rPayer||'')}),...base(),N('ยอดค่าใช้จ่ายรวม (บาท)','total'),C('ผู้บันทึก / วันที่บันทึก',r=>r.rBy?`<div>${esc(r.rBy)}</div><div class="sub" style="padding-left:14px">${esc(fdt(r.rAt))}</div>`:'—',{keep:true,x:r=>r.rBy?r.rBy+' '+fdt(r.rAt):''}),C('การแก้ไข',r=>(r.expEditLog||[]).map(l=>`<div class="c-b">แก้ไขครั้งที่ ${l.no}</div><div class="sub" style="padding-left:14px;white-space:nowrap" title="${esc(fm(l.from))} → ${esc(fm(l.to))} บาท">${esc(l.by||'')} · ${esc(fdt(l.at))}</div>`).join('')||'—',{keep:true,x:r=>(r.expEditLog||[]).map(l=>'ครั้งที่ '+l.no+' '+l.by+' '+fdt(l.at)).join('; ')}),T('หมายเหตุ','note')],
-    actsStack:true,acts:[{l:'แสดงรายละเอียดค่าใช้จ่าย',i:'list',fn:r=>expDetailBox(r)},{l:'แก้ไขรายการค่าใช้จ่าย',i:'edit',roles:['docs'],when:r=>isAdmin()||(r.rAt&&(Date.now()-new Date(r.rAt).getTime())<=3*864e5),fn:r=>otherMulti(r.id,true)}]});
+    actsStack:true,acts:[{l:'แสดงรายละเอียดค่าใช้จ่าย',i:'list',fn:r=>expDetailBox(r)},{l:'พิมพ์',i:'printer',when:r=>oxPrintOk(r),fn:r=>savePdf('ใบสรุปค่าใช้จ่ายอื่นๆ '+(r.jobNo||'')+' #'+r.seq,oxSheetHtml(r),false)},{l:'แก้ไขรายการค่าใช้จ่าย',i:'edit',roles:['docs'],when:r=>isAdmin()||(r.rAt&&(Date.now()-new Date(r.rAt).getTime())<=3*864e5),fn:r=>otherMulti(r.id,true)}]});
   return `<div class="sect">${top}</div><div class="sect" style="margin-top:26px">${done}</div>`;
 }
 function costPage(col,grp){
