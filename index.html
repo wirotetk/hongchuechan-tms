@@ -279,7 +279,7 @@ td.plh2>div:not(:first-child){font-weight:400}
   .main th,.main td{padding:7px 6px;font-size:12.5px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
   .main th{white-space:normal;line-height:1.25}
   .main td .pill{white-space:normal;text-align:center}
-  .main td .btn,.main td .btn.sm{white-space:normal;padding:5px 8px}
+  .main td .btn,.main td .btn.sm{white-space:nowrap;padding:5px 8px}
   .main td.c,.main th.c{width:28px;padding-left:4px;padding-right:2px}
   .main .num{white-space:normal;overflow-wrap:anywhere}
   .main table td>*{max-width:100%}
@@ -2420,7 +2420,7 @@ const pageOk=id=>{const p=PAGES[id];if(!p)return false;if(!p.roles)return true;c
 const hasP=(k,...legacy)=>isAdmin()||ME.roles.includes(k)||legacy.some(x=>ME.roles.includes(x));
 const COSTROLE={fuelOffice:['dispatch','clerk'],travelPay:['travel'],fuelTransfer:['ftransfer','track'],fuelPO:['fpo','track'],otherExp:['docs','track']};
 const tpTrip=r=>g('trips',r.tripId)||{};
-const TPD_COLS=()=>[C('หัก 5%',r=>{const k=tpDed(r);return k?fm(k.ded):'—'},{keep:true,num:true,sum:r=>(tpDed(r)||{}).ded||0,x:r=>(tpDed(r)||{}).ded??''}),C('ยอดจ่ายเงินเดินทางสุทธิ',r=>{const k=tpDed(r);return k?fm(k.net):'—'},{keep:true,num:true,sum:r=>(tpDed(r)||{}).net||0,x:r=>(tpDed(r)||{}).net??''})];
+const TPD_COLS=()=>[C('หัก 5%',r=>{const k=tpDed(r);return k?'<span style="white-space:nowrap">'+fm(k.ded)+'</span>':'—'},{keep:true,num:true,sum:r=>(tpDed(r)||{}).ded||0,x:r=>(tpDed(r)||{}).ded??''}),C('ยอดจ่ายสุทธิ',r=>{const k=tpDed(r);return k?'<span style="white-space:nowrap">'+fm(k.net)+'</span>':'—'},{keep:true,num:true,sum:r=>(tpDed(r)||{}).net||0,x:r=>(tpDed(r)||{}).net??''})];
 const tpInfoCols=()=>[
   C('JOB / วันที่จัดงาน',r=>{const t=tpTrip(r);return `<div>${r.jobNo?esc(r.jobNo):'—'}</div><div class="sub" style="padding-left:14px">${esc(fd(t.date||(r.extra?r.date:'')||''))} ${esc(t.time||'')}</div>`},{x:r=>(r.jobNo||'')+' '+fd(tpTrip(r).date||r.date||'')}),
   C('เที่ยว',r=>{const t=tpTrip(r);return t.seq?'#'+t.seq:'—'},{x:r=>{const t=tpTrip(r);return t.seq?'#'+t.seq:''}}),
@@ -2431,31 +2431,30 @@ const tpInfoCols=()=>[
   C('สินค้า',r=>esc(tpTrip(r).product||''),{x:r=>tpTrip(r).product||''}),
   C('ลูกค้าขนส่ง',r=>esc(tpTrip(r).customerName||''),{x:r=>tpTrip(r).customerName||''}),
   C('ต้นทาง → ปลายทาง',r=>{const t=tpTrip(r);return t.origin?esc(t.origin+' → '+(t.dest||'')):''},{x:r=>{const t=tpTrip(r);return t.origin?t.origin+' → '+(t.dest||''):''}}),
-  C('รายการ',r=>esc(r.kind||'เงินเดินทาง'),{x:r=>r.kind||'เงินเดินทาง'}),
-  C('ยอดเงิน',r=>r.reqAmount!=null?fm(r.reqAmount):'—',{num:true,x:r=>r.reqAmount??''}),
-  ...TPD_COLS(),
-  C('ผู้แจ้ง / วันที่-เวลาแจ้ง',r=>r.reqBy?`<div>${esc(r.reqBy)}</div><div class="sub" style="padding-left:14px">${esc(fd(String(r.reqAt).slice(0,10)))} ${esc(String(r.reqAt).slice(11,16))}</div>`:'—',{x:r=>r.reqBy?r.reqBy+' '+fdt(r.reqAt):''})];
+  C('รายการ',r=>'<span style="white-space:nowrap">'+esc(r.kind||'เงินเดินทาง')+'</span>',{x:r=>r.kind||'เงินเดินทาง'}),
+  C('ยอดเงิน',r=>r.reqAmount!=null?'<span style="white-space:nowrap">'+fm(r.reqAmount)+'</span>':'—',{num:true,x:r=>r.reqAmount??''}),
+  ...TPD_COLS()];
 function travelPage(grp,bulk){
   const all=()=>DB.travelPay.filter(r=>GG(grp).includes(r.group)),canRec=can('travel');
   const inl=(h,f)=>C(h,r=>canRec?f(r):'—',{keep:true,x:()=>''});
   const noCS=r=>(r.group==='gen'||XG(r.group))&&!!tpTrip(r).id&&!String(tpTrip(r).csNo||'').trim();
   const dis=r=>noCS(r)?' disabled title="ต้องบันทึกเลขที่เอกสาร CRS ของเที่ยวนี้ก่อน"':'';
-  const topCols=[...tpInfoCols(),C('เลขที่เอกสาร CRS',r=>{const v=String(tpTrip(r).csNo||'').trim();return v?esc(v):'<span class="sub">—</span>'},{keep:true,mono:true,x:r=>String(tpTrip(r).csNo||'').trim()}),
-    inl('เลขที่จ่ายเงินเดินทาง',r=>`<input type="text" class="tpin" id="tp_doc_${esc(r.id)}" data-id="${esc(r.id)}" style="width:150px;font-family:monospace" aria-label="เลขที่จ่ายเงินเดินทาง"${dis(r)}>`),
-    inl('วันที่แจ้งโอน',r=>`<div style="min-width:160px">${dateInput('tp_dt_'+r.id,r.date||today(),dis(r))}</div>`),
-    inl('รอบการโอน',r=>`<select id="tp_rd_${esc(r.id)}" aria-label="รอบการโอน"${dis(r)}>${TP_ROUNDS.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`),
+  const topCols=[...tpInfoCols(),C('เลขที่ CRS',r=>{const v=String(tpTrip(r).csNo||'').trim();return v?esc(v):'<span class="sub">—</span>'},{keep:true,mono:true,x:r=>String(tpTrip(r).csNo||'').trim()}),
+    inl('เลขที่จ่ายเงินเดินทาง',r=>`<input type="text" class="tpin" id="tp_doc_${esc(r.id)}" data-id="${esc(r.id)}" style="width:128px;font-family:monospace" aria-label="เลขที่จ่ายเงินเดินทาง"${dis(r)}>`),
+    inl('วันที่แจ้งโอน',r=>`<div style="min-width:142px;max-width:142px">${dateInput('tp_dt_'+r.id,r.date||today(),dis(r))}</div>`),
+    inl('รอบโอน',r=>`<select id="tp_rd_${esc(r.id)}" aria-label="รอบโอน" style="min-width:120px"${dis(r)}>${TP_ROUNDS.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`),
     inl(' ',r=>noCS(r)?'':`<button class="btn sm pri" data-act="tpsave" data-id="${esc(r.id)}">${ic('check',14)}บันทึก</button>`)];
   const top=listTable({key:'tp_top_'+grp,col:'travelPay',title:'รอลงเลขที่เอกสารจ่ายเงินเดินทาง',icon:'wallet',rows:()=>{const dt=new Set(all().filter(x=>x.docNo&&x.tripId&&!x.extra).map(x=>x.tripId));return all().filter(r=>!r.docNo&&(+r.reqAmount||0)>0&&!(r.tripId&&!r.extra&&dt.has(r.tripId)))},cols:topCols,dateF:r=>tpTrip(r).date||r.date,text:TEXT,reqRoles:['travel','docs'],bulk,dateInline:true,add:{roles:COSTROLE.travelPay,label:'เพิ่มการจ่ายเงิน (ค่าใช้จ่ายเพิ่ม / ระบุ JOB)',below:true,fn:()=>addCost('travelPay',grp,null),also:[{label:'เพิ่มการจ่ายเงินข้ามลาว (ระบุ JOB)',fn:()=>backPay(grp)}]},
     note:'แสดงงานขนส่งที่ระบุยอดเงินเดินทางแล้ว แต่ยังไม่มีเลขที่เอกสารจ่ายเงินเดินทาง พิมพ์เลขที่เอกสาร เลือกวันที่แจ้งโอนและรอบการโอน แล้วกดบันทึก รายการจะย้ายลงตารางด้านล่าง เที่ยวที่มีรายการใดรายการหนึ่งลงเลขที่เอกสารแล้ว จะไม่แสดงรายการอื่นของเที่ยวนั้นในตารางนี้'});
   const done=listTable({key:'tp_done_'+grp,dateInline:true,col:'travelPay',title:'ลงเลขที่เอกสารจ่ายเงินเดินทางแล้ว',icon:'list',rows:()=>all().filter(r=>r.docNo),
     cols:(()=>{const ic_=tpInfoCols(),pick=h=>ic_.find(c=>c.h===h),pk=['ทะเบียนหัว','ทะเบียนหาง','พนักงานขับรถ'].map(pick),rest=ic_.filter(c=>!['ทะเบียนหัว','ทะเบียนหาง','พนักงานขับรถ'].includes(c.h));
-      return [C('วันที่แจ้งโอนเงินเดินทาง',r=>r.reqAt?`<div>${esc(fd(String(r.reqAt).slice(0,10)))}</div><div class="sub" style="padding-left:14px">${esc(String(r.reqAt).slice(11,16))}</div>`:esc(fd(r.date)||'—'),{x:r=>r.reqAt?fdt(r.reqAt):fd(r.date)}),T('รอบการโอน','round'),T('เลขที่จ่ายเงินเดินทาง','docNo',{mono:true}),
+      return [C('วันที่แจ้งโอนเงินเดินทาง',r=>r.reqAt?`<div>${esc(fd(String(r.reqAt).slice(0,10)))}</div><div class="sub" style="padding-left:14px">${esc(String(r.reqAt).slice(11,16))}</div>`:esc(fd(r.date)||'—'),{x:r=>r.reqAt?fdt(r.reqAt):fd(r.date)}),T('รอบโอน','round'),T('เลขที่จ่ายเงินเดินทาง','docNo',{mono:true}),
         C('วันที่ลงเลขเอกสาร PCP',r=>r.docAt?`<div>${esc(fd(String(r.docAt).slice(0,10)))}</div><div class="sub" style="padding-left:14px">${esc(String(r.docAt).slice(11,16))}</div>`:'—',{x:r=>r.docAt?fdt(r.docAt):''}),...pk,...rest]})(),
     dateF:r=>r.date,text:TEXT,reqRoles:['travel','docs']});
   return `<div class="sect">${top}</div><div class="sect" style="margin-top:26px">${done}</div>`;
 }
 /* ===== หน้าบันทึกการโอนค่าน้ำมัน / การสั่งเติมน้ำมัน VC (กลุ่มทั่วไป): ต้องมีเลขที่เอกสาร CRS ของเที่ยวนั้นก่อน ===== */
-const tripInfoCols=()=>tpInfoCols().filter(c=>!['รายการ','ยอดเงิน','หัก 5%','ยอดจ่ายเงินเดินทางสุทธิ','ผู้แจ้ง / วันที่-เวลาแจ้ง'].includes(c.h));
+const tripInfoCols=()=>tpInfoCols().filter(c=>!['รายการ','ยอดเงิน','หัก 5%','ยอดจ่ายสุทธิ','ผู้แจ้ง / วันที่-เวลาแจ้ง'].includes(c.h));
 const hasCS=t=>!!t&&!!String(t.csNo||'').trim();
 const recBy=(h,kb,kt)=>C(h,r=>r[kb]?`<div>${esc(r[kb])}</div><div class="sub" style="padding-left:14px">${esc(fd(String(r[kt]).slice(0,10)))} ${esc(String(r[kt]).slice(11,16))}</div>`:'—',{x:r=>r[kb]?r[kb]+' '+fdt(r[kt]):''});
 const docAtCol=()=>C('วันที่ลงเลขเอกสาร',r=>r.docAt?`<div>${esc(fd(String(r.docAt).slice(0,10)))}</div><div class="sub" style="padding-left:14px">${esc(String(r.docAt).slice(11,16))}</div>`:'—',{x:r=>r.docAt?fdt(r.docAt):''});
