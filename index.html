@@ -3923,7 +3923,7 @@ const rpOtherRows=()=>{const m={};DB.otherExp.filter(x=>!x.noExpense).forEach(x=
   const U=(a,k)=>[...new Set(a.map(x=>String(x[k]||'').trim()).filter(Boolean))];
   return Object.entries(m).map(([tid,rs])=>{const o=[...rs].sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))),l=o[o.length-1],r0=o[0],real=o.filter(x=>!x.noExpense);
     const tp=g('trips',r0.tripId)||{};return {...r0,...l,product:tp.product||r0.product||'',customerName:tp.customerName||r0.customerName||'',origin:tp.origin||r0.origin||'',dest:tp.dest||r0.dest||'',id:tid,tripId:r0.tripId,n:real.length,amount:real.reduce((s,x)=>s+(+x.amount||0),0),item:real.length?real.map(x=>x.item).filter(Boolean).join(', '):'ไม่มีค่าใช้จ่ายอื่นๆ',detail:U(real,'detail').join(' · '),docNo:U(o,'docNo').join(', '),round:U(o,'round').join(', '),payer:U(o,'payer').join(', ')||l.by||'',by:r0.by,at:r0.at}})};
-const rpOtherCols=()=>{const all=COLDEF.otherExp(true),rest=all.filter(c=>c.h!=='วันที่แจ้งโอน'),pull=h=>{const i=rest.findIndex(c=>c.h===h);return i<0?null:rest.splice(i,1)[0]};
+const rpOtherCols=()=>{const all=COLDEF.otherExp(true),rest=all.filter(c=>!['วันที่แจ้งโอน','ผู้ทำค่าใช้จ่าย / วันเวลา'].includes(c.h)),pull=h=>{const i=rest.findIndex(c=>c.h===h);return i<0?null:rest.splice(i,1)[0]};
   const dcol=C('วันที่แจ้งโอน',r=>r.date?`<div>${esc(fd(r.date))}</div>${r.time?`<div class="sub">${esc(r.time)}</div>`:''}`:'—',{keep:true,x:r=>r.date?fd(r.date)+(r.time?' '+r.time:''):''});
   const ty=pull('ประเภทงาน'),tr=pull('เที่ยว'),hi=rest.findIndex(c=>c.h==='ทะเบียนหัว');
   const tail=C('ทะเบียนหาง',r=>esc(r.tailPlate||(g('trips',r.tripId)||{}).tailPlate||'—'),{mono:true,x:r=>r.tailPlate||(g('trips',r.tripId)||{}).tailPlate||''});
