@@ -3865,6 +3865,7 @@ reg('rp-fpo','รายงานการสั่งเติมน้ำมั
   const dcol=C('วันที่สั่งเติม',r=>r.date?`<div>${esc(fd(r.date))}</div>${tm(r)?`<div class="sub">${esc(tm(r))}</div>`:''}`:'—',{keep:true,x:r=>r.date?fd(r.date)+(tm(r)?' '+tm(r):''):''});
   const tail=C('ทะเบียนหาง',r=>esc(r.tailPlate||(g('trips',r.tripId)||{}).tailPlate||(g('jobs',r.jobId)||{}).tailPlate||'—'),{mono:true,x:r=>r.tailPlate||(g('trips',r.tripId)||{}).tailPlate||(g('jobs',r.jobId)||{}).tailPlate||''});
   const hi=base.findIndex(c=>c.h==='ทะเบียนหัว');if(hi>=0)base.splice(hi+1,0,tail);else base.push(tail);
+  {const ti=base.findIndex(c=>c.h==='ประเภทงาน'),ji=base.findIndex(c=>c.h==='JOB');if(ti>=0&&ji>=0){const [tc]=base.splice(ti,1);base.splice(base.findIndex(c=>c.h==='JOB')+1,0,tc)}}
   const li=base.findIndex(c=>c.h==='ลิตร');if(li>=0)base[li]={...base[li],sum:r=>+r.liters||0};
   const cols=[dcol,...base,poNo,orderer];
   return listTable({key:'rp_fpo',title:'รายงานการสั่งเติมน้ำมัน VC',icon:'report',rows:()=>DB.fuelPO,cols,dateF:r=>r.date,dateOne:'วันที่สั่งเติม',text:TEXT,exportName:'รายงานการสั่งเติมน้ำมัน VC',
