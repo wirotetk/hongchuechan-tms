@@ -3899,7 +3899,7 @@ const rpDocCols=()=>{const all=COLDEF.trips(true),f=h=>all.find(c=>c.h===h);
   return [f('ผู้รับคืน / วันเวลารับคืน'),...base]};
 reg('rp-docs','รายงานการรับคืนเอกสาร','report',null,()=>{
   if(S._rpd!==today()){S._rpd=today();S.df.rp_docs=S.dt.rp_docs=today();S.pg.rp_docs=1}
-  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips,cols:rpDocCols(),printHide:['รับเอกสารคืน','ค่าใช้จ่าย','สถานะเที่ยว'],dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสาร',printTotals:(rs,head)=>({sub:'รวม '+rs.length+' รายการ',last:head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':'')})})});
+  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips.filter(t=>!t.cancelled),cols:rpDocCols(),printHide:['รับเอกสารคืน','ค่าใช้จ่าย','สถานะเที่ยว'],dateF:r=>r.docReturned?String(r.docReturnedAt||'').slice(0,10):(S.fs.rp_docs==='ยังไม่รับ'?String(r.date||''):''),dateOne:'วันที่รับคืน',sel:{label:'สถานะการรับเอกสารคืน',all:'ทั้งหมด',opts:['รับแล้ว','ยังไม่รับ'],get:r=>r.docReturned?'รับแล้ว':'ยังไม่รับ'},text:TEXT,exportName:'รายงานการรับคืนเอกสาร',printTotals:(rs,head)=>({sub:'รวม '+rs.length+' รายการ',last:head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':'')})})});
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
   if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
   return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:()=>DB.otherExp,cols:COLDEF.otherExp(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ'})});
