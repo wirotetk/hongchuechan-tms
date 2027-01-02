@@ -3860,14 +3860,13 @@ reg('rp-ftrans','รายงานการโอนค่าน้ำมัน
 reg('rp-fpo','รายงานการสั่งเติมน้ำมัน VC','report',null,()=>{
   if(S._rpp!==today()){S._rpp=today();S.df.rp_fpo=S.dt.rp_fpo=today();S.pg.rp_fpo=1}
   const tm=r=>r.time||(r.at&&String(r.at).slice(0,10)===r.date?String(r.at).slice(11,16):'');
-  const base=COLDEF.fuelPO(true).filter(c=>!['วันที่','เลขที่สั่งเติม VC','ผู้สั่งเติม'].includes(c.h));
+  const base=COLDEF.fuelPO(true).filter(c=>!['วันที่','เลขที่สั่งเติม VC','ผู้สั่งเติม','เที่ยว'].includes(c.h));
   const poNo=COLDEF.fuelPO(true).find(c=>c.h==='เลขที่สั่งเติม VC'),orderer=COLDEF.fuelPO(true).find(c=>c.h==='ผู้สั่งเติม');
   const dcol=C('วันที่สั่งเติม',r=>r.date?`<div>${esc(fd(r.date))}</div>${tm(r)?`<div class="sub">${esc(tm(r))}</div>`:''}`:'—',{keep:true,x:r=>r.date?fd(r.date)+(tm(r)?' '+tm(r):''):''});
   const tail=C('ทะเบียนหาง',r=>esc(r.tailPlate||(g('trips',r.tripId)||{}).tailPlate||(g('jobs',r.jobId)||{}).tailPlate||'—'),{mono:true,x:r=>r.tailPlate||(g('trips',r.tripId)||{}).tailPlate||(g('jobs',r.jobId)||{}).tailPlate||''});
   const hi=base.findIndex(c=>c.h==='ทะเบียนหัว');if(hi>=0)base.splice(hi+1,0,tail);else base.push(tail);
-  const ai=base.findIndex(c=>c.h==='จำนวนเงิน');base.splice(ai+1,0,poNo);
   const li=base.findIndex(c=>c.h==='ลิตร');if(li>=0)base[li]={...base[li],sum:r=>+r.liters||0};
-  const cols=[dcol,...base,orderer];
+  const cols=[dcol,...base,poNo,orderer];
   return listTable({key:'rp_fpo',title:'รายงานการสั่งเติมน้ำมัน VC',icon:'report',rows:()=>DB.fuelPO,cols,dateF:r=>r.date,dateOne:'วันที่สั่งเติม',text:TEXT,exportName:'รายงานการสั่งเติมน้ำมัน VC',
     printTotals:(rs,head)=>{const L=rs.reduce((s,r)=>s+(+r.liters||0),0),A=rs.reduce((s,r)=>s+(+r.amount||0),0),li=head.indexOf('ลิตร'),ai=head.indexOf('จำนวนเงิน');const last=head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':i===li?fm(L):i===ai?fm(A):'');return {sub:'รวม '+rs.length+' รายการ · รวมจำนวนลิตร '+fm(L)+' ลิตร · รวมจำนวนเงิน '+fm(A)+' บาท',last}}})});
 reg('rp-docs','รายงานการรับคืนเอกสาร','report',null,()=>{
