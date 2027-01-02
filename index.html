@@ -269,6 +269,30 @@ html.nozoom .ov>.md:not(.sm)>form{display:flex;flex-direction:column;flex:1;min-
 #tbm_ok{justify-content:center;padding:14px;font-size:17px}#tbm_ok:disabled{opacity:.45}
 td.plh1,td.plh2>div:first-child{font-weight:700}
 td.plh2>div:not(:first-child){font-weight:400}
+
+/* จอ PC: ไม่ให้เลื่อนซ้าย-ขวา เลื่อนขึ้น-ลงอย่างเดียว ตารางย่อคอลัมน์และตัดบรรทัดให้พอดีความกว้างจอ */
+@media (min-width:901px){
+  html,body{overflow-x:hidden}
+  .main{overflow-x:hidden}
+  .twrap{overflow-x:hidden}
+  .twrap table,.main table{width:100%;table-layout:auto}
+  .main th,.main td{padding:7px 6px;font-size:12.5px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+  .main th{white-space:normal;line-height:1.25}
+  .main td .pill{white-space:normal;text-align:center}
+  .main td .btn,.main td .btn.sm{white-space:normal;padding:5px 8px}
+  .main td.c,.main th.c{width:28px;padding-left:4px;padding-right:2px}
+  .main .num{white-space:normal;overflow-wrap:anywhere}
+  .main table td>*{max-width:100%}
+  .main td[style*="nowrap"],.main th[style*="nowrap"]{white-space:normal!important}
+  .main td .btn.sm{margin:1px 0}
+  .main td,.main th{min-width:0}
+  .main .cl2{min-width:0;max-width:none}
+  .main .trunc{max-width:100%;white-space:normal}
+  .main .mono{overflow-wrap:anywhere}
+  .main .tools{flex-wrap:wrap}
+  .ov>.md.wide{max-width:96vw}
+  .ov .twrap{overflow-x:hidden}
+}
 </style>
 <div id="root"></div>
 <div id="layer"></div>
@@ -4477,7 +4501,7 @@ function quoteSheetHtml(q){
 const qtExp=q=>String(q.validTo||'9999')<today();
 const qtBase=grp=>DB.quotes.filter(q=>!grp||q.group===grp||!q.group||q.group==='all');
 const qtDelHist=()=>`<div class="sect" style="margin-top:18px">${listTable({key:'qt_delhist',title:'ประวัติการลบใบเสนอราคา',icon:'clock',col:'delReq',noDel:true,noExp:false,rows:()=>DB.delReq.filter(r=>r.col==='quotes'&&r.direct),cols:[WHO('ผู้ลบ / วันเวลาที่ลบ','at','by'),T('ใบเสนอราคาที่ลบ','summary')],text:TEXT,sort:(a,b)=>(b.at||'').localeCompare(a.at||''),empty:'ยังไม่มีการลบใบเสนอราคา'})}</div>`;
-const qtPage=(grp)=>()=>qtTop(grp)+`<div class="sect" style="margin-top:18px">${listTable({key:(grp?'qt_hist_'+grp:'quotes_hist'),title:'ประวัติใบเสนอราคาที่ครบกำหนดแล้ว',icon:'list',col:'quotes',rows:()=>qtBase(grp).filter(qtExp),cols:COLDEF.quotes(),dateF:r=>r.date,dateInline:true,text:TEXT,reqRoles:['marketing'],empty:'ยังไม่มีใบเสนอราคาที่ครบกำหนด'})}</div>`+qtDelHist();
+const qtPage=(grp)=>()=>qtTop(grp)+`<div class="sect" style="margin-top:18px">${listTable({key:(grp?'qt_hist_'+grp:'quotes_hist'),title:'ประวัติใบเสนอราคาที่ครบกำหนดแล้ว',icon:'list',col:'quotes',rows:()=>qtBase(grp).filter(qtExp),cols:COLDEF.quotes(),dateF:r=>r.date,dateInline:true,text:TEXT,reqRoles:['marketing'],empty:'ยังไม่มีใบเสนอราคาที่ครบกำหนด'})}</div>`;
 const qtTop=(grp)=>listTable({key:grp?'qt_'+grp:'quotes',title:'ใบเสนอราคาที่ใช้งาน (ยังไม่ครบกำหนด)',icon:'tag',col:'quotes',rows:()=>qtBase(grp).filter(q=>!qtExp(q)),cols:COLDEF.quotes(),dateF:r=>r.date,text:TEXT,
   dateInline:true,add:grp?{below:true,roles:['marketing'],label:'สร้างใบเสนอราคา',fn:()=>{const d0=ENT.quotes.defaults;if(grp)ENT.quotes.defaults=()=>({...d0(),group:grp});try{return formFor('quotes')}finally{ENT.quotes.defaults=d0}}}:undefined,reqRoles:['marketing'],
   note:(grp?'แสดงใบเสนอราคาของ'+GROUPS[grp]+' และใบที่ใช้ได้ทุกกลุ่ม · ':'')+'กดเลขที่ใบเสนอราคาเพื่อเพิ่มรายการราคา · เมื่อรับ Order เลือกอ้างอิงใบเสนอราคา ระบบจะดึงราคามาให้และผู้ใช้ทั่วไปแก้ราคาเองไม่ได้',
