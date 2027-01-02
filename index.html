@@ -2572,10 +2572,8 @@ function poPage(grp,role){
   const top=listTable({key:'po_top_'+grp,dateInline:true,col:'fuelPO',title:'รายการสั่งเติมน้ำมัน VC ที่ยังไม่มีเลขที่เอกสาร (เที่ยวที่ยังไม่ปิดงาน และมีเลข CRS แล้ว หรือกรอกลิตร/สถานี/รายละเอียดไว้แล้ว)',icon:'fuel',rows,sort:(x,y)=>((+y.liters>0)-(+x.liters>0))||String(y.at||y.id).localeCompare(String(x.at||x.id)),dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],noDel:true,
     add:{roles:COSTROLE.fuelPO,label:'เพิ่มการสั่งเติมน้ำมัน VC (ระบุ JOB) ประเภท : น้ำมันเพิ่ม',below:true,fn:()=>extraFuel(grp)},
     bulk:[debtBulk,ALLOWBULK],
-    cols:[...tripInfoCols(),QB_COL(),DEBT_COL(DEBT_PD),...po,
-      inl('รายละเอียด',r=>r.pseudo?'—':`<input type="text" class="poin" id="po_dt_${esc(r.id)}" data-id="${esc(r.id)}" value="${esc(r.detail||'')}" style="min-width:220px" aria-label="รายละเอียด">`),
-      inl('เลขที่สั่งเติมน้ำมัน VC',r=>r.pseudo?'—':`<input type="text" class="poin" id="po_no_${esc(r.id)}" data-id="${esc(r.id)}" style="width:140px;font-family:monospace" aria-label="เลขที่สั่งเติมน้ำมัน VC">`),
-      inl(' ',r=>r.pseudo?`<button class="btn sm" data-act="pomk" data-id="${esc(r.tripId)}">${ic('plus',14)}ระบุการสั่งเติม</button>`:`<button class="btn sm pri" data-act="posave" data-id="${esc(r.id)}">${ic('check',14)}บันทึก</button>`)],
+    cols:[...tripInfoCols(),QB_COL(),DEBT_COL(DEBT_PD),
+      inl(' ',r=>r.pseudo?`<button class="btn sm" data-act="pomk" data-id="${esc(r.tripId)}">${ic('plus',14)}ระบุการสั่งเติม</button>`:'')],
     note:'แสดงรายการที่ยังไม่มีเลขที่เอกสารสั่งเติม VC (รวมรายการที่กรอกลิตร สถานีบริการ หรือรายละเอียดไว้แล้ว) เมื่อใส่เลขที่และกดบันทึก รายการจะย้ายไปประวัติ เที่ยวที่ยังไม่มีรายการ แสดงเมื่อมีเลข CRS แล้วและเที่ยว/JOB ยังไม่ปิด หรือกดปุ่ม ระบุการสั่งเติม เพื่อบันทึกรายการสั่งเติมของเที่ยวนั้น'});
   const done=listTable({key:'po_done_'+grp,dateInline:true,col:'fuelPO',title:'ประวัติการสั่งเติมน้ำมัน VC',icon:'list',rows:doneRows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],bulk:[debtBulk],
     cols:[docAtCol(),C('วันที่สั่งเติม',r=>esc(fd(r.date)||'—'),{x:r=>fd(r.date)}),T('เลขที่สั่งเติมน้ำมัน VC','poNo',{mono:true}),...tripInfoCols(),QB_COL(),DEBT_COL(DEBT_PD),...po,POD_COL,T('รายละเอียด','detail'),recBy('ผู้บันทึก','docBy','docAt')]});
