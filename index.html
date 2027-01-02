@@ -1234,7 +1234,8 @@ ENT.tails={t:'ทะเบียนรถส่วนหาง',fields:[req({k:'
   prep(d,old){d.active=true;d.group=d.group||(old&&old.group)||'all';d.plate=String(d.plate).trim();if(DB.tails.some(x=>x.plate===d.plate&&x.id!==d.id))return 'ทะเบียนนี้มีอยู่แล้ว';return d}};
 ENT.customers={t:'ลูกค้าขนส่ง',fields:[req({k:'name',l:'ชื่อลูกค้า',full:true}),req({k:'group',l:'กลุ่มงานขนส่ง',t:'s',full:true,opts:GALL,help:'ใช้ดึงรายชื่อลูกค้าไปอ้างอิงในใบเสนอราคาและ Order ของกลุ่มงานนั้น (เลือก ใช้ได้ทุกกลุ่ม ถ้าลูกค้าใช้หลายกลุ่ม)'}),req({k:'status',l:'สถานะ',t:'s',opts:['ใช้งาน','ไม่ใช้งาน'],help:'ลูกค้าที่ไม่ใช้งานจะไม่แสดงในตัวเลือกตอนรับ Order'}),{k:'contact',l:'ผู้ติดต่อ'},{k:'phone',l:'โทรศัพท์มือถือ',mask:'tel',ph:'(xxx) xxx - xxxx'},{k:'address',l:'ที่อยู่',t:'a'},{k:'taxId',l:'เลขประจำตัวผู้เสียภาษี (13 หลัก)',third:true,help:'ใช้ออกใบกำกับภาษี · ไม่บังคับ'},{k:'branch',l:'สำนักงานใหญ่ / สาขา',third:true},{k:'creditDays',l:'เครดิต (วัน)',t:'n',third:true,help:'ค่าเริ่มต้นตอนออกใบวางบิล · ไม่ระบุ = 30 วัน'}],
   defaults:()=>({group:'gen',status:'ใช้งาน'}),
-  prep(d){d.phone=fmtTel(d.phone);if(d.phone&&d.phone.replace(/\D/g,'').length!==10)return 'เบอร์โทรศัพท์มือถือต้องมี 10 หลัก (รูปแบบ (xxx) xxx - xxxx)';if(DB.customers.some(x=>x.name===d.name&&x.id!==d.id))return 'มีลูกค้าชื่อนี้อยู่แล้ว';if(d.taxId){const t=String(d.taxId).replace(/\D/g,'');if(t.length!==13)return 'เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก';d.taxId=t}return d}};
+  after:f=>{if(!(f.v0&&f.v0.id))f.showField('status',false)},
+  prep(d){if(!d.status)d.status='ใช้งาน';d.phone=fmtTel(d.phone);if(d.phone&&d.phone.replace(/\D/g,'').length!==10)return 'เบอร์โทรศัพท์มือถือต้องมี 10 หลัก (รูปแบบ (xxx) xxx - xxxx)';if(DB.customers.some(x=>x.name===d.name&&x.id!==d.id))return 'มีลูกค้าชื่อนี้อยู่แล้ว';if(d.taxId){const t=String(d.taxId).replace(/\D/g,'');if(t.length!==13)return 'เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก';d.taxId=t}return d}};
 ENT.stations={t:'สถานีบริการน้ำมัน',fields:[req({k:'name',l:'ชื่อสถานีบริการ',full:true}),{k:'branch',l:'สาขา / ที่ตั้ง'},{k:'phone',l:'โทรศัพท์'},req({k:'status',l:'สถานะ',t:'s',opts:['ใช้งาน','ไม่ใช้งาน'],help:'สถานีที่ไม่ใช้งานจะไม่แสดงในตัวเลือกสั่งเติมน้ำมัน'}),{k:'note',l:'หมายเหตุ',t:'a'}],
   defaults:()=>({status:'ใช้งาน'}),
   prep(d){if(DB.stations.some(x=>x.name===d.name&&x.id!==d.id))return 'มีสถานีบริการชื่อนี้อยู่แล้ว';return d}};
@@ -1248,7 +1249,7 @@ ENT.quotes={t:'ใบเสนอราคา',fields:[
   {k:'quoteNo',l:'เลขที่ใบเสนอราคา',t:'r',help:'สร้างอัตโนมัติเมื่อบันทึก'},req({k:'group',l:'กลุ่มงานขนส่ง',t:'s',opts:GALL,on:f=>{kindSync(f);f.fill('custId',O.cust(f),f.get('custId'))}}),
   req({k:'custId',l:'ลูกค้าขนส่ง',t:'s',full:true,opts:O.cust}),req({k:'date',l:'วันที่เสนอราคา',t:'d'}),req({k:'validTo',l:'ใช้ได้ถึงวันที่',t:'d'}),
   req({k:'status',l:'สถานะ',t:'s',opts:['ใช้งาน','ยกเลิก']}),{k:'note',l:'เงื่อนไข/หมายเหตุ',t:'a'},{k:'_lines',l:'รายการราคา (สินค้า · ต้นทาง-ปลายทาง · อัตราค่าขนส่ง · หน่วย) — เพิ่มได้หลายเส้นทาง',t:'x'}],
-  wide:true,after:f=>{f.showField('group',false);qlEditor(f);qlAddCust(f)},
+  wide:true,after:f=>{f.showField('group',false);if(!(f.v0&&f.v0.id))f.showField('status',false);qlEditor(f);qlAddCust(f)},
   defaults:()=>({date:today(),status:'ใช้งาน',group:'all'}),
   prep(d,old,isNew){const c=g('customers',d.custId);if(!c)return 'ไม่พบลูกค้า';d.custName=c.name;
     delete d.jobKind;
