@@ -4148,8 +4148,7 @@ reg('acct-trips','ข้อมูลเที่ยวงานขนส่ง�
     sel:{label:'กลุ่มงานขนส่ง',all:'ทุกกลุ่มงาน',opts:AC_GRP.map(acGL),get:r=>acGL(r.group)},
     preSel:acDates(key),tools:bsSel,
     bulk:[{l:'ออกใบวางบิลค่าขนส่ง',i:'receipt',roles:ACCT,cls:'pri',fn:ids=>billForm(ids)},{l:'บันทึกเอกสารขนส่ง',i:'edit',roles:ACCT,fn:ids=>transDocEdit(ids)}],
-    acts:[{l:'แก้ไขข้อมูลเที่ยวงาน',i:'edit',roles:ACCT,fn:r=>acTripEdit(r.id)}],
-    note:'ติ๊กหน้าแถวเพื่อเลือกหลายเที่ยวงาน แล้วกด "ออกใบวางบิลค่าขนส่ง" (ครั้งละ 1 ลูกค้า · ต้องยืนยันลงสินค้าแล้วและมีเลข CRS) · ค้นหาได้จากชื่อลูกค้า ทะเบียนรถ เลขที่ JOB เลขที่ใบวางบิล หรือเลข CRS'})});
+    acts:[{l:'แก้ไขข้อมูลเที่ยวงาน',i:'edit',roles:ACCT,fn:r=>acTripEdit(r.id)}]})});
 reg('acct-bills','ใบวางบิลค่าขนส่ง — งานบัญชี','receipt',ACCT,()=>{
   const key='acct_bills';
   return `<div class="tiles">${(()=>{const a=DB.billings.filter(billActive),op=a.filter(b=>b.status!=='รับชำระแล้ว'),od=op.filter(b=>b.dueDate&&today()>b.dueDate);return `<div class="tile"><div class="k">ใบวางบิลที่ใช้งาน</div><div class="v">${a.length}</div><div class="n">ใบ · ยอดสุทธิ ${fm(a.reduce((s,b)=>s+b.net,0))} บาท</div></div><div class="tile"><div class="k">ค้างรับชำระ</div><div class="v">${op.length}</div><div class="n">ใบ · ${fm(op.reduce((s,b)=>s+b.net,0))} บาท</div></div><div class="tile ${od.length?'neg':''}"><div class="k">เลยกำหนดชำระ</div><div class="v">${od.length}</div><div class="n">ใบ · ${fm(od.reduce((s,b)=>s+b.net,0))} บาท</div></div>`})()}</div>`+
