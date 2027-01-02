@@ -3068,8 +3068,24 @@ function dashSummary(){
   return trucksDash()+`<div class="sect"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">${ic('user',16)} พนักงานขับรถ</h3><span class="sub">ทั้งหมด ${ds.length} คน</span></div>
   <div class="tiles tiles4" style="margin-bottom:0">${tile('ปฏิบัติงาน',act.length,'ผูกกับรถแล้ว '+bound+' · ยังไม่ผูกรถ '+(act.length-bound))}${tile('ลาออก',ds.filter(d=>d.status==='ลาออก').length,'')}${tile('ให้ออก',ds.filter(d=>d.status==='ให้ออก').length,'')}${tile('ถูก Block การรับงาน',act.filter(d=>d.blocked).length,'ไม่รวมพนักงานที่ออกแล้ว')}</div></div>`}
 function dashPage(){
-  return dashSummary();
-}
+  const td=today(),G=[['gen','กลุ่มงานขนส่งทั่วไป'],['oil','กลุ่มงานรถน้ำมัน'],['npm','กลุ่มงานนครพนม']];
+  const orders=DB.orders.filter(o=>!o.cancelled&&o.status!=='ยกเลิก'),quotes=DB.quotes.filter(q=>q.status!=='ยกเลิก');
+  const qHas=q=>orders.some(o=>o.quoteId===q.id);
+  const box=(k,v,n,bad)=>`<div class="tile"><div class="k">${esc(k)}</div><div class="v"${bad&&v?' style="color:var(--bad,#c0392b)"':''}>${v}</div><div class="n">${n||''}</div></div>`;
+  const sect=(ico,title,sub,body)=>`<div class="sect"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">${ic(ico,16)} ${esc(title)}</h3><span class="sub">${sub}</span></div>${body}</div>`;
+  const grp=(label,inner)=>`<div class="sub" style="margin:8px 0 6px"><b>${esc(label)}</b></div><div class="tiles tiles4" style="margin-bottom:0">${inner}</div>`;
+  const s1=G.map(([k,l])=>{const qs=quotes.filter(q=>q.group===k),no=qs.filter(q=>!qHas(q)).length;return grp(l,box('ใบเสนอราคา',qs.length,'ใบ')+box('ยังไม่จัด Order',no,'ใบ',true)+box('จัด Order งานขนส่งแล้ว',qs.length-no,'ใบ'))}).join('');
+  const s2=G.map(([k,l])=>{const os=orders.filter(o=>o.group===k),full=os.filter(o=>ordRemain(o)<=0),part=os.filter(o=>ordRemain(o)>0),miss=part.reduce((s,o)=>s+ordRemain(o),0);
+    return grp(l,box('Order ทั้งหมด',os.length,'Order · รวม '+os.reduce((s,o)=>s+(+o.count||0),0)+' เที่ยว')+box('จัดครบ',full.length,'Order')+box('จัดไม่ครบ',part.length,'Order',true)+box('ขาด (เหลือต้องจัด)',miss,'เที่ยว',true))}).join('');
+  const ts=DB.trips.filter(t=>t.date===td&&!t.cancelled);
+  const s3=`<div class="tiles tiles4" style="margin-bottom:0">${G.map(([k,l])=>{const a=ts.filter(t=>t.group===k);return box(l,a.length,'เที่ยว · '+fd(td))}).join('')}${box('รวมทุกกลุ่ม',ts.length,'เที่ยว')}</div>`;
+  const hs=DB.heads.filter(h=>h.active!==false);
+  const s4=G.map(([k,l])=>{const a=hs.filter(h=>grpOk(h,k)&&(h.groups&&h.groups.length?h.groups.includes(k):h.group===k)),ok=a.filter(h=>tailOk(h)&&driverOk(h));
+    return grp(l,box('รถหัวที่ใช้งาน',a.length,'คัน')+box('มีทะเบียนหาง + พนักงานขับรถ',ok.length,'คัน')+box('พนักงานขับรถ',new Set(ok.map(h=>h.driverId)).size,'คน')+box('ยังไม่ครบ หาง / คนขับ',a.length-ok.length,'คัน',true))}).join('');
+  return sect('report','ใบเสนอราคา แยกตามกลุ่มงาน','ยังไม่จัด Order และจัด Order งานขนส่งแล้ว',s1)
+   +sect('check','การจัด Order งานขนส่ง แยกตามกลุ่มงาน','จัดครบ / ไม่ครบ และจำนวนเที่ยวที่ขาด',s2)
+   +sect('truck','การบันทึกเที่ยวงานขนส่งวันนี้','แยกตามกลุ่มงาน',s3)
+   +sect('user','กลุ่มทะเบียนรถที่มีทะเบียนหางและพนักงานขับรถ','แยกตามกลุ่มงานขนส่ง (รถ 1 คันอยู่ได้หลายกลุ่ม)',s4)}
 function dashPageOld(){
   const m=today().slice(0,7);
   const openJobs=DB.jobs.filter(j=>j.status==='เปิด');
