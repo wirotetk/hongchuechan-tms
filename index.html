@@ -3688,9 +3688,21 @@ const rpJobsRows=()=>{const ex=(r,type,xtra,note,amt)=>{const j=g('jobs',r.jobId
 reg('rp-jobs','รายงานการจัดงานขนส่งประจำวัน','report',null,()=>{
   if(S._rpj!==today()){S._rpj=today();S.df.rp_jobs=S.dt.rp_jobs=today();S.fs.rp_jobs='';S.pg.rp_jobs=1}
   return listTable({key:'rp_jobs',title:'รายงานการจัดงานขนส่งประจำวัน',icon:'report',rows:rpJobsRows,cols:COLDEF.trips(true).map(c=>/^(ลงสินค้า|รับเอกสารคืน|ค่าใช้จ่าย|สถานะเที่ยว|ต้นทุนเที่ยวนี้|ผู้รับคืน)/.test(c.h)?{...c,f:r=>r.xtra?'—':c.f(r),x:c.x?(r=>r.xtra?'':c.x(r)):c.x}:c),dateF:r=>r.date,dateOne:'วันที่จัดงาน',selFirst:'first',sel:{label:'ประเภทงาน',all:'ทุกกลุ่ม',opts:['งานปล่อยรถ','งานต่อ','งานกลับสำนักงาน','งานรถน้ำมัน','งานนครพนม','ค่าใช้จ่ายเพิ่ม','น้ำมันเพิ่ม'],get:JOBCAT},text:TEXT,exportName:'รายงานการจัดงานขนส่งประจำวัน'})});
+/* รายงานการเบิกใช้น้ำมันที่สำนักงาน: วันที่+เวลาเบิก · JOB · ใบเบิก · ทะเบียนหัว/หาง · พนักงานขับรถ · สินค้า · ลูกค้า · ต้นทาง-ปลายทาง · ช่องจ่าย · ลิตร · จำนวนเงิน · หมายเหตุ (คอลัมน์ที่ไม่มีข้อมูลซ่อนอัตโนมัติ) */
+const rpFuelCols=()=>{const tr=r=>g('trips',r.tripId)||{},jb=r=>g('jobs',r.jobId)||{},tm=r=>r.time||(r.at&&String(r.at).slice(0,10)===r.date?String(r.at).slice(11,16):'');
+  const F=(h,f,o)=>C(h,r=>esc(f(r)||'—'),{x:r=>f(r)||'',...(o||{})});
+  return [C('วันที่เบิก',r=>r.date?`<div>${esc(fd(r.date))}</div>${tm(r)?`<div class="sub">${esc(tm(r))}</div>`:''}`:'—',{keep:true,x:r=>r.date?fd(r.date)+(tm(r)?' '+tm(r):''):''}),
+    C('JOB',r=>{const j=jb(r);return r.jobNo||j.jobNo?(j.id?jobLink({...j,jobId:j.id,jobNo:r.jobNo||j.jobNo}):esc(r.jobNo||j.jobNo)):'—'},{x:r=>r.jobNo||jb(r).jobNo||''}),
+    C('ใบเบิก',r=>r.withdrawNo?esc(r.withdrawNo):'<span class="sub">—</span>',{mono:true,x:r=>r.withdrawNo||''}),
+    F('ทะเบียนหัว',r=>r.headPlate||tr(r).headPlate||jb(r).headPlate,{mono:true}),
+    F('ทะเบียนหาง',r=>r.tailPlate||tr(r).tailPlate||jb(r).tailPlate,{mono:true}),
+    F('พนักงานขับรถ',r=>r.driverName||tr(r).driverName||jb(r).driverName),
+    F('สินค้า',r=>r.product||tr(r).product),F('ลูกค้าขนส่ง',r=>r.customerName||tr(r).customerName),
+    F('ต้นทาง → ปลายทาง',r=>{const t=tr(r),o=r.origin||t.origin,d=r.dest||t.dest;return o||d?(o||'—')+' → '+(d||'—'):''}),
+    T('ช่องจ่าย','payBay',{num:true}),N('ลิตร','liters',false),N('จำนวนเงิน','amount'),T('หมายเหตุ','note')]};
 reg('rp-fuel','รายงานการเบิกใช้น้ำมันที่สำนักงาน','report',null,()=>{
   if(S._rpu!==today()){S._rpu=today();S.df.rp_fuel=S.dt.rp_fuel=today();S.pg.rp_fuel=1}
-  return listTable({key:'rp_fuel',title:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน',icon:'report',rows:()=>DB.fuelOffice,cols:COLDEF.fuelOffice(true),dateF:r=>r.date,dateOne:'วันที่เบิกใช้',text:TEXT,exportName:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน'})});
+  return listTable({key:'rp_fuel',title:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน',icon:'report',rows:()=>DB.fuelOffice,cols:rpFuelCols(),dateF:r=>r.date,dateOne:'วันที่เบิกใช้',text:TEXT,exportName:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน'})});
 reg('rp-travel','รายงานการจ่ายเงินเดินทาง','report',null,()=>{
   const base=COLDEF.travelPay(true).filter(c=>c.h!=='สถานะ'&&c.h!=='จำนวนที่แจ้ง').map(c=>c.h==='ผู้บันทึกการโอน / วันเวลา'?{...c,h:'ผู้บันทึก'}:c);
   const by=h=>base.find(c=>c.h===h);
