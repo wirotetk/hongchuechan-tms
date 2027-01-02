@@ -691,11 +691,12 @@ function repDocHtml(spec){
   const js=JSON.stringify(cfg).replace(/</g,'\\u003c');
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(spec.title)}</title><style>body{--rfs:${spec.fs||11}px}${REP_CSS}</style></head><body><div id="rsrc">${spec.table}</div><div id="rout"></div><script type="application/json" id="rcfg">${js}<\/script><script>${repPaginate.toString()}
 (function(){var go=function(){document.body.className='view';repPaginate(JSON.parse(document.getElementById('rcfg').textContent))};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go()})();<\/script></body></html>`}
-function printHtml(title,head,rows,dateText){
+function printHtml(title,head,rows,dateText,tot){
+  if(tot&&tot.last)rows=[...rows,tot.last];
   const numC=head.map((h,i)=>rows.length>0&&rows.every(r=>r[i]===''||r[i]==null||/^-?[\d,]+(\.\d+)?$/.test(String(r[i]).trim())));
   const th=head.map((h,i)=>`<th${numC[i]?' class="n"':''}>${esc(h)}</th>`).join('');
   const tr=rows.map(r=>`<tr>${r.map((c,i)=>`<td${numC[i]?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
-  return repDocHtml({title,dateText,sub:'',fs:head.length>12?9:head.length>9?10:11,table:`<table><thead><tr>${th}</tr></thead><tbody>${tr||'<tr><td colspan="'+head.length+'" style="text-align:center;color:#777">— ไม่มีรายการ —</td></tr>'}</tbody></table>`})
+  return repDocHtml({title,dateText,sub:(tot&&tot.sub)||'',fs:head.length>12?9:head.length>9?10:11,table:`<table><thead><tr>${th}</tr></thead><tbody>${tr||'<tr><td colspan="'+head.length+'" style="text-align:center;color:#777">— ไม่มีรายการ —</td></tr>'}</tbody></table>`})
 }
 
 /* ===== generic table page ===== */
@@ -814,7 +815,7 @@ function listTable(c){
 function exportRows(key,onlySel){
   const t=TB[key];if(!t)return null;const sel=S.sel[key];
   const rows=(onlySel&&sel&&sel.size?t.rows.filter(r=>sel.has(r.id)):t.rows);
-  return {head:(t.vcols||t.c.cols).map(x=>x.h),rows:rows.map(r=>(t.vcols||t.c.cols).map(x=>x.x?x.x(r):stripTags(x.f(r)))),title:t.c.exportName||t.c.title||key};
+  return {head:(t.vcols||t.c.cols).map(x=>x.h),rows:rows.map(r=>(t.vcols||t.c.cols).map(x=>x.x?x.x(r):stripTags(x.f(r)))),title:t.c.exportName||t.c.title||key,tot:t.c.printTotals?t.c.printTotals(rows,(t.vcols||t.c.cols).map(x=>x.h)):null};
 }
 
 /* ===== searchable dropdown (shown for lists of 10+ options) ===== */
@@ -3702,7 +3703,7 @@ const rpFuelCols=()=>{const tr=r=>g('trips',r.tripId)||{},jb=r=>g('jobs',r.jobId
     T('ช่องจ่าย','payBay',{num:true}),{...N('ลิตร','liters',false),sum:r=>+r.liters||0},T('หมายเหตุ','note'),{...REC,h:'ผู้บันทึก / วันเวลา',keep:true}]};
 reg('rp-fuel','รายงานการเบิกใช้น้ำมันที่สำนักงาน','report',null,()=>{
   if(S._rpu!==today()){S._rpu=today();S.df.rp_fuel=S.dt.rp_fuel=today();S.pg.rp_fuel=1}
-  return listTable({key:'rp_fuel',title:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน',icon:'report',rows:()=>DB.fuelOffice,cols:rpFuelCols(),dateF:r=>r.date,dateOne:'วันที่เบิกใช้',text:TEXT,exportName:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน'})});
+  return listTable({key:'rp_fuel',title:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน',icon:'report',rows:()=>DB.fuelOffice,cols:rpFuelCols(),printTotals:(rs,head)=>{const L=rs.reduce((s,r)=>s+(+r.liters||0),0),li=head.indexOf('ลิตร');const last=head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':i===li?nf(L):'');return {sub:'รวม '+rs.length+' รายการ · รวมจำนวนน้ำมัน '+fm(L)+' ลิตร',last}},dateF:r=>r.date,dateOne:'วันที่เบิกใช้',text:TEXT,exportName:'รายงานการเบิกใช้น้ำมันเชื้อเพลิงที่สำนักงาน'})});
 reg('rp-travel','รายงานการจ่ายเงินเดินทาง','report',null,()=>{
   const base=COLDEF.travelPay(true).filter(c=>c.h!=='สถานะ'&&c.h!=='จำนวนที่แจ้ง').map(c=>c.h==='ผู้บันทึกการโอน / วันเวลา'?{...c,h:'ผู้บันทึก'}:c);
   const by=h=>base.find(c=>c.h===h);
@@ -4786,8 +4787,8 @@ const ACT={
     if(e.target.closest('[data-r="p"]')){read();await saveFile('รายงานการเบิกใช้น้ำมันที่สำนักงานประจำวัน.html',fdRptHtml(key,from,to,true));return}
     if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)},
  rptopen(b){const R=tripReport(b.dataset.k);if(!R)return;const el=document.createElement('div');el.className='ov';el.innerHTML=`<div class="md wide" role="dialog"><h3>รายงาน${esc(R.title)}</h3><div class="bd">${tripReportHtml(R)}</div><div class="ft"><button class="btn" data-r="p">${ic('printer',15)}พิมพ์ / บันทึกไฟล์</button><button class="btn" data-r="pdf">${ic('down',15)}สร้างไฟล์ PDF</button><button class="btn" data-r="1">ปิด</button></div></div>`;el.addEventListener('click',async e=>{if(e.target.closest('[data-r="pdf"]')){await savePdf(R.title+' รายงาน',tripReportHtml(R,true),true);return}if(e.target.closest('[data-r="p"]')){await saveFile((R.title+' รายงาน').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',tripReportHtml(R,true));return}if(e.target.closest('[data-r]')||e.target===el)el.remove()});$('#layer').appendChild(el)},
- async pdf(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await savePdf(f.title,f.html,true);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await savePdf(x.title||'report',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k])),true)},
- async prn(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await saveFile(f.title+'.html',f.html);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await saveFile((x.title||'report').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k])))},
+ async pdf(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await savePdf(f.title,f.html,true);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await savePdf(x.title||'report',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k]),x.tot),true)},
+ async prn(b){const RH={rp_travel:'travelRepHtml',rp_income:'incomeRepHtml'}[b.dataset.k];if(RH&&window[RH]){const f=window[RH]();if(f){await saveFile(f.title+'.html',f.html);return}}const x=exportRows(b.dataset.k,true);if(!x)return;await saveFile((x.title||'report').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.html',printHtml(x.title,x.head,x.rows,repDateTxt(S.df[b.dataset.k],S.dt[b.dataset.k]),x.tot))},
  async row(b){const t=TB[b.dataset.k];await t.acts[+b.dataset.i].fn((t.c.col?g(t.c.col,b.dataset.id):null)||t.rows.find(r=>r.id===b.dataset.id))},
  async trkpick(){const all=trkTrips();if(!all.length){toast('ไม่มีเที่ยวงานที่ต้องติดตาม');return}
    reasonForm('สุ่มงานให้ติดตาม',[{k:'n',l:'จำนวนเที่ยวที่สุ่ม',t:'n',req:true}],v=>{const n=Math.max(1,Math.round(+v.n||0)),td=today();
