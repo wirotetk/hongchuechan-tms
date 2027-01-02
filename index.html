@@ -3875,9 +3875,15 @@ reg('rp-fpo','รายงานการสั่งเติมน้ำมั
   const cols=[dcol,...base,poNo,orderer];
   return listTable({key:'rp_fpo',title:'รายงานการสั่งเติมน้ำมัน VC',icon:'report',rows:()=>DB.fuelPO,cols,dateF:r=>r.date,dateOne:'วันที่สั่งเติม',text:TEXT,exportName:'รายงานการสั่งเติมน้ำมัน VC',
     printTotals:(rs,head)=>{const L=rs.reduce((s,r)=>s+(+r.liters||0),0),A=rs.reduce((s,r)=>s+(+r.amount||0),0),li=head.indexOf('ลิตร'),ai=head.indexOf('จำนวนเงิน');const last=head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':i===li?fm(L):i===ai?fm(A):'');return {sub:'รวม '+rs.length+' รายการ · รวมจำนวนลิตร '+fm(L)+' ลิตร · รวมจำนวนเงิน '+fm(A)+' บาท',last}}})});
+const rpDocCols=()=>{const all=COLDEF.trips(true),f=h=>all.find(c=>c.h===h);
+  const drop=['น้ำหนัก','อัตรา','จำนวนเงิน','ต้นทุนเที่ยวนี้','บันทึกโดย / วันที่บันทึก','ผู้รับคืน / วันเวลารับคืน','เอกสารขนส่ง','หมายเหตุ','ขึ้นสินค้า','ลงสินค้า'];
+  const base=all.filter(c=>!drop.includes(c.h)),oi=base.findIndex(c=>c.h==='ต้นทาง → ปลายทาง');
+  const mid=[f('เอกสารขนส่ง'),f('หมายเหตุ'),{...f('ขึ้นสินค้า'),h:'กำหนดขึ้นสินค้า'},{...f('ลงสินค้า'),h:'กำหนดลงสินค้า'}];
+  base.splice(oi+1,0,...mid);
+  return [f('ผู้รับคืน / วันเวลารับคืน'),...base]};
 reg('rp-docs','รายงานการรับคืนเอกสาร','report',null,()=>{
   if(S._rpd!==today()){S._rpd=today();S.df.rp_docs=S.dt.rp_docs=today();S.pg.rp_docs=1}
-  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips,cols:COLDEF.trips(true),dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสาร'})});
+  return listTable({key:'rp_docs',title:'รายงานการรับคืนเอกสาร',icon:'report',rows:()=>DB.trips,cols:rpDocCols(),dateF:r=>String(r.docReturnedAt||'').slice(0,10),dateOne:'วันที่รับคืน',text:TEXT,exportName:'รายงานการรับคืนเอกสาร',printTotals:(rs,head)=>({sub:'รวม '+rs.length+' รายการ',last:head.map((h,i)=>i===0?'รวม '+rs.length+' รายการ':'')})})});
 reg('rp-other','รายงานการจ่ายค่าใช้จ่ายอื่นๆ','report',null,()=>{
   if(S._rpo!==today()){S._rpo=today();S.df.rp_other=S.dt.rp_other=today();S.pg.rp_other=1}
   return listTable({key:'rp_other',title:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ',icon:'report',rows:()=>DB.otherExp,cols:COLDEF.otherExp(true),dateF:r=>r.date,dateOne:'วันที่แจ้งโอน',text:TEXT,exportName:'รายงานการจ่ายค่าใช้จ่ายอื่นๆ'})});
