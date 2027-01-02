@@ -4463,11 +4463,14 @@ reg('drv-queue','คิวที่สำนักงาน / นอกสถา
   ${hist.length?`<h2 class="dv-h">คิวที่เคยลงล่าสุด</h2>${hist.map(q=>`<div class="dv-row"><div><b>${esc(fdT(q.date,q.time))}</b><span>${esc(q.headPlate||'')} · JOB ${esc(q.jobNo||'-')}</span></div></div>`).join('')}`:''}`}));
 reg('drv-history','ประวัติเที่ยวงานขนส่ง','list',['driver'],()=>drvWrap('drv-history',dr=>{
   const all=drvTrips(dr).sort((a,b)=>String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||'')))||String(b.jobNo).localeCompare(String(a.jobNo))||b.seq-a.seq);
-  const n=S.dvN||20,pend=all.filter(t=>t.delivered&&!t.docReturned).length;
-  return `<div class="dv-tiles"><div><span>เที่ยวทั้งหมด</span><b>${all.length}</b></div><div class="${pend?'warn':''}"><span>ลงสินค้าแล้ว รอรับคืนเอกสาร</span><b>${pend}</b></div></div>
-  ${all.slice(0,n).map(t=>`<div class="dv-card"><div class="dv-jh"><b class="mono">${esc(t.jobNo)} #${t.seq}</b><span>${typePill(t.type,t.group)}</span></div><div class="dv-sub">${esc(fd(t.date))} · ${esc(t.customerName||'-')} · ${esc(t.product||'-')}</div><div class="dv-sub">${esc((t.origin||'-')+' → '+(t.dest||'-'))}</div>
-   <div class="dv-chips">${pill(t.delivered?'ลงสินค้าแล้ว':'ยังไม่ลงสินค้า',t.delivered?'ok':'info')}${pill(t.docReturned?'รับคืนเอกสารแล้ว':'ยังไม่รับคืนเอกสาร',t.docReturned?'ok':'warn')}${pill(t.closed?'ปิดเที่ยวแล้ว':'ยังไม่ปิดเที่ยว',t.closed?'ok':'mute')}</div></div>`).join('')||'<div class="empty">ยังไม่มีประวัติ</div>'}
-  ${all.length>n?`<button class="btn" style="width:100%;justify-content:center;margin-top:8px" data-act="drv-more">แสดงเพิ่ม (เหลือ ${all.length-n})</button>`:''}`}));
+  const cm=today().slice(0,7),pd=new Date(+cm.slice(0,4),+cm.slice(5,7)-2,1),pm=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0'),sel=S.dvH==='prev'?pm:cm;
+  const list=all.filter(t=>String(t.date||'').slice(0,7)===sel);
+  const n=S.dvN||20,pend=list.filter(t=>t.delivered&&!t.docReturned).length;
+  return `<label class="dv-sel" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><b>เดือน</b><select data-in="dvh" style="flex:1"><option value="cur" ${sel===cm?'selected':''}>เดือนปัจจุบัน (${esc(incYm(cm+'-01'))})</option><option value="prev" ${sel===pm?'selected':''}>เดือนที่ผ่านมา (${esc(incYm(pm+'-01'))})</option></select></label><p class="dv-sub" style="margin-top:0">แสดงประวัติย้อนหลังไม่เกิน 1 เดือน</p>
+  <div class="dv-tiles"><div><span>เที่ยวในเดือนที่เลือก</span><b>${list.length}</b></div><div class="${pend?'warn':''}"><span>ลงสินค้าแล้ว รอรับคืนเอกสาร</span><b>${pend}</b></div></div>
+  ${list.slice(0,n).map(t=>`<div class="dv-card"><div class="dv-jh"><b class="mono">${esc(t.jobNo)} #${t.seq}</b><span>${typePill(t.type,t.group)}</span></div><div class="dv-sub">${esc(fd(t.date))} · ${esc(t.customerName||'-')} · ${esc(t.product||'-')}</div><div class="dv-sub">${esc((t.origin||'-')+' → '+(t.dest||'-'))}</div>
+   <div class="dv-chips">${pill(t.delivered?'ลงสินค้าแล้ว':'ยังไม่ลงสินค้า',t.delivered?'ok':'info')}${pill(t.docReturned?'รับคืนเอกสารแล้ว':'ยังไม่รับคืนเอกสาร',t.docReturned?'ok':'warn')}${pill(t.closed?'ปิดเที่ยวแล้ว':'ยังไม่ปิดเที่ยว',t.closed?'ok':'mute')}</div></div>`).join('')||'<div class="empty">ไม่มีเที่ยวงานในเดือนนี้</div>'}
+  ${list.length>n?`<button class="btn" style="width:100%;justify-content:center;margin-top:8px" data-act="drv-more">แสดงเพิ่ม (เหลือ ${list.length-n})</button>`:''}`}));
 reg('drv-income','รายได้เงินพนักงานขับรถ','wallet',['driver'],()=>drvWrap('drv-income',dr=>{
   const rows=incRows().filter(o=>o.driver===dr.name),mths=[...new Set(rows.map(o=>o.ym))].filter(Boolean);
   const cur=incYm(today());if(!mths.includes(cur))mths.unshift(cur);
@@ -5214,6 +5217,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
   if(t.dataset.in==='sel'){S.tab[t.dataset.t]=t.value;renderMain()}
   if(t.dataset.in==='ri'){repItemSet(t.dataset.id,+t.dataset.i,t.dataset.f,t.value);return}
   if(t.dataset.in==='dvm'){S.dvM=t.value;renderMain()}
+  if(t.dataset.in==='dvh'){S.dvH=t.value;S.dvN=20;renderMain()}
   if(t.dataset.in==='dvas'){S.dvAs=t.value;renderMain()}
   if(t.dataset.in==='secas'){S.secAs=t.value;renderMain()}
   if(t.dataset.in==='secmo'){S.secMo=t.value;renderMain()}
