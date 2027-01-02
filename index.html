@@ -296,6 +296,7 @@ td.plh2>div:not(:first-child){font-weight:400}
 
 .brand .tms{display:none}
 @media (min-width:901px){.brand br.bm{display:none}.brand b{white-space:nowrap;font-size:12.5px}.brand .tms{display:block;font-size:10.5px;line-height:1.2;color:var(--side-mute);white-space:nowrap}}
+td .btn,td .btn.sm{white-space:nowrap}
 </style>
 <div id="root"></div>
 <div id="layer"></div>
@@ -2318,6 +2319,21 @@ const tripBulk=[
   {l:'ทำค่าใช้จ่าย',i:'wallet',roles:['docs'],fn:ids=>{if(ids.length!==1){toast('เลือกได้ครั้งละ 1 เที่ยว');return}const t=g('trips',ids[0]);if(!t)return;if(!t.docReturned){toast('ต้องรับคืนเอกสารของเที่ยวนี้ก่อน จึงจะทำค่าใช้จ่ายได้');return}return addCost('otherExp',t.group,t.jobId,{tripId:t.id})}},
   {l:'ทำค่าใช้จ่ายครบแล้ว',i:'wallet',roles:['docs'],fn:ids=>toggleTrips(ids,'expDone',true,'ทำค่าใช้จ่ายครบแล้ว')}];
 const rptBtn=(key)=>`<button class="btn" data-act="fdrpt" data-k="${key}">${ic('report')}เปิดดูรายงาน</button>`;
+/* ใบงานปล่อยรถ (A4 แนวตั้ง) รูปแบบเดียวกับใบสรุปค่าใช้จ่ายอื่นๆ */
+function relSheetHtml(t){
+  const j=g('jobs',t.jobId)||{},dr=g('drivers',j.driverId||t.driverId)||{},fo=DB.fuelOffice.filter(x=>x.tripId===t.id);
+  const fl=fo.reduce((s,x)=>s+(+x.liters||0),0);
+  const rows=fo.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(fd(x.date))} ${esc(x.time||'')}</td><td>${esc(x.payBay||'')}</td><td class="r">${fm(x.liters)}</td></tr>`).join('');
+  const sg=(t2,n)=>`<td style="width:33%;text-align:center;vertical-align:top;padding:0 8px;border:0;background:none"><div style="height:14mm;padding-top:10mm">ลงชื่อ ..........................................</div><div>( ${esc(n||'..................................')} )</div><div style="font-weight:600;margin-top:2px">${t2}</div></td>`;
+  const body=`<div class="pg">${DOC.head('ใบงานปล่อยรถ',t.jobNo?'JOB '+t.jobNo:'')}
+  <div style="height:3mm"></div>${DOC.h2('อ้างอิง')}
+  ${DOC.kv([['เลขที่ JOB',esc(t.jobNo||j.jobNo||'')],['วันที่จัดงาน',esc(fdT(t.date,t.time))],['ทะเบียนหัว',esc(t.headPlate||j.headPlate||'')],['ทะเบียนหาง',esc(t.tailPlate||j.tailPlate||'')],['พนักงานขับรถ',esc(t.driverName||j.driverName||dr.name||''),true]])}
+  ${DOC.h2('รายละเอียดเที่ยวงานขนส่ง')}
+  ${DOC.kv([['ลูกค้าขนส่ง',esc(t.customerName||'')],['สินค้า',esc(t.product||'')],['ต้นทาง → ปลายทาง',esc((t.origin||'-')+' → '+(t.dest||'-')),true],['กำหนดขึ้นสินค้า',esc(fdT(t.loadDate,t.loadTime))],['กำหนดลงสินค้า',esc(fdT(t.unloadDate,t.unloadTime))],['เอกสารขนส่ง',esc(t.transDoc||'')],['หมายเหตุ',esc(t.note||'')]])}
+  ${DOC.h2('น้ำมันที่เบิกใช้ที่สำนักงาน')}
+  <table><thead><tr><th style="width:12mm">ลำดับ</th><th>วันที่เบิก</th><th>หัวจ่าย</th><th class="r" style="width:32mm">ลิตร</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="text-align:center;color:#777">— ไม่มีรายการเบิกน้ำมัน —</td></tr>'}${fo.length?`<tr class="tot"><td></td><td></td><td class="r">รวมทั้งสิ้น</td><td class="r">${fm(fl)}</td></tr>`:''}</tbody></table>
+  <div style="margin-top:10mm"><table style="border:0;border-collapse:separate"><tbody><tr>${sg('ผู้ออกเอกสาร',me())}${sg('ผู้ตรวจสอบ','')}${sg('ผู้อนุมัติ','')}</tr></tbody></table></div></div>`;
+  return DOC.wrap('ใบงานปล่อยรถ '+(t.jobNo||''),body,false)}
 function tripTable(key,rows,withJob,extra={}){
   if(/^rel_/.test(key)){const fo=r=>DB.fuelOffice.filter(x=>x.tripId===r.id);
     const FC=[C('หัวจ่าย',r=>esc([...new Set(fo(r).map(x=>x.payBay).filter(Boolean))].join(', ')),{num:true,x:r=>[...new Set(fo(r).map(x=>x.payBay).filter(Boolean))].join(', ')}),C('เบิกใช้(ลิตร)',r=>{const l=fo(r).reduce((s,x)=>s+(+x.liters||0),0);return l?fm(l):''},{num:true,x:r=>fo(r).reduce((s,x)=>s+(+x.liters||0),0)||''})];
@@ -2329,7 +2345,7 @@ function tripTable(key,rows,withJob,extra={}){
   if(/^rel_/.test(key)&&!extra.bulk)extra={...extra,bulk:[...tripBulk,{l:'ลบงานและ JOB',i:'trash',roles:['admin'],cls:'danger',fn:ids=>deleteRelease(ids)}]};
   if(/^rel_/.test(key))extra={...extra,noDel:true};if(/^cr_/.test(key))extra={...extra,adminDel:true};
   const foB=can('dispatch','clerk')&&/^(rel|dsp)_/.test(key)&&key!=='dsp_npm'&&key!=='dsp_oil'?`<button class="btn" data-act="foother" data-g="${key.slice(4)}">${ic('fuel')}เบิกน้ำมันที่สำนักงาน (ไม่จัดงาน)</button>`:'';const rp=(foB+(/^rel_/.test(key)?rptBtn(key):''));
-  return listTable({key,col:'trips',rows,cols:COLDEF.trips(withJob),dateF:r=>r.date,text:TEXT,bulk:tripBulk,acts:[{l:'เปลี่ยนลูกค้า / Order',i:'swap',roles:['dispatch'],when:r=>r.group==='gen'&&!r.delivered&&!r.closed&&!r.cancelled,fn:r=>changeCustomer(r.id)},{l:'เพิ่มเที่ยวงาน #2 (ลูกค้ารายที่ 2)',i:'plus',roles:['dispatch'],when:r=>{const j=g('jobs',r.jobId);return (r.group==='oil'||r.group==='npm')&&!r.cancelled&&!r.delivered&&!!j&&j.status==='เปิด'&&jobTrips(j.id).filter(x=>!x.cancelled).length===1},fn:r=>tripFlow({type:'ต่อ',group:r.group,job:g('jobs',r.jobId)})}],reqRoles:['dispatch','track','docs','clerk'],...extra,tools:extra.tools||'',dateInline:/^(rel|cont|ret|cr|dsp)_/.test(key),preBtn:rp.replace(/class="btn"/g,'class="btn sm"')});
+  return listTable({key,col:'trips',rows,cols:COLDEF.trips(withJob),dateF:r=>r.date,text:TEXT,bulk:tripBulk,acts:[{l:'เปลี่ยนลูกค้า / Order',i:'swap',roles:['dispatch'],when:r=>r.group==='gen'&&!r.delivered&&!r.closed&&!r.cancelled,fn:r=>changeCustomer(r.id)},{l:'เพิ่มเที่ยวงาน #2 (ลูกค้ารายที่ 2)',i:'plus',roles:['dispatch'],when:r=>{const j=g('jobs',r.jobId);return (r.group==='oil'||r.group==='npm')&&!r.cancelled&&!r.delivered&&!!j&&j.status==='เปิด'&&jobTrips(j.id).filter(x=>!x.cancelled).length===1},fn:r=>tripFlow({type:'ต่อ',group:r.group,job:g('jobs',r.jobId)})},{l:'พิมพ์ใบงานปล่อยรถ',i:'printer',when:r=>/^rel_/.test(key)&&!r.cancelled,fn:r=>saveFile('ใบงานปล่อยรถ '+(r.jobNo||'')+'.html',relSheetHtml(r))}],actsStack:/^rel_/.test(key),reqRoles:['dispatch','track','docs','clerk'],...extra,tools:extra.tools||'',dateInline:/^(rel|cont|ret|cr|dsp)_/.test(key),preBtn:rp.replace(/class="btn"/g,'class="btn sm"')});
 }
 /* รายงานการเบิกใช้น้ำมันที่สำนักงานประจำวัน (ตารางงานปล่อยรถ) กรองตามวันที่จัดงาน */
 function fdRptData(key,from,to){
