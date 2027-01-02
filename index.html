@@ -297,6 +297,14 @@ td.plh2>div:not(:first-child){font-weight:400}
 .brand .tms{display:none}
 @media (min-width:901px){.brand br.bm{display:none}.brand b{white-space:nowrap;font-size:12.5px}.brand .tms{display:block;font-size:10.5px;line-height:1.2;color:var(--side-mute);white-space:nowrap}}
 td .btn,td .btn.sm{white-space:nowrap}
+.fbpop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:95;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 32px))}
+.fbp{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);overflow:hidden}
+.fbh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:9px 12px;font-size:14px}.fbh b{display:flex;align-items:center;gap:6px}
+.fbx{background:none;border:0;color:inherit;font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+.fbb{padding:12px;max-height:180px;overflow:auto}.fbw{font-weight:700;font-size:14px}.fbw span{font-weight:400;color:var(--mute);font-size:12px}
+.fbm{margin-top:6px;background:var(--bg);border-radius:12px 12px 12px 2px;padding:9px 11px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.fbm i{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-bottom:3px}
+.fbf{border-top:1px solid var(--line);padding:10px 12px}.fbf textarea{width:100%;box-sizing:border-box;resize:none}
+.fbr{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.fbo{font-size:13px}
 </style>
 <div id="root"></div>
 <div id="layer"></div>
@@ -4476,6 +4484,20 @@ function fbNew(){const dr=myDrv();if(!dr)return;if(isAdmin()&&!ME.driverId){toas
 function fbHandle(id){const f=g('feedback',id);if(!f)return;openForm({title:'รับเรื่อง / ตอบกลับ · '+f.driverName,icon:'edit',okText:'บันทึก',intro:esc(f.type)+' · '+esc(f.cat)+'<br>'+esc(f.detail),vals:{status:f.status,reply:f.reply||''},
   fields:[req({k:'status',l:'สถานะ',t:'s',opts:FB_ST,full:true}),{k:'reply',l:'ตอบกลับพนักงาน',t:'a',full:true}],
   submit:async v=>{await put('feedback',{...f,status:v.status,reply:v.reply||'',handler:me(),handledAt:nowTs(),log:[...(f.log||[]),{at:nowTs(),by:me(),status:v.status}]});toast('บันทึกแล้ว')}})}
+/* ป๊อปอัปแจ้งเตือนเรื่องใหม่จากพนักงานขับรถ (มุมขวาล่าง ตอบกลับได้ทันที) */
+function fbPopCheck(){
+  if(!ME||isDriverOnly()||isGuardOnly()||!PAGES['hr-feedback']||!pageOk('hr-feedback')){S.fbSince=null;return}
+  if(!S.fbSince){S.fbSince=nowTs();S.fbSeen=new Set();return}
+  const box=document.getElementById('fbpop')||(()=>{const d=document.createElement('div');d.id='fbpop';d.className='fbpop';document.body.appendChild(d);return d})();
+  DB.feedback.filter(f=>f.status==='รอรับเรื่อง'&&String(f.at||'')>=S.fbSince&&!S.fbSeen.has(f.id)).forEach(f=>{S.fbSeen.add(f.id);fbPopAdd(box,f)})}
+function fbPopAdd(box,f){const el=document.createElement('div');el.className='fbp';el.dataset.id=f.id;
+  el.innerHTML=`<div class="fbh"><b>${ic('flag',16)} เรื่องใหม่จากพนักงานขับรถ</b><button type="button" class="fbx" aria-label="ปิด">×</button></div><div class="fbb"><div class="fbw">${esc(f.driverName||'')} <span>· ${esc(fdt(f.at))}</span></div><div class="fbm"><i>${esc(f.type)} · ${esc(f.cat)}</i>${esc(f.detail)}</div></div><div class="fbf"><textarea rows="2" placeholder="พิมพ์ตอบกลับพนักงาน…" aria-label="ตอบกลับพนักงาน"></textarea><div class="fbr"><a href="#hr-feedback" class="fbo">เปิดรายการ</a><button type="button" class="btn sm pri fbs">ส่งตอบกลับ</button></div></div>`;
+  box.appendChild(el);while(box.children.length>3)box.firstChild.remove();
+  el.querySelector('.fbx').onclick=()=>{el.remove()};
+  el.querySelector('.fbo').onclick=()=>{el.remove()};
+  el.querySelector('.fbs').onclick=async()=>{const r=el.querySelector('textarea').value.trim();if(!r){toast('กรุณาพิมพ์ข้อความตอบกลับ');return}const cur=g('feedback',f.id);if(!cur)return;
+    const st=cur.status==='รอรับเรื่อง'?FB_ST[1]:cur.status;await put('feedback',{...cur,status:st,reply:r,handler:me(),handledAt:nowTs(),log:[...(cur.log||[]),{at:nowTs(),by:me(),status:st}]});el.remove();toast('ส่งตอบกลับแล้ว')}}
+setInterval(()=>{try{fbPopCheck()}catch(e){}},3000);
 reg('hr-feedback','แนะนำติชมจากพนักงานขับรถ','flag',hrOnly,()=>listTable({key:'feedback',col:'feedback',title:'เรื่องจากพนักงานขับรถ (ติดตามปัญหา)',icon:'flag',rows:()=>DB.feedback,dateF:r=>r.date,text:r=>[r.driverName,r.detail,r.cat],sort:(a,b)=>String(b.at).localeCompare(String(a.at)),reqRoles:hrOnly,noDel:true,
   cols:[D('วันที่แจ้ง','date'),T('พนักงานขับรถ','driverName'),ST('ประเภท',r=>[r.type,'info']),T('หมวด','cat'),NT('รายละเอียด','detail'),ST('สถานะ',r=>[r.status,r.status==='รอรับเรื่อง'?'warn':r.status==='แก้ไขแล้ว'||r.status==='ปิดเรื่อง'?'ok':'info']),NT('ตอบกลับ',r=>r.reply),T('ผู้รับเรื่อง','handler')],
   acts:[{l:'รับเรื่อง / ตอบกลับ',i:'edit',roles:hrOnly,fn:r=>fbHandle(r.id)}]}));
