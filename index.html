@@ -4151,8 +4151,7 @@ reg('acct-trips','ข้อมูลเที่ยวงานขนส่ง�
     acts:[{l:'แก้ไข',i:'edit',roles:ACCT,fn:r=>acTripEdit(r.id)}]})});
 reg('acct-bills','ใบวางบิลค่าขนส่ง — งานบัญชี','receipt',ACCT,()=>{
   const key='acct_bills';
-  return `<div class="tiles">${(()=>{const a=DB.billings.filter(billActive),op=a.filter(b=>b.status!=='รับชำระแล้ว'),od=op.filter(b=>b.dueDate&&today()>b.dueDate);return `<div class="tile"><div class="k">ใบวางบิลที่ใช้งาน</div><div class="v">${a.length}</div><div class="n">ใบ · ยอดสุทธิ ${fm(a.reduce((s,b)=>s+b.net,0))} บาท</div></div><div class="tile"><div class="k">ค้างรับชำระ</div><div class="v">${op.length}</div><div class="n">ใบ · ${fm(op.reduce((s,b)=>s+b.net,0))} บาท</div></div><div class="tile ${od.length?'neg':''}"><div class="k">เลยกำหนดชำระ</div><div class="v">${od.length}</div><div class="n">ใบ · ${fm(od.reduce((s,b)=>s+b.net,0))} บาท</div></div>`})()}</div>`+
-  listTable({key,title:'ใบวางบิลค่าขนส่ง',icon:'receipt',exportName:'ใบวางบิลค่าขนส่ง',
+  return listTable({key,title:'ใบวางบิลค่าขนส่ง',icon:'receipt',exportName:'ใบวางบิลค่าขนส่ง',
     rows:()=>DB.billings.slice(),dateF:r=>r.billDate,text:r=>[r.billNo,r.custName,r.status,...(r.lines||[]).map(l=>l.headPlate+' '+l.jobNo)].join(' '),reqRoles:ACCT,noDel:true,pageSize:S.ps[key]||10,
     sort:(a,b)=>String(b.billDate||'').localeCompare(String(a.billDate||''))||String(b.billNo).localeCompare(String(a.billNo)),
     sel:{label:'สถานะ',all:'ทุกสถานะ',opts:['วางบิลแล้ว','เลยกำหนดชำระ','รับชำระแล้ว','ยกเลิก'],get:r=>billStatus(r)[0]},
