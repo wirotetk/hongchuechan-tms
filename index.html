@@ -2517,19 +2517,19 @@ function ftPage(grp,role){
   const doneRows=()=>DB.fuelTransfer.filter(r=>GG(grp).includes(r.group)&&r.docNo);
   const paid=new Set();
   const rows=()=>{const done=new Set(doneRows().map(r=>r.tripId));return DB.trips.filter(t=>GG(grp).includes(t.group)&&hasCS(t)&&!done.has(t.id)).map(t=>({id:t.id,tripId:t.id,jobId:t.jobId,jobNo:t.jobNo,headPlate:t.headPlate,driverName:t.driverName,group:t.group,date:t.date}))};
-  const top=listTable({key:'ft_top_'+grp,dateInline:true,title:'เที่ยวงานขนส่งที่รอบันทึกการโอนค่าน้ำมัน (มีเลขที่เอกสาร CRS แล้ว)',icon:'swap',rows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],noDel:true,
+  const top=listTable({key:'ft_top_'+grp,dateInline:true,title:'เที่ยวงานขนส่งที่รอบันทึกการโอนค่าน้ำมัน (มีเลขที่เอกสาร CRS แล้ว)',icon:'swap',rows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],noDel:true,bulk:[mkDebtBulk(role),ALLOWBULK],
     cols:[...tripInfoCols(),
       QB_COL()],
     acts:[{l:'บันทึกการโอนค่าน้ำมัน',i:'swap',roles:[role,'docs'],when:r=>!DB.fuelTransfer.some(x=>x.tripId===r.tripId),fn:r=>ftForm(r.id)}],
     note:'แสดงเฉพาะเที่ยวงานขนส่งที่บันทึกเลขที่เอกสาร CRS แล้ว และยังไม่มีเลขที่โอนค่าน้ำมัน กดปุ่ม บันทึกการโอนค่าน้ำมัน ท้ายรายการเพื่อกรอกข้อมูล ยอดเงิน = จำนวนลิตร × ราคาน้ำมันต่อลิตร (คำนวณให้อัตโนมัติ)'});
-  const done=listTable({key:'ft_done_'+grp,dateInline:true,col:'fuelTransfer',title:'ประวัติการโอนค่าน้ำมัน',icon:'list',rows:doneRows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],acts:[{l:'บันทึกเลขที่ VC / แก้ไข',i:'edit',when:r=>r.extra&&!String(r.poNo||'').trim(),roles:[role,'docs'],fn:r=>extraFuel(grp,r)}],
+  const done=listTable({key:'ft_done_'+grp,dateInline:true,col:'fuelTransfer',title:'ประวัติการโอนค่าน้ำมัน',icon:'list',rows:doneRows,dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],bulk:[mkDebtBulk(role),ALLOWBULK],acts:[{l:'บันทึกเลขที่ VC / แก้ไข',i:'edit',when:r=>r.extra&&!String(r.poNo||'').trim(),roles:[role,'docs'],fn:r=>extraFuel(grp,r)}],
     cols:[C('วันที่โอนค่าน้ำมัน',r=>esc(fd(r.date)||'—'),{x:r=>fd(r.date)}),T('รอบโอน','round'),T('เลขที่โอนค่าน้ำมัน','docNo',{mono:true}),...tripInfoCols(),QB_COL(),N('จำนวนลิตร','liters',false),N('ราคาน้ำมัน/ลิตร','price',false),N('ยอดโอน (บาท)','amount'),T('รายละเอียดการโอน','detail'),C('เลทอัตราน้ำมันของ JOB (ลิตร)',r=>{const b=jobFuelBal(r.jobId);return b.has?`<b>${nf(b.q)}</b>`:''},{x:r=>{const b=jobFuelBal(r.jobId);return b.has?b.q:''}}),C('น้ำมันคงเหลือของ JOB (ลิตร)',r=>balCell(r.jobId),{x:r=>{const b=jobFuelBal(r.jobId);return b.has?b.rem:''}}),docAtCol(),recBy('ผู้บันทึก','docBy','docAt')]});
   return `<div class="sect">${top}</div><div class="sect" style="margin-top:26px">${done}</div>`;
 }
-function poPage(grp,role){
-  const jobIdOfRow=id=>{const r=String(id).startsWith('pend_')?g('trips',String(id).slice(5)):g('fuelPO',id);return r?(r.jobId||(g('trips',r.tripId)||{}).jobId||''):''};
+function mkDebtBulk(role){
+  const jobIdOfRow=id=>{const r=String(id).startsWith('pend_')?g('trips',String(id).slice(5)):(g('fuelPO',id)||g('fuelTransfer',id)||g('trips',id));return r?(r.jobId||(g('trips',r.tripId)||{}).jobId||''):''};
   const overOf=jid=>{const j=g('jobs',jid);if(!j||j.group!=='gen')return 0;const b=jobFuelBal(jid);return b.has&&b.rem<-0.005?Math.round(-b.rem*100)/100:0};
-  const debtBulk={l:'ตั้งรายการค้างน้ำมัน',i:'wallet',cls:'danger',roles:[...DEBTROLES,role],hide:ids=>!ids.some(i=>overOf(jobIdOfRow(i))>0),fn:async ids=>{
+  return {l:'ตั้งรายการค้างน้ำมัน',i:'wallet',cls:'danger',roles:[...DEBTROLES,role],hide:ids=>!ids.some(i=>overOf(jobIdOfRow(i))>0),fn:async ids=>{
     const jids=[...new Set(ids.map(jobIdOfRow).filter(Boolean))].filter(j=>overOf(j)>0);
     if(!jids.length){toast('รายการที่เลือกไม่เกินเลทอัตราน้ำมัน');return}
     const lines=jids.map(j=>{const jb=g('jobs',j),b=jobFuelBal(j);return 'JOB '+jb.jobNo+' · '+(jb.driverName||'—')+' · ใช้รวม '+nf(b.q-b.rem+b.dq)+' / เลท '+nf(b.q)+' ลิตร → เกิน '+nf(overOf(j))+' ลิตร'}).join('\n');
@@ -2539,6 +2539,18 @@ function poPage(grp,role){
       const src=ids.map(i=>String(i).startsWith('pend_')?null:g('fuelPO',i)).find(r=>r&&(r.jobId||(g('trips',r.tripId)||{}).jobId)===jid);
       await put('fuelDebts',metaOf({id:uid(),jobId:j.id,jobNo:j.jobNo,group:j.group,driverId:j.driverId||'',driverName:j.driverName||'',headId:j.headId||'',headPlate:j.headPlate||'',tailId:j.tailId||'',tailPlate:j.tailPlate||'',excessLiters:L,excessAmount:0,status:'ค้างหัก',reporter:me(),reportedAt:ts,processor:'',processedAt:'',deductJobId:'',deductJobNo:'',srcType:'po',srcId:src?src.id:'',srcPoNo:src?src.poNo||'':'',note:'เกินเลทอัตราน้ำมัน '+nf(L)+' ลิตร · ตั้งจากหน้าบันทึกใบสั่งเติมน้ำมัน VC'+(src&&src.poNo?' (เลขที่ VC '+src.poNo+')':'')},null));n++}
     toast('ตั้งรายการค้างน้ำมันแล้ว '+n+' JOB');renderMain()}};
+}
+const ALLOWBULK={l:'ตั้งค่าเลทอัตราน้ำมัน',i:'fuel',roles:ALLOWROLES,fn:ids=>{
+      if(ids.length!==1){toast('เลือกได้ทีละ 1 รายการเท่านั้น');return}
+      const id=ids[0],r=String(id).startsWith('pend_')?g('trips',String(id).slice(5)):(g('fuelPO',id)||g('fuelTransfer',id)||g('trips',id));
+      const jid=r?(r.jobId||(g('trips',r.tripId)||{}).jobId||''):'',j=g('jobs',jid);
+      if(!j){toast('รายการนี้ไม่มี JOB');return}
+      if(j.group!=='gen'){toast('ตั้งค่าเลทอัตราได้เฉพาะ JOB กลุ่มงานขนส่งทั่วไป');return}
+      if(j.finalClosed&&!isAdmin()){toast('JOB นี้ปิดแล้ว แก้ไขได้เฉพาะ Admin');return}
+      if(jobAllow(j).has&&!isAdmin()){infoBox('แก้เลทอัตราไม่ได้','JOB '+j.jobNo+' กำหนดเลทอัตราน้ำมันไว้แล้ว แก้ไขได้เฉพาะ Admin');return}
+      ACT.allowset({dataset:{id:j.id}})}};
+function poPage(grp,role){
+  const debtBulk=mkDebtBulk(role);
   const canRec=can(role);const inl=(h,f)=>C(h,r=>canRec?f(r):'—',{keep:true,x:()=>''});
   const pg=r=>r.group||(g('trips',r.tripId)||{}).group||(g('jobs',r.jobId)||{}).group||'';
   const doneRows=()=>DB.fuelPO.filter(r=>GG(grp).includes(pg(r))&&(String(r.poNo||'').trim()||r.extra));
@@ -2559,15 +2571,7 @@ function poPage(grp,role){
   const po=[C('ผู้สั่งเติม / วันเวลาสั่ง',r=>r.pseudo?'—':`<div>${esc(r.orderer||'—')}</div><div class="sub" style="padding-left:14px">${esc(fd(r.date))} ${esc(r.time||'')}</div>`,{x:r=>(r.orderer||'')+' '+fd(r.date)+' '+(r.time||'')}),pn('จำนวนน้ำมันสั่งเติม (ลิตร)','liters',false),C('สถานีบริการ',r=>r.pseudo?'—':esc(r.station||'—'),{keep:true,x:r=>r.station||''}),pn('ราคาน้ำมันต่อลิตร','price',false),pn('ยอดจำนวนเงิน','amount',true)];
   const top=listTable({key:'po_top_'+grp,dateInline:true,col:'fuelPO',title:'รายการสั่งเติมน้ำมัน VC ที่ยังไม่มีเลขที่เอกสาร (เที่ยวที่ยังไม่ปิดงาน และมีเลข CRS แล้ว หรือกรอกลิตร/สถานี/รายละเอียดไว้แล้ว)',icon:'fuel',rows,sort:(x,y)=>((+y.liters>0)-(+x.liters>0))||String(y.at||y.id).localeCompare(String(x.at||x.id)),dateF:r=>r.date,text:TEXT,reqRoles:[role,'docs'],noDel:true,
     add:{roles:COSTROLE.fuelPO,label:'เพิ่มการสั่งเติมน้ำมัน VC (ระบุ JOB) ประเภท : น้ำมันเพิ่ม',below:true,fn:()=>extraFuel(grp)},
-    bulk:[debtBulk,{l:'ตั้งค่าเลทอัตราน้ำมัน',i:'fuel',roles:ALLOWROLES,fn:ids=>{
-      if(ids.length!==1){toast('เลือกได้ทีละ 1 รายการเท่านั้น');return}
-      const id=ids[0],r=String(id).startsWith('pend_')?g('trips',String(id).slice(5)):g('fuelPO',id);
-      const jid=r?(r.jobId||(g('trips',r.tripId)||{}).jobId||''):'',j=g('jobs',jid);
-      if(!j){toast('รายการนี้ไม่มี JOB');return}
-      if(j.group!=='gen'){toast('ตั้งค่าเลทอัตราได้เฉพาะ JOB กลุ่มงานขนส่งทั่วไป');return}
-      if(j.finalClosed&&!isAdmin()){toast('JOB นี้ปิดแล้ว แก้ไขได้เฉพาะ Admin');return}
-      if(jobAllow(j).has&&!isAdmin()){infoBox('แก้เลทอัตราไม่ได้','JOB '+j.jobNo+' กำหนดเลทอัตราน้ำมันไว้แล้ว แก้ไขได้เฉพาะ Admin');return}
-      ACT.allowset({dataset:{id:j.id}})}}],
+    bulk:[debtBulk,ALLOWBULK],
     cols:[...tripInfoCols(),QB_COL(),DEBT_COL(DEBT_PD),...po,
       inl('รายละเอียด',r=>r.pseudo?'—':`<input type="text" class="poin" id="po_dt_${esc(r.id)}" data-id="${esc(r.id)}" value="${esc(r.detail||'')}" style="min-width:220px" aria-label="รายละเอียด">`),
       inl('เลขที่สั่งเติมน้ำมัน VC',r=>r.pseudo?'—':`<input type="text" class="poin" id="po_no_${esc(r.id)}" data-id="${esc(r.id)}" style="width:140px;font-family:monospace" aria-label="เลขที่สั่งเติมน้ำมัน VC">`),
